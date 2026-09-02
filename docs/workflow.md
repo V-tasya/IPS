@@ -119,11 +119,21 @@ Wszystkie commity z gałęzi roboczej zostają połączone w **jeden commit** i 
 
 Tytuł PR musi być w 100% zgodny ze schematem z sekcji **Pull Request - Tytuł**:
 
-```
-[issue-{numer}] <typ>: <opis w j. angielskim>
-```
+[issue-{numer}] :
 
 **Przykład w historii `master`:**
-```
 [issue-6] feat: add dark theme support
+
+### Automatyczne zamykanie Issue (Opis PR)
+
+Aby powiązać PR z zadaniem i **automatycznie zamknąć Issue** po scaleniu do `master`, zawsze dodawaj słowo kluczowe w **opisie PR (Description)**:
+
+```text
+Closes #<numer_issue>
+```
+
+**Przykład opisu PR:**
+```text
+Closes #6
+Added basic structure and configuration files for firmware.
 ```
