@@ -13,6 +13,10 @@ Każda nowa gałąź musi zaczynać się od prefiksu określającego typ pracy:
 | `test` | Dodanie nowych testów lub zmiana istniejących |
 | `ci` | Zmiany w konfiguracji CI/CD, automatyzacji i wdrożeniach |
 
+## Jedna gałąź na issue
+
+Dla każdego zadania (issue)  **lepiej zawsze twórz osobną gałąź**.
+
 ## Tworzenie nowej gałęzi
 
 Aby rozpocząć pracę nad nowym zadaniem, utwórz nową gałąź z aktualnej wersji `master` wg schematu:
