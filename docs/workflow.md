@@ -13,59 +13,33 @@ Każda nowa gałąź musi zaczynać się od prefiksu określającego typ pracy:
 | `test` | Dodanie nowych testów lub zmiana istniejących |
 | `ci` | Zmiany w konfiguracji CI/CD, automatyzacji i wdrożeniach |
 
-## Jedna gałąź na issue
+## Schemat gałęzi
 
-Dla każdego zadania (issue)  **lepiej zawsze twórz osobną gałąź**.
-
-## Tworzenie nowej gałęzi
-
-Aby rozpocząć pracę nad nowym zadaniem, utwórz nową gałąź z aktualnej wersji `master` wg schematu:
+Dla każdego zadania (issue) **twórz osobną gałąź**:
 
 ```
 {typ}/issue-{numer_zadania}-{krótki_opis_zmian}
 ```
 
-**Przykład:**
-```
-feature/issue-6-add-dark-theme
-```
-
-**Polecenia:**
-```bash
-git checkout master
-git pull
-git checkout -b {nazwa_gałęzi}
-```
+**Przykład:** `feature/issue-6-add-dark-theme`
 
 ## Aktualizacja gałęzi (Rebase)
 
-Jeśli w gałęzi `master` pojawiły się nowe commity, wykonaj rebase, aby zaktualizować swoją gałąź roboczą.
+Przed zmianami zatwierdzić wszystkie zmiany, następnie:
 
-> ⚠️ Przed wykonaniem operacji zatwierdzić wszystkie zmiany.
-
-**Polecenia:**
 ```bash
 git checkout master
 git pull
 git checkout {nazwa_gałęzi}
 git rebase master
-```
-
-W przypadku konfliktów rozwiąż je manualnie. Po udanym rebase zaktualizuj gałąź zdalną:
-
-```bash
 git push origin {nazwa_gałęzi} --force-with-lease
 ```
 
 ## Format wiadomości commitów
 
-Wiadomość commitu powinna być jasna, zwięzła i opisywać cel zmian wg wzoru:
-
 ```
 <typ>: <krótki opis>
 ```
-
-**Dostępne typy:**
 
 | Typ | Opis | Przykład |
 |-----|------|----------|
@@ -75,65 +49,42 @@ Wiadomość commitu powinna być jasna, zwięzła i opisywać cel zmian wg wzoru
 | `docs` | Zmiana dokumentacji | `docs: update API setup guide` |
 | `style` | Formatowanie kodu | `style: fix indentation in helpers` |
 | `test` | Dodanie/zmiana testów | `test: add login form tests` |
-| `chore` | Aktualizacja zależności, konfiguracja | `chore: update dependencies` |
+| `chore` | Zmiany zależności, konfiguracja | `chore: update dependencies` |
 
 **Zasady:**
 - Zacznij od małej litery
 - Nie stawiaj kropki na końcu
-- Używaj trybu rozkazującego (`add`, nie `added` czy `adding`)
+- Użyj trybu rozkazującego (`add`, nie `added`)
 
-## Pull Request - Tytuł
+## Scalanie PR (Squash and Merge)
 
-Tytuł PR musi być czytelny i ułatwiać Code Reviewerowi szybkie zrozumienie kontekstu.
+### Tytuł PR'a
 
-**Schemat:**
 ```
-[issue-{numer}] <typ>: <opis w j. angielskim>
-```
-
-**Przykłady:**
-- `[issue-6] feat: add dark theme support`
-- `[issue-12] fix: correct price calculation on checkout`
-- `[issue-45] refactor: simplify authentication service`
-
-**Zasady:**
-- Zacznij od małej litery
-- Nie stawiaj kropki na końcu
-- Opis powinien krótko wyjaśnić **co** i **po co**
-
-## Scalanie Pull Requestów
-
-W projekcie używamy wyłącznie strategii **Squash and Merge** do łączenia PR'ów z `master`.
-
-### Jak to działa
-
-Wszystkie commity z gałęzi roboczej zostają połączone w **jeden commit** i dodane do `master`. Nazwa tego commita automatycznie przyjmuje **Tytuł PR'a**.
-
-### Dlaczego?
-
-- Zachowujemy czystą, liniową historię w `master`
-- Eliminujemy zbędne commity robocze (`wip`, `fix typo`, `temp`)
-- Historia pozostaje czytelna i łatwa do przeglądania
-
-### Wymaganie
-
-Tytuł PR musi być w 100% zgodny ze schematem z sekcji **Pull Request - Tytuł**:
-
-[issue-{numer}] :
-
-**Przykład w historii `master`:**
-[issue-6] feat: add dark theme support
-
-### Automatyczne zamykanie Issue (Opis PR)
-
-Aby powiązać PR z zadaniem i **automatycznie zamknąć Issue** po scaleniu do `master`, zawsze dodawaj słowo kluczowe w **opisie PR (Description)**:
-
-```text
-Closes #<numer_issue>
+[issue-{numer}] {typ}: {opis}
 ```
 
-**Przykład opisu PR:**
-```text
+**Przykład:** `[issue-6] feat: add dark theme support`
+
+### Opis PR'a
+
+Aby automatycznie zamknąć Issue po scaleniu, dodaj w **opisie PR**:
+
+```
 Closes #6
-Added basic structure and configuration files for firmware.
 ```
+
+### Commit w Master
+
+GitHub automatycznie wygeneruje:
+
+```
+[issue-6] feat: add dark theme support (#42)
+```
+
+Po kliknięciu "Squash and merge" potwierdź wiadomość bez zmian.
+
+**Ważne:**
+- Tytuł PR'a musi spełniać schemat od początku
+- Nigdy nie zmieniaj wygenerowanej wiadomości
+- Tylko "Squash and merge", nie "Merge commit"
