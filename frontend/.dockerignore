@@ -1,0 +1,28 @@
+# Dependencies & build
+node_modules
+dist
+.vite
+*.tsbuildinfo
+
+# Git / editor
+.git
+.gitignore
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# Logs & caches
+*.log
+.cache
+.pnpm-store
+.oxlintcache
+coverage
+
+# Docs
+README.md
