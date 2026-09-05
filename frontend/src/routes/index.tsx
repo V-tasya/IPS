@@ -1,10 +1,16 @@
-import { Button } from '@/components/ui/button'
-import { ThemeToggle } from '@/components/custom/theme-toggle'
+import { createFileRoute } from '@tanstack/react-router'
 
-export default function App() {
+import { ThemeToggle } from '@/components/custom/theme-toggle'
+import { Button } from '@/components/ui/button'
+
+export const Route = createFileRoute('/')({
+  component: HomePage
+})
+
+function HomePage() {
   return (
     <main className="relative flex min-h-svh flex-col items-center justify-center gap-4">
-      <div className="absolute top-4 right-4">
+      <div className="absolute top-4 right-4 z-10">
         <ThemeToggle />
       </div>
       <h1 className="text-2xl font-semibold tracking-tight">IPS</h1>

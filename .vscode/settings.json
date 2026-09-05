@@ -5,5 +5,15 @@
   "scss.lint.unknownAtRules": "ignore",
   "files.associations": {
     "*.css": "tailwindcss"
-  }
+  },
+  "files.readonlyInclude": {
+    "**/routeTree.gen.ts": true
+  },
+  "editor.defaultFormatter": "oxc.oxc-vscode",
+  "editor.formatOnSave": true,
+  "editor.formatOnSaveMode": "file",
+  "oxc.configPath": "frontend/.oxlintrc.json",
+  "oxc.path.oxlint": "frontend/node_modules/.bin/oxlint",
+  "oxc.path.oxfmt": "frontend/node_modules/.bin/oxfmt",
+  "oxc.fmt.configPath": "frontend/.oxfmtrc.json"
 }

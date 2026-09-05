@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": false,
+  "singleQuote": true,
+  "jsxSingleQuote": false,
+  "trailingComma": "none",
+  "arrowParens": "always",
+  "endOfLine": "lf",
+  "sortImports": true,
+  "sortTailwindcss": {
+    "stylesheet": "./src/index.css",
+    "functions": ["clsx", "cn", "cva", "twMerge"]
+  },
+  "ignorePatterns": [
+    "dist",
+    "node_modules",
+    ".tanstack",
+    "pnpm-lock.yaml",
+    "src/routeTree.gen.ts",
+    "src/api/generated/**",
+    "src/components/ui/**"
+  ]
+}
