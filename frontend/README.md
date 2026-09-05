@@ -49,7 +49,7 @@ Run from `frontend/`:
 
 - **Oxlint** — `.oxlintrc.json`. `pnpm lint`
 - **Oxfmt** — `.oxfmtrc.json`. `pnpm fmt` / `pnpm fmt:check`
-- In VS Code the formatter is the Oxc extension (`oxc.oxc-vscode`), using binaries from `frontend/node_modules`
+- Both run only inside `frontend/`. In VS Code, Oxc format-on-save applies to JS/TS/CSS/HTML in this package, not to the rest of the repo.
 
 Ignored by lint and format:
 

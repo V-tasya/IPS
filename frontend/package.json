@@ -8,9 +8,9 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "generate": "orval",
-    "lint": "oxlint",
-    "fmt": "oxfmt",
-    "fmt:check": "oxfmt --check"
+    "lint": "oxlint .",
+    "fmt": "oxfmt -c .oxfmtrc.json .",
+    "fmt:check": "oxfmt -c .oxfmtrc.json --check ."
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
