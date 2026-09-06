@@ -1,0 +1,75 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "react", "import", "jsx-a11y", "promise"],
+  "env": {
+    "browser": true,
+    "es2024": true
+  },
+  "ignorePatterns": [
+    "dist",
+    "node_modules",
+    ".tanstack",
+    "src/routeTree.gen.ts",
+    "src/api/generated/**",
+    "src/components/ui/**"
+  ],
+  "settings": {
+    "react": {
+      "version": "19.2.8",
+      "linkComponents": [
+        {
+          "name": "Link",
+          "attribute": "to"
+        }
+      ]
+    },
+    "jsx-a11y": {
+      "components": {
+        "Button": "button"
+      }
+    }
+  },
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  "rules": {
+    "eqeqeq": "error",
+    "prefer-const": "error",
+    "react/react-in-jsx-scope": "off",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "warn",
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true
+      }
+    ],
+    "import/no-cycle": "error",
+    "import/no-unassigned-import": "off",
+    "import/no-named-as-default-member": "off",
+    "unicorn/filename-case": [
+      "warn",
+      {
+        "case": "kebabCase"
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["src/routes/**", "src/router.tsx", "src/stores/**", "src/hooks/**"],
+      "rules": {
+        "react/only-export-components": "off",
+        "unicorn/filename-case": "off"
+      }
+    },
+    {
+      "files": ["vite.config.ts", "orval.config.ts"],
+      "env": {
+        "browser": false,
+        "node": true
+      },
+      "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "promise", "node"]
+    }
+  ]
+}

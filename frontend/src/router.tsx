@@ -1,0 +1,24 @@
+import { createRouter } from '@tanstack/react-router'
+
+import { NotFound } from '@/components/custom/not-found'
+import { RouteError } from '@/components/custom/route-error'
+import { queryClient } from '@/lib/query-client'
+
+import { routeTree } from './routeTree.gen.ts'
+
+export { queryClient } from '@/lib/query-client'
+
+export const router = createRouter({
+  routeTree,
+  context: { queryClient },
+  defaultPreload: 'intent',
+  defaultNotFoundComponent: NotFound,
+  defaultErrorComponent: RouteError,
+  scrollRestoration: true
+})
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router
+  }
+}
