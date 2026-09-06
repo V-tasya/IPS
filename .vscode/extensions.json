@@ -1,3 +1,10 @@
 {
-  "recommendations": ["bradlc.vscode-tailwindcss", "oxc.oxc-vscode"]
+  "recommendations": [
+    "bradlc.vscode-tailwindcss",
+    "oxc.oxc-vscode",
+    "platformio.platformio-ide",
+    "ms-vscode.cpptools"
+  ],
+
+  "unwantedRecommendations": ["ms-vscode.cpptools-extension-pack"]
 }
