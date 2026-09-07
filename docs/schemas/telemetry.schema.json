@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "UwbScanData",
+  "description": "Schema for UWB positioning and wireless scan data",
+  "examples": [
+    {
+      "device_id": "tag_node_01",
+      "timestamp": "2026-09-07T14:15:00.000Z",
+      "anchor_measurements": [
+        {
+          "mac_address": "00:11:22:33:44:01",
+          "distance": 2.15,
+          "rssi": -85.5,
+          "first_path_power": -88.2
+        },
+        {
+          "mac_address": "00:11:22:33:44:02",
+          "distance": 4.8,
+          "rssi": -91.0,
+          "first_path_power": -94.3
+        },
+        {
+          "mac_address": "00:11:22:33:22:02",
+          "distance": 4.5,
+          "rssi": -91.0,
+          "first_path_power": -94.3
+        }
+      ],
+      "network_scans": [
+        {
+          "type": "wifi",
+          "timestamp": "2026-09-07T14:15:00.100Z",
+          "networks": [
+            {
+              "mac_address": "AA:BB:CC:11:22:33",
+              "ssid": "Office_Guest",
+              "rssi": -65
+            },
+            {
+              "mac_address": "AA:BB:CC:44:55:66",
+              "ssid": "Office_Internal",
+              "rssi": -72
+            }
+          ]
+        },
+        {
+          "type": "wifi",
+          "timestamp": "2026-09-07T14:45:00.100Z",
+          "networks": [
+            {
+              "mac_address": "AA:BB:CC:11:22:33",
+              "ssid": "Office_Guest",
+              "rssi": -66
+            },
+            {
+              "mac_address": "AA:BB:CC:44:55:66",
+              "ssid": "Office_Internal",
+              "rssi": -73
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "type": "object",
+  "required": [
+    "device_id",
+    "timestamp",
+    "anchor_measurements",
+    "network_scans"
+  ],
+  "properties": {
+    "device_id": {
+      "description": "Unique identifier of the scanning device/tag",
+      "type": "string"
+    },
+    "timestamp": {
+      "description": "Start timestamp in ISO 8601 UTC format",
+      "type": "string",
+      "format": "date-time"
+    },
+    "anchor_measurements": {
+      "description": "List of UWB ranging and signal strength measurements per anchor",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [ "mac_address", "distance", "rssi" ],
+        "properties": {
+          "mac_address": {
+            "type": "string",
+            "pattern": "^([0-9A-F]{2}:){5}([0-9A-F]{2})$"
+          },
+          "distance": {
+            "type": "number",
+            "minimum": 0
+          },
+          "rssi": {
+            "type": "number",
+            "maximum": 0,
+            "minimum": -120
+          },
+          "first_path_power": {
+            "type": "number",
+            "maximum": 0,
+            "minimum": -120
+          }
+        }
+      }
+    },
+    "network_scans": {
+      "description": "Array of network scans",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [ "type", "timestamp", "networks" ],
+        "properties": {
+          "type": {
+            "enum": [ "wifi", "ble" ]
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "networks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [ "mac_address", "ssid", "rssi" ],
+              "properties": {
+                "mac_address": {
+                  "type": "string",
+                  "pattern": "^([0-9A-F]{2}:){5}([0-9A-F]{2})$"
+                },
+                "ssid": {
+                  "type": "string"
+                },
+                "rssi": {
+                  "type": "number",
+                  "maximum": 0,
+                  "minimum": -120
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
