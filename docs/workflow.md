@@ -30,7 +30,7 @@
 
 ### 2. Delete Branch After Merge
 
-**Rule:** Delete the branch both locally and remotely after merge.
+**Note:** Branches will be deleted automaticaly (after merge).
 
 ## Creating Tasks
 
@@ -158,70 +158,74 @@ Or: **Pull Requests → New Pull Request**
 ### PR Title Format
 
 ```
-[issue-{code}] {type}: {description}
+#<issue-number>: <description>
 ```
 
 **Where:**
-- `{code}` - task number from GitHub Projects
-- `{type}` - one of: feat, fix, refactor, docs, test, chore
-- `{description}` - clear, concise description
+- `<issue-number>` — Standard GitHub Issue number (e.g., `#10`, `#11`, `#12`)
+- `<description>` — Clear, concise summary of changes
 
 ### PR Title Examples
 
 ```
-[issue-6] feat: add dark mode support
-[issue-12] fix: resolve login validation error
-[issue-8] refactor: simplify authentication logic
-[issue-3] docs: update API documentation
-[issue-9] test: add login form tests
+#11: Automated PR template and validation rules
+#12: PostgreSQL database configuration via Docker Compose
+#13: Design UML database schema diagram
 ```
 
 ### Configure PR Right Panel
 
-**1. Link to Task**
-- Click **"Development"** on the right side
-- Select your task from the list
-- Task will be linked to PR
-
-**2. Assign Reviewers**
+**1. Assign Reviewers**
 - Click **"Reviewers"** on the right side
 - Select minimum 1 reviewer
 - Can select multiple reviewers
 
+**2. Assignees & Projects**
+- Select yourself in **"Assignees"**.
+- Ensure the project board **"ZPI Indoor Positioning"** is selected under **"Projects"**.
+
+**3. Development (Link Issue)**
+- Click **"Development"** on the right side.
+- Select the relevant task (e.g., `#11`) from the list.
+- *Note:* This visually links the issue to the PR on GitHub, while adding `Closes #11` to the description ensures automatic closing upon merge.
+
+---
+
+### Linking and Auto-Closing Issues
+
+To ensure GitHub automatically closes the issue on GitHub Projects after merging, **you MUST add this line to the PR description body**:
+
+```
+Closes #<issue-number>
+Example: Closes #11
+```
+
 ### Close PR and Merge Branch
 
-We use **Squash Merge** to keep commit history clean.
+We use **Squash Merge** to keep the `master` history clean and linear.
 
-**In the description, add this line:**
-```
-Close #6
-```
+**Merge Steps**
 
-### Merge Steps
+1. Ensure all CI status checks are green (PR Title, Issue Link, Linters).
+2. Get at least **1 Approval** from a reviewer.
+3. Click **"Squash and merge"**.
+4. GitHub will auto-generate the commit title based on your PR title — **do NOT modify it**.
+5. Click **"Confirm squash and merge"**.
 
-1. Make sure all tests pass
-2. Click **"Squash and merge"**
-3. GitHub will auto-generate the commit title based on your PR title
-   - Do NOT change this title
-4. In the commit description, add: `Close #{task-number}`
-5. Click **"Confirm squash and merge"**
+**After Merge:**
+- The feature branch will be automatically deleted.
+- The linked issue will automatically move to **Done** and close on the project board.
 
-After merge:
-- Your branch will be deleted
-- The task will automatically close
-- PR will be marked as merged
-
-### Final Result
+### Final Result in `master` Branch History
 
 After you click "Squash and merge", the commit in main branch will look like this:
 
 **Commit Title:**
 ```
-[issue-6] feat: add dark mode support (#42)
+#11: Automated PR template and validation rules (#42)
 ```
 
 **Commit Description:**
 ```
-...
-Close #6
+Closes #11
 ```

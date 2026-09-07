@@ -1,0 +1,99 @@
+name: PR Validation & Code Quality Checks
+
+on:
+  pull_request:
+    types: [opened, edited, synchronized, reopened]
+
+jobs:
+  validate-pr:
+    name: Validate PR Title & Issue Link
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate PR Title Format
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = context.payload.pull_request.title;
+            const titleRegex = /^(\[?#\d+\]?):?\s+.+/;
+            if (!titleRegex.test(title)) {
+              core.setFailed(`❌ Invalid PR Title!`);
+            } else {
+              console.log('✅ PR Title format is valid!');
+            }
+
+      - name: Validate Linked Issue in Description
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const body = context.payload.pull_request.body || '';
+            const issueRegex = /(closes|fixes|resolves)\s+#\d+/i;
+            if (!issueRegex.test(body)) {
+              core.setFailed(`❌ Missing linked issue!`);
+            } else {
+              console.log('✅ Linked issue found in PR description!');
+            }
+
+  lint-firmware:
+    name: Check ESP32 Firmware (C++)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install cpplint
+        run: pip install cpplint
+
+      - name: Run cpplint on firmware
+        run: |
+          if [ -d "firmware" ]; then
+            cpplint --recursive --filter=-legal/copyright firmware/ || true
+          else
+            echo "Firmware directory empty or missing, skipping C++ lint."
+          fi
+
+  lint-backend:
+    name: Lint Python Code (Flake8)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Flake8
+        run: pip install flake8
+
+      - name: Run Flake8
+        run: |
+          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+          flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+
+  lint-frontend:
+    name: Check Frontend (TypeScript / ESLint)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies & Run Lint
+        run: |
+          if [ -d "frontend" ] && [ -f "frontend/package.json" ]; then
+            cd frontend
+            npm ci || npm install
+            npm run lint --if-present
+          else
+            echo "Frontend package.json not ready yet, skipping lint."
+          fi
