@@ -1,5 +1,6 @@
 import { animate } from 'motion'
 
+// Animate a numeric value (e.g. panel width in px) with Motion.
 export function animateNumber(
   from: number,
   to: number,

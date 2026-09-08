@@ -18,6 +18,7 @@ const TAGS: Device[] = [
   { id: 't2', name: 'T2', rssi: -73 }
 ]
 
+// Signal strength threshold for the "Weak" badge (mock data for now).
 const WEAK_RSSI_DBM = -70
 
 function isWeak(rssi: number) {

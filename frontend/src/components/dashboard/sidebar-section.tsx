@@ -36,6 +36,7 @@ export function SidebarSection({ title, defaultOpen = true, children }: SidebarS
     const from = outer.getBoundingClientRect().height
     const to = nextOpen ? inner.scrollHeight : 0
 
+    // Motion owns height during the transition; React must not override it.
     outer.style.overflow = 'hidden'
     outer.style.height = `${from}px`
     setOpen(nextOpen)
@@ -50,6 +51,7 @@ export function SidebarSection({ title, defaultOpen = true, children }: SidebarS
     void controls.finished.then(() => {
       if (cancelRef.current === controls) {
         cancelRef.current = null
+        // Let content reflow naturally once fully expanded.
         if (nextOpen) {
           outer.style.height = 'auto'
         }

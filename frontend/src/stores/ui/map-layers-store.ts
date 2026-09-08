@@ -17,6 +17,7 @@ type MapLayersStore = {
   toggleLayer: (id: MapLayerId) => void
 }
 
+// Initial map overlay visibility — heatmap off until data is available.
 const DEFAULT_VISIBILITY: LayerVisibility = {
   floorPlan: true,
   heatmap: false,

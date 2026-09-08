@@ -38,6 +38,7 @@ function NavLinks({ className, onNavigate }: { className?: string; onNavigate?: 
 
 export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
+  // Hamburger menu only appears when there are links to show.
   const hasNavLinks = NAV_LINKS.length > 0
 
   return (

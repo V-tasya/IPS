@@ -18,6 +18,7 @@ import {
 import { useMediaQuery } from '@/hooks/ui/use-media-query'
 import { cn } from '@/lib/utils'
 
+// Below lg: sidebars become overlay sheets; at lg+: resizable panels.
 const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)'
 
 function SidebarToggleButton({
@@ -69,6 +70,7 @@ function DesktopDashboard() {
   const leftSidebar = useCollapsibleSidebar()
   const rightSidebar = useCollapsibleSidebar()
 
+  // Apply min-width / hidden magnets after the user finishes a drag resize.
   const onLayoutChanged = (_layout: unknown, meta: LayoutChangedMeta) => {
     if (!meta.isUserInteraction) return
     leftSidebar.applyMagnet()

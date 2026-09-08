@@ -28,7 +28,7 @@ function readStoredTheme(): Theme {
   try {
     const raw = localStorage.getItem(THEME_STORAGE_KEY)
     if (!raw) {
-      return 'dark'
+      return 'dark' // default theme when nothing is stored yet
     }
 
     const parsed = JSON.parse(raw) as { state?: { theme?: unknown } }
@@ -38,6 +38,7 @@ function readStoredTheme(): Theme {
   }
 }
 
+// Apply before React mounts to avoid a light-mode flash.
 const initialTheme = readStoredTheme()
 applyTheme(initialTheme)
 
