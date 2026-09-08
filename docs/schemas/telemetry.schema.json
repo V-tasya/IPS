@@ -8,22 +8,50 @@
       "timestamp": "2026-09-07T14:15:00.000Z",
       "anchor_measurements": [
         {
-          "mac_address": "00:11:22:33:44:01",
-          "distance": 2.15,
-          "rssi": -85.5,
-          "first_path_power": -88.2
+          "timestamp": "2026-09-07T14:12:00.000Z",
+          "anchors": [
+            {
+              "mac_address": "00:11:22:33:44:01",
+              "distance": 2.15,
+              "rssi": -85.5,
+              "first_path_power": -88.2
+            },
+            {
+              "mac_address": "00:11:22:33:44:02",
+              "distance": 4.8,
+              "rssi": -91.0,
+              "first_path_power": -94.3
+            },
+            {
+              "mac_address": "00:11:22:33:22:02",
+              "distance": 4.5,
+              "rssi": -91.0,
+              "first_path_power": -94.3
+            }
+          ]
         },
         {
-          "mac_address": "00:11:22:33:44:02",
-          "distance": 4.8,
-          "rssi": -91.0,
-          "first_path_power": -94.3
-        },
-        {
-          "mac_address": "00:11:22:33:22:02",
-          "distance": 4.5,
-          "rssi": -91.0,
-          "first_path_power": -94.3
+          "timestamp": "2026-09-07T14:13:00.000Z",
+          "anchors": [
+            {
+              "mac_address": "00:11:22:33:44:01",
+              "distance": 2.15,
+              "rssi": -85.5,
+              "first_path_power": -88.2
+            },
+            {
+              "mac_address": "00:11:22:33:44:02",
+              "distance": 4.8,
+              "rssi": -91.0,
+              "first_path_power": -94.3
+            },
+            {
+              "mac_address": "00:11:22:33:22:02",
+              "distance": 4.5,
+              "rssi": -91.0,
+              "first_path_power": -94.3
+            }
+          ]
         }
       ],
       "network_scans": [
@@ -37,25 +65,35 @@
               "rssi": -65
             },
             {
-              "mac_address": "AA:BB:CC:44:55:66",
-              "ssid": "Office_Internal",
-              "rssi": -72
+              "mac_address": "AA:BB:CC:11:22:33",
+              "ssid": "Home",
+              "rssi": -65
+            },
+            {
+              "mac_address": "AA:BB:CC:11:22:34",
+              "ssid": "Office",
+              "rssi": -65
             }
           ]
         },
         {
           "type": "wifi",
-          "timestamp": "2026-09-07T14:45:00.100Z",
+          "timestamp": "2026-09-07T14:15:00.101Z",
           "networks": [
             {
               "mac_address": "AA:BB:CC:11:22:33",
               "ssid": "Office_Guest",
-              "rssi": -66
+              "rssi": -65
             },
             {
-              "mac_address": "AA:BB:CC:44:55:66",
-              "ssid": "Office_Internal",
-              "rssi": -73
+              "mac_address": "AA:BB:CC:11:22:33",
+              "ssid": "Home",
+              "rssi": -65
+            },
+            {
+              "mac_address": "AA:BB:CC:11:22:34",
+              "ssid": "Office",
+              "rssi": -65
             }
           ]
         }
@@ -84,25 +122,38 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": [ "mac_address", "distance", "rssi" ],
+        "required": ["timestamp", "anchors"],
         "properties": {
-          "mac_address": {
+          "timestamp": {
             "type": "string",
-            "pattern": "^([0-9A-F]{2}:){5}([0-9A-F]{2})$"
+            "format": "date-time"
           },
-          "distance": {
-            "type": "number",
-            "minimum": 0
-          },
-          "rssi": {
-            "type": "number",
-            "maximum": 0,
-            "minimum": -120
-          },
-          "first_path_power": {
-            "type": "number",
-            "maximum": 0,
-            "minimum": -120
+          "anchors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["mac_address", "distance", "rssi"],
+              "properties": {
+                "mac_address": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{2}:){5}([0-9a-fA-F]{2})$"
+                },
+                "distance": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "rssi": {
+                  "type": "number",
+                  "maximum": 0,
+                  "minimum": -120
+                },
+                "first_path_power": {
+                  "type": "number",
+                  "maximum": 0,
+                  "minimum": -120
+                }
+              }
+            }
           }
         }
       }
@@ -112,10 +163,10 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": [ "type", "timestamp", "networks" ],
+        "required": ["type", "timestamp", "networks"],
         "properties": {
           "type": {
-            "enum": [ "wifi", "ble" ]
+            "enum": ["wifi", "ble"]
           },
           "timestamp": {
             "type": "string",
@@ -125,11 +176,11 @@
             "type": "array",
             "items": {
               "type": "object",
-              "required": [ "mac_address", "ssid", "rssi" ],
+              "required": ["mac_address", "rssi"],
               "properties": {
                 "mac_address": {
                   "type": "string",
-                  "pattern": "^([0-9A-F]{2}:){5}([0-9A-F]{2})$"
+                  "pattern": "^([0-9a-fA-F]{2}:){5}([0-9a-fA-F]{2})$"
                 },
                 "ssid": {
                   "type": "string"
