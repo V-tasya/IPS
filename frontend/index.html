@@ -14,7 +14,7 @@
       try {
         var stored = JSON.parse(localStorage.getItem('ips-theme') || 'null')
         var theme = stored && stored.state && stored.state.theme
-        if (theme === 'dark') {
+        if (theme !== 'light') {
           document.documentElement.classList.add('dark')
           document.documentElement.style.colorScheme = 'dark'
         }
