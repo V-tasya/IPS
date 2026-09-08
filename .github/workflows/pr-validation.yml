@@ -5,6 +5,25 @@ on:
     types: [opened, edited, synchronized, reopened]
 
 jobs:
+  changes:
+    name: Detect changed paths
+    runs-on: ubuntu-latest
+    outputs:
+      frontend: ${{ steps.filter.outputs.frontend }}
+      firmware: ${{ steps.filter.outputs.firmware }}
+      backend: ${{ steps.filter.outputs.backend }}
+    steps:
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            frontend:
+              - 'frontend/**'
+            firmware:
+              - 'firmware/**'
+            backend:
+              - 'backend/**'
+
   validate-pr:
     name: Validate PR Title & Issue Link
     runs-on: ubuntu-latest
@@ -35,6 +54,8 @@ jobs:
 
   lint-firmware:
     name: Check ESP32 Firmware (C++)
+    needs: changes
+    if: needs.changes.outputs.firmware == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
@@ -58,6 +79,8 @@ jobs:
 
   lint-backend:
     name: Lint Python Code (Flake8)
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
@@ -77,23 +100,40 @@ jobs:
           flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
 
   lint-frontend:
-    name: Check Frontend (TypeScript / ESLint)
+    name: Check Frontend (TypeScript / Oxlint / Oxfmt)
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - name: Check out code
         uses: actions/checkout@v4
 
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
 
-      - name: Install dependencies & Run Lint
-        run: |
-          if [ -d "frontend" ] && [ -f "frontend/package.json" ]; then
-            cd frontend
-            npm ci || npm install
-            npm run lint --if-present
-          else
-            echo "Frontend package.json not ready yet, skipping lint."
-          fi
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Prepare environment
+        run: cp .env.example .env
+
+      - name: Run Oxlint
+        run: pnpm lint
+
+      - name: Check formatting
+        run: pnpm fmt:check
+
+      - name: Build
+        run: pnpm build
