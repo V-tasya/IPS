@@ -4,7 +4,7 @@
   "description": "Schema for UWB positioning and wireless scan data",
   "examples": [
     {
-      "device_id": "tag_node_01",
+      "mac_address": "00:11:22:33:44:01",
       "timestamp": "2026-09-07T14:15:00.000Z",
       "anchor_measurements": [
         {
@@ -65,7 +65,7 @@
               "rssi": -65
             },
             {
-              "mac_address": "AA:BB:CC:11:22:33",
+              "mac_address": "AA:BB:CC:11:22:13",
               "ssid": "Home",
               "rssi": -65
             },
@@ -102,15 +102,15 @@
   ],
   "type": "object",
   "required": [
-    "device_id",
+    "mac_address",
     "timestamp",
     "anchor_measurements",
     "network_scans"
   ],
   "properties": {
-    "device_id": {
-      "description": "Unique identifier of the scanning device/tag",
-      "type": "string"
+    "mac_address": {
+      "type": "string",
+      "pattern": "^([0-9a-fA-F]{2}:){5}([0-9a-fA-F]{2})$"
     },
     "timestamp": {
       "description": "Start timestamp in ISO 8601 UTC format",
