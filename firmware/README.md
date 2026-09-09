@@ -1,30 +1,26 @@
-# Build and Upload
+# Firmware ( PlatformIO )
+## Configurations
 
-1. Install the **PlatformIO IDE** extension in VS Code.
-2. Open the folder that contains `platformio.ini`.
-3. Open the VS Code terminal: **Terminal > New Terminal**.
-4. Build the required environment:
+| Config |
+|---|
+| `esp32_development_tag` |
+| `esp32_release_tag` |
+| `esp32_development_anchor` |
+| `esp32_release_anchor` |
 
-```bash
-pio run -e development_tag
-```
+## Scripts
 
-Available environments:
+Run from `firmware/`:
 
-```text
-development_tag
-release_tag
-development_anchor
-release_anchor
-```
+| Script | Command | What it does |
+|---|---|---|
+| pio check | `pio check -e <config> --skip-packages` | lint |
+| pio run | `pio run -e <config>` | compile project |
+| pio upload | `pio run -t upload -e <config>` | upload firmware |
 
-5. Connect the ESP32 board via USB.
-6. Upload the firmware using the same environment:
+Multiple configs: `pio check -e config1 -e config2`
 
-```bash
-pio run -e development_tag -t upload
-```
 
-Replace `development_tag` with `release_tag`, `development_anchor`, or `release_anchor` when needed.
+## Lint
 
-The build and upload progress is displayed in the terminal.
+- `pio check -e <config>` — lint code
