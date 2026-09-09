@@ -1,0 +1,89 @@
+import { ChevronDown, ChevronUp } from 'lucide-react'
+import { animate } from 'motion'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+
+import { buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+
+const SECTION_DURATION_S = 0.15
+
+type SidebarSectionProps = {
+  title: string
+  defaultOpen?: boolean
+  children: ReactNode
+}
+
+export function SidebarSection({ title, defaultOpen = true, children }: SidebarSectionProps) {
+  const [open, setOpen] = useState(defaultOpen)
+  const outerRef = useRef<HTMLDivElement>(null)
+  const innerRef = useRef<HTMLDivElement>(null)
+  const cancelRef = useRef<{ stop: () => void } | null>(null)
+
+  useLayoutEffect(() => {
+    if (!defaultOpen && outerRef.current) {
+      outerRef.current.style.height = '0px'
+    }
+  }, [defaultOpen])
+
+  const toggle = () => {
+    const outer = outerRef.current
+    const inner = innerRef.current
+    if (!outer || !inner) return
+
+    cancelRef.current?.stop()
+
+    const nextOpen = !open
+    const from = outer.getBoundingClientRect().height
+    const to = nextOpen ? inner.scrollHeight : 0
+
+    // Motion owns height during the transition; React must not override it.
+    outer.style.overflow = 'hidden'
+    outer.style.height = `${from}px`
+    setOpen(nextOpen)
+
+    const controls = animate(
+      outer,
+      { height: to },
+      { duration: SECTION_DURATION_S, ease: 'easeOut' }
+    )
+    cancelRef.current = controls
+
+    void controls.finished.then(() => {
+      if (cancelRef.current === controls) {
+        cancelRef.current = null
+        // Let content reflow naturally once fully expanded.
+        if (nextOpen) {
+          outer.style.height = 'auto'
+        }
+      }
+      return undefined
+    })
+  }
+
+  return (
+    <section className="border-b">
+      <button
+        type="button"
+        aria-expanded={open}
+        className="group/section flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2.5 text-left text-sm font-medium transition-colors hover:bg-muted/50 sm:px-4 sm:py-3"
+        onClick={toggle}
+      >
+        {title}
+        <span
+          className={cn(
+            buttonVariants({ variant: 'ghost', size: 'icon-xs' }),
+            'pointer-events-none'
+          )}
+        >
+          <ChevronDown className="group-aria-expanded/section:hidden" />
+          <ChevronUp className="hidden group-aria-expanded/section:inline" />
+        </span>
+      </button>
+      <div ref={outerRef} className="overflow-hidden">
+        <div ref={innerRef} className="p-3 sm:p-4">
+          {children}
+        </div>
+      </div>
+    </section>
+  )
+}
