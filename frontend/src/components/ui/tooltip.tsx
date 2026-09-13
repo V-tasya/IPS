@@ -3,6 +3,8 @@ import { Tooltip as TooltipPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 
+export const TOOLTIP_DELAY_MS = 400
+
 function TooltipProvider({
   delayDuration = 0,
   ...props

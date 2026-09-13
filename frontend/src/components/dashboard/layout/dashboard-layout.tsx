@@ -3,13 +3,21 @@ import { useState } from 'react'
 import type { LayoutChangedMeta } from 'react-resizable-panels'
 
 import { DeviceList } from '@/components/dashboard/device-list'
-import { FloorPlanViewer } from '@/components/dashboard/floor-plan-viewer'
+import { FloorPlanSource } from '@/components/dashboard/floor-plan-source'
 import { DashboardSidebar } from '@/components/dashboard/layout/dashboard-sidebar'
 import { MobileSidebarSheet } from '@/components/dashboard/layout/mobile-sidebar-sheet'
 import { MapLayers } from '@/components/dashboard/map-layers'
+import { FloorPlanViewer } from '@/components/dashboard/map/floor-plan-viewer'
 import { RssiLegend } from '@/components/dashboard/rssi-legend'
 import { Button } from '@/components/ui/button'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
+import {
+  TOOLTIP_DELAY_MS,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger
+} from '@/components/ui/tooltip'
 import {
   SIDEBAR_DEFAULT_SIZE,
   SIDEBAR_MAX_SIZE,
@@ -49,20 +57,29 @@ function SidebarToggleButton({
       : 'Show devices panel'
 
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="icon"
-      className={cn(
-        'absolute top-3 z-10 shadow-sm sm:top-4',
-        isLeft ? 'left-3 sm:left-4' : 'right-3 sm:right-4'
-      )}
-      onClick={open ? onClose : onOpen}
-      aria-label={label}
-      aria-expanded={open}
-    >
-      <Icon />
-    </Button>
+    <TooltipProvider delayDuration={TOOLTIP_DELAY_MS}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className={cn(
+              'pointer-events-auto absolute top-3 z-10 border bg-background shadow-md sm:top-4 dark:border-border dark:bg-background',
+              isLeft ? 'left-3 sm:left-4' : 'right-3 sm:right-4'
+            )}
+            onClick={open ? onClose : onOpen}
+            aria-label={label}
+            aria-expanded={open}
+          >
+            <Icon />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side={isLeft ? 'right' : 'left'} sideOffset={8}>
+          {label}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   )
 }
 
@@ -78,59 +95,66 @@ function DesktopDashboard() {
   }
 
   return (
-    <ResizablePanelGroup
-      orientation="horizontal"
-      className="min-h-0 flex-1"
-      disabled={leftSidebar.resizeLocked || rightSidebar.resizeLocked}
-      onLayoutChanged={onLayoutChanged}
-    >
-      <ResizablePanel
-        id="left-sidebar"
-        panelRef={leftSidebar.panelRef}
-        defaultSize={SIDEBAR_DEFAULT_SIZE}
-        minSize={0}
-        maxSize={SIDEBAR_MAX_SIZE}
-        groupResizeBehavior="preserve-pixel-size"
-        onResize={leftSidebar.onResize}
-        className="overflow-hidden"
+    <div className="relative min-h-0 flex-1">
+      <div className="absolute inset-0">
+        <FloorPlanViewer controlsOffsetRight={rightSidebar.size} />
+      </div>
+      <ResizablePanelGroup
+        orientation="horizontal"
+        className="pointer-events-none absolute inset-0"
+        disabled={leftSidebar.resizeLocked || rightSidebar.resizeLocked}
+        onLayoutChanged={onLayoutChanged}
       >
-        <DashboardSidebar side="left" contentWidth={leftSidebar.contentWidth}>
-          <MapLayers />
-        </DashboardSidebar>
-      </ResizablePanel>
-      <ResizableHandle className={cn(leftSidebar.collapsed && 'hidden')} />
-      <ResizablePanel id="main" minSize={30} className="relative h-full min-w-0">
-        <FloorPlanViewer />
-        <SidebarToggleButton
-          open={!leftSidebar.collapsed}
-          side="left"
-          onOpen={leftSidebar.show}
-          onClose={leftSidebar.hide}
+        <ResizablePanel
+          id="left-sidebar"
+          panelRef={leftSidebar.panelRef}
+          defaultSize={SIDEBAR_DEFAULT_SIZE}
+          minSize={0}
+          maxSize={SIDEBAR_MAX_SIZE}
+          groupResizeBehavior="preserve-pixel-size"
+          onResize={leftSidebar.onResize}
+          className="pointer-events-auto overflow-hidden bg-background"
+        >
+          <DashboardSidebar side="left" contentWidth={leftSidebar.contentWidth}>
+            <FloorPlanSource />
+            <MapLayers />
+          </DashboardSidebar>
+        </ResizablePanel>
+        <ResizableHandle className={cn('pointer-events-auto', leftSidebar.collapsed && 'hidden')} />
+        <ResizablePanel id="main" minSize={30} className="relative h-full min-w-0 bg-transparent">
+          <SidebarToggleButton
+            open={!leftSidebar.collapsed}
+            side="left"
+            onOpen={leftSidebar.show}
+            onClose={leftSidebar.hide}
+          />
+          <SidebarToggleButton
+            open={!rightSidebar.collapsed}
+            side="right"
+            onOpen={rightSidebar.show}
+            onClose={rightSidebar.hide}
+          />
+        </ResizablePanel>
+        <ResizableHandle
+          className={cn('pointer-events-auto', rightSidebar.collapsed && 'hidden')}
         />
-        <SidebarToggleButton
-          open={!rightSidebar.collapsed}
-          side="right"
-          onOpen={rightSidebar.show}
-          onClose={rightSidebar.hide}
-        />
-      </ResizablePanel>
-      <ResizableHandle className={cn(rightSidebar.collapsed && 'hidden')} />
-      <ResizablePanel
-        id="right-sidebar"
-        panelRef={rightSidebar.panelRef}
-        defaultSize={SIDEBAR_DEFAULT_SIZE}
-        minSize={0}
-        maxSize={SIDEBAR_MAX_SIZE}
-        groupResizeBehavior="preserve-pixel-size"
-        onResize={rightSidebar.onResize}
-        className="overflow-hidden"
-      >
-        <DashboardSidebar side="right" contentWidth={rightSidebar.contentWidth}>
-          <RssiLegend />
-          <DeviceList />
-        </DashboardSidebar>
-      </ResizablePanel>
-    </ResizablePanelGroup>
+        <ResizablePanel
+          id="right-sidebar"
+          panelRef={rightSidebar.panelRef}
+          defaultSize={SIDEBAR_DEFAULT_SIZE}
+          minSize={0}
+          maxSize={SIDEBAR_MAX_SIZE}
+          groupResizeBehavior="preserve-pixel-size"
+          onResize={rightSidebar.onResize}
+          className="pointer-events-auto overflow-hidden bg-background"
+        >
+          <DashboardSidebar side="right" contentWidth={rightSidebar.contentWidth}>
+            <RssiLegend />
+            <DeviceList />
+          </DashboardSidebar>
+        </ResizablePanel>
+      </ResizablePanelGroup>
+    </div>
   )
 }
 
@@ -162,6 +186,7 @@ function MobileDashboard() {
         title="Layers"
         description="Toggle map overlays"
       >
+        <FloorPlanSource />
         <MapLayers />
       </MobileSidebarSheet>
       <MobileSidebarSheet
