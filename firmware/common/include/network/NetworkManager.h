@@ -33,5 +33,5 @@ private:
     GTimer<millis> wifiReconnectTimer;
     bool configPortalActive;
 
-    explicit NetworkManager(Logger &logger);
+    NetworkManager(Logger &logger);
 };
