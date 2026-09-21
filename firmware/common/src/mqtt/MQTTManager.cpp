@@ -53,7 +53,7 @@ void MQTTManager::tick()
 
                 logger.log(LOG_INFO, [this]()
                            { String256 buf;
-                    buf += F("(MQTTManager::reconnect) Successfully connected to MQTT broker. Server: '");
+                    buf += F("(MQTTManager::tick) Successfully connected to MQTT broker. Server: '");
                     buf += MQTT_SERVER;
                     buf += F("' Port: ");
                     buf += MQTT_PORT;
@@ -63,7 +63,7 @@ void MQTTManager::tick()
             {
                 logger.log(LOG_WARN, [this]()
                            { String256 buf;
-                    buf += F("(MQTTManager::reconnect) Failed to connect to MQTT broker. Server: '");
+                    buf += F("(MQTTManager::tick) Failed to connect to MQTT broker. Server: '");
                     buf += MQTT_SERVER;
                     buf += F("' Port: ");
                     buf += MQTT_PORT;
