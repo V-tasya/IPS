@@ -33,7 +33,7 @@ void MQTTManager::tick()
         if (mqttReconnectTimer.tick() && mqttClient.connect(mac.getMac()))
         {
             mqttReconnectTimer.stop();
-            mqttClient.subscribe("inTopic");
+            // mqttClient.subscribe("inTopic");
         }
     }
 }

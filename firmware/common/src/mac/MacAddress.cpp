@@ -1,4 +1,4 @@
-#include "types/MacAddress.h"
+#include "mac/MacAddress.h"
 
 MacAddress::MacAddress(const char *macAddr) : address(normalize(macAddr)), broadcast(normalize(StringN<18>(F("FF:FF:FF:FF:FF:FF")))) {}
 
@@ -8,16 +8,16 @@ MacAddress &MacAddress::init(const char *macAddr)
     return instance;
 }
 
-StringN<18> MacAddress::normalize(const char *mac) const
+StringN<13> MacAddress::normalize(const char *mac) const
 {
-    StringN<18> result;
+    StringN<13> result;
     size_t j = 0;
-    for (size_t i = 0; mac[i] != '\0' && j < 17; ++i)
+    for (size_t i = 0; mac[i] != '\0' && j < 12; ++i)
     {
         char c = mac[i];
-        if (c != ' ' && c != '\t' && c != '\n' && c != '\r')
+        if (c != ':' && c != '-' && c != ' ' && c != '\t' && c != '\n' && c != '\r')
         {
-            result[j++] = tolower(c);
+            result[j++] = toupper(c);
         }
     }
     result[j] = '\0';

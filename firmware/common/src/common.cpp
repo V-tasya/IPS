@@ -2,6 +2,8 @@
 
 Logger &logger = Logger::init();
 NetworkManager &network = NetworkManager::init(logger);
+MacAddress &mac = MacAddress::init(network.getMacAddress());
+MQTTManager &mqtt = MQTTManager::init(logger, mac);
 
 void commonSetup()
 {

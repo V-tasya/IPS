@@ -115,3 +115,8 @@ bool NetworkManager::isConnected()
 {
     return (WiFi.status() == WL_CONNECTED);
 }
+
+const char *NetworkManager::getMacAddress() const
+{
+    return WiFi.macAddress().c_str();
+}

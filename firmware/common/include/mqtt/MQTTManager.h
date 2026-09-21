@@ -3,7 +3,7 @@
 #include <PubSubClient.h>
 #include <GTimer.h>
 #include "logger/Logger.h"
-#include <types/MacAddress.h>
+#include <mac/MacAddress.h>
 
 
 #if defined(ESP8266) // TODO: remove defined (ESP8266) when ESP32 is supported

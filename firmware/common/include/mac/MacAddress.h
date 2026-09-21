@@ -11,9 +11,9 @@ public:
     const char *getMac() const;
 
 private:
-    const StringN<18> address;
-    const StringN<18> broadcast;
-    StringN<18> normalize(const char *mac) const;
+    const StringN<13> address;
+    const StringN<13> broadcast;
+    StringN<13> normalize(const char *mac) const;
     MacAddress(const char *macAddr);
     MacAddress() = delete;
 };

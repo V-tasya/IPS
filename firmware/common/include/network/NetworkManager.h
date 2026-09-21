@@ -3,6 +3,7 @@
 #include <WiFiManager.h>
 #include <GTimer.h>
 #include <logger/Logger.h>
+
 #ifndef AP_SSID
 #define AP_SSID "Tag"
 #endif
@@ -23,11 +24,12 @@ public:
     void tick();
 
     bool isConnected();
+    const char *getMacAddress() const;
 
 private:
     Logger &logger;
     WiFiManager wm;
-    
+
     GTimer<millis> wifiReconnectTimer;
     bool configPortalActive;
 
