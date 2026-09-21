@@ -1,0 +1,56 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: ServiceTelemetry
+description: Schema for UWB device status and heartbeat telemetry
+type: object
+required:
+  - mac # mac_address
+  - ts # timestamp in Unix time (milliseconds since Unix Epoch)
+  - type # device_type
+  - st # device_status
+properties:
+  mac:
+    type: string
+    description: MAC address without colons in uppercase (12 HEX characters)
+    pattern: "^[0-9A-F]{12}$"
+    minLength: 12
+    maxLength: 12
+    examples:
+      - "00112233440A"
+  ts:
+    type: integer
+    description: Status report timestamp (Unix timestamp in milliseconds)
+    minimum: 0
+    examples:
+      - 1788790500000
+
+  type:
+    description: Type of the UWB device
+    enum: [tag, anchor]
+    examples:
+      - "tag"
+
+  bat:
+    type: integer
+    description: Battery level in percentage
+    minimum: 0
+    maximum: 100
+    examples:
+      - 85
+
+  st:
+    description: Current operational status of the device
+    enum: [active, inactive, error]
+    examples:
+      - "active"
+
+examples:
+  - mac: "001122334401"
+    ts: 1788790500000
+    type: "tag"
+    st: "active"
+    bat: 85
+
+  - mac: "001122334401"
+    ts: 1788790500000
+    type: "tag"
+    st: "inactive"

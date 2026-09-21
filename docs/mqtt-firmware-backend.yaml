@@ -1,0 +1,109 @@
+asyncapi: 3.0.0
+info:
+  title: IPS Telemetry API
+  version: 1.0.0
+  description: |
+    API specification for the Indoor Positioning System (IPS). 
+    It defines the MQTT message structure for data exchange between peripheral 
+    devices (UWB tags and anchors) and the backend server.
+
+    **Interaction Architecture:**
+    - **Publishers:** Peripheral UWB devices (tags and anchors) that publish 
+      their service statuses, telemetry, and scanning results to their individual topics.
+    - **Subscribers:** The backend server (data processing, analytics, and storage services)
+defaultContentType: application/json
+
+servers:
+  production:
+    host: mqtt.yourdomain.com:1883
+    protocol: mqtt
+    description: Production MQTT Broker
+  development:
+    host: localhost:1883
+    protocol: mqtt
+    description: Local Dev MQTT Broker
+
+channels:
+  uwbScanTelemetryChannel:
+    address: ips/v1/tag/{mac}/telemetry/uwb-scan
+    title: UWB Scan Telemetry
+    description: Channel for UWB Scan Network telemetry data from tags
+    messages:
+      UwbScanTelemetryMessage:
+        $ref: "#/components/messages/UwbScanTelemetryMessage"
+    parameters:
+      mac:
+        $ref: "#/components/parameters/mac"
+    
+  uwbTelemetryChannel:
+    address: ips/v1/tag/{mac}/telemetry/uwb
+    title: UWB Telemetry
+    description: Channel for UWB telemetry data from tags
+    messages:
+      UwbTelemetryMessage:
+        $ref: "#/components/messages/UwbTelemetryMessage"
+    parameters:
+      mac:
+        $ref: "#/components/parameters/mac"
+  
+  serviceTelemetryChannel:
+    address: ips/v1/device/{mac}/service
+    title: Service Telemetry
+    description: Channel for service telemetry data from tags
+    messages:
+      ServiceTelemetryMessage:
+        $ref: "#/components/messages/ServiceTelemetryMessage"
+    parameters:
+      mac:
+        $ref: "#/components/parameters/mac"
+
+operations:
+  onUwbScanTelemetry:
+    action: receive
+    channel:
+      $ref: "#/channels/uwbScanTelemetryChannel"
+    messages:
+      - $ref: "#/channels/uwbScanTelemetryChannel/messages/UwbScanTelemetryMessage"
+
+  onUwbTelemetry:
+    action: receive
+    channel:
+      $ref: "#/channels/uwbTelemetryChannel"
+    messages:
+      - $ref: "#/channels/uwbTelemetryChannel/messages/UwbTelemetryMessage"
+    
+  onServiceTelemetry:
+    action: receive
+    channel:
+      $ref: "#/channels/serviceTelemetryChannel"
+    messages:
+      - $ref: "#/channels/serviceTelemetryChannel/messages/ServiceTelemetryMessage"
+
+components:
+  parameters:
+    mac:
+      description: Target Tag MAC address (12 HEX characters, UPPERCASE)
+      examples:
+        - "001122334401"
+
+  messages:
+    UwbScanTelemetryMessage:
+      name: UwbScanTelemetry
+      title: UWB Scan Telemetry Message
+      contentType: application/json
+      payload:
+        $ref: "./schemas/uwb-scan-telemetry.schema.yaml"
+
+    UwbTelemetryMessage:
+      name: UwbTelemetry
+      title: UWB Telemetry Message
+      contentType: application/json
+      payload:
+        $ref: "./schemas/uwb-telemetry.schema.yaml"
+    
+    ServiceTelemetryMessage:
+      name: ServiceTelemetry
+      title: Service Telemetry Message
+      contentType: application/json
+      payload:
+        $ref: "./schemas/service-telemetry.schema.yaml"
