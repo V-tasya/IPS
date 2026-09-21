@@ -19,6 +19,7 @@ export function useCollapsibleSidebar() {
   const [collapsed, setCollapsed] = useState(false)
   const [resizeLocked, setResizeLocked] = useState(false)
   const [contentWidth, setContentWidth] = useState(SIDEBAR_DEFAULT_SIZE)
+  const [size, setSize] = useState(SIDEBAR_DEFAULT_SIZE)
 
   // Prevent the resize handle from fighting the snap-to-hidden animation.
   const lockResizeUntilPointerUp = useCallback(() => {
@@ -47,7 +48,9 @@ export function useCollapsibleSidebar() {
       to,
       ANIMATION_MS,
       (value) => {
-        panel.resize(Math.max(0, value))
+        const next = Math.max(0, value)
+        panel.resize(next)
+        setSize(next)
       },
       () => {
         animatingRef.current = false
@@ -61,7 +64,9 @@ export function useCollapsibleSidebar() {
   const snapTo = useCallback((to: number) => {
     cancelAnimationRef.current?.()
     animatingRef.current = false
-    panelRef.current?.resize(Math.max(0, to))
+    const next = Math.max(0, to)
+    panelRef.current?.resize(next)
+    setSize(next)
     setCollapsed(to <= 1)
   }, [])
 
@@ -77,17 +82,18 @@ export function useCollapsibleSidebar() {
   }, [animateTo])
 
   const onResize = useCallback(
-    (size: { inPixels: number }) => {
+    (panelSize: { inPixels: number }) => {
       if (animatingRef.current) return
 
-      setCollapsed(size.inPixels <= 1)
+      setCollapsed(panelSize.inPixels <= 1)
+      setSize(panelSize.inPixels)
       // Keep inner content width stable while the panel is collapsing.
-      if (size.inPixels >= SIDEBAR_MIN_SIZE) {
-        setContentWidth(size.inPixels)
+      if (panelSize.inPixels >= SIDEBAR_MIN_SIZE) {
+        setContentWidth(panelSize.inPixels)
       }
 
       // Magnet: release in the hide zone snaps the panel shut instantly.
-      if (size.inPixels > 1 && size.inPixels < SIDEBAR_SNAP_HIDE) {
+      if (panelSize.inPixels > 1 && panelSize.inPixels < SIDEBAR_SNAP_HIDE) {
         lockResizeUntilPointerUp()
         setCollapsed(true)
         snapTo(0)
@@ -99,14 +105,14 @@ export function useCollapsibleSidebar() {
   const applyMagnet = useCallback(() => {
     if (animatingRef.current) return
 
-    const size = panelRef.current?.getSize().inPixels ?? 0
-    if (size <= 1) {
+    const panelSize = panelRef.current?.getSize().inPixels ?? 0
+    if (panelSize <= 1) {
       setCollapsed(true)
       return
     }
 
     // Magnet: panels between hidden and min width expand to min on release.
-    if (size < SIDEBAR_MIN_SIZE) {
+    if (panelSize < SIDEBAR_MIN_SIZE) {
       snapTo(SIDEBAR_MIN_SIZE)
     }
   }, [snapTo])
@@ -115,6 +121,7 @@ export function useCollapsibleSidebar() {
     panelRef,
     collapsed,
     contentWidth,
+    size,
     resizeLocked,
     show,
     hide,
