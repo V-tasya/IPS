@@ -16,6 +16,10 @@
 #define WIFI_CONNECT_TIMEOUT 8
 #endif
 
+#ifndef WIFI_RECONNECT_INTERVAL
+#define WIFI_RECONNECT_INTERVAL 60000
+#endif
+
 class NetworkManager
 {
 public:
@@ -33,5 +37,6 @@ private:
     GTimer<millis> wifiReconnectTimer;
     bool configPortalActive;
 
+    NetworkManager() = delete;
     NetworkManager(Logger &logger);
 };

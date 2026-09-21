@@ -6,12 +6,15 @@ NetworkManager &NetworkManager::init(Logger &logger)
     return instance;
 }
 
-NetworkManager::NetworkManager(Logger &logger) : logger(logger), wm(), wifiReconnectTimer(60000, false, GTMode::Interval), configPortalActive(false)
+NetworkManager::NetworkManager(Logger &logger) : logger(logger), wm(), wifiReconnectTimer(WIFI_RECONNECT_INTERVAL, false, GTMode::Interval), configPortalActive(false)
 {
 }
 
 void NetworkManager::begin()
 {
+    logger.log(LOG_INFO, [this]()
+               { return F("(NetworkManager::begin) Initializing..."); });
+               
     WiFi.setAutoConnect(false);
     WiFi.setAutoReconnect(false);
 

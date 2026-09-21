@@ -11,6 +11,7 @@ void commonSetup()
     delay(1000);
     
     network.begin();
+    mqtt.begin();
 }
 
 void commonLoop()
@@ -19,8 +20,6 @@ void commonLoop()
 
     if (network.isConnected())
     {
-    }
-    else
-    {
+        mqtt.tick();
     }
 }

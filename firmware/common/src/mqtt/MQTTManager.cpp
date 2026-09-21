@@ -6,11 +6,15 @@ MQTTManager &MQTTManager::init(Logger &logger, const MacAddress &mac)
     return instance;
 }
 
-MQTTManager::MQTTManager(Logger &logger, const MacAddress &mac) : logger(logger), mac(mac), mqttClient(wifiClient), mqttReconnectTimer(MQTT_RECONNECT_INTERVAL)
+MQTTManager::MQTTManager(Logger &logger, const MacAddress &mac) : logger(logger), mac(mac), mqttClient(wifiClient), mqttReconnectTimer(MQTT_RECONNECT_INTERVAL, false, GTMode::Interval)
 {
 }
+
 void MQTTManager::begin()
 {
+    logger.log(LOG_INFO, [this]()
+               { return F("(MQTTManager::begin) Initializing..."); });
+
     mqttClient.setServer(MQTT_SERVER, MQTT_PORT);
     mqttClient.setBufferSize(MQTT_BUFFER_SIZE);
     mqttClient.setSocketTimeout(MQTT_SOCKET_TIMEOUT);
@@ -27,13 +31,46 @@ void MQTTManager::tick()
     {
         if (!mqttReconnectTimer.running())
         {
+            logger.log(LOG_WARN, [this]()
+                       { String256 buf;
+                        buf += F("(MQTTManager::tick) MQTT not connected. Attempting to reconnect to MQTT broker. Server: '");
+                        buf += MQTT_SERVER;
+                        buf += F("' Port: ");
+                        buf += MQTT_PORT;
+                        return buf; });
+
             mqttReconnectTimer.start();
+            mqttReconnectTimer.force();
         }
 
-        if (mqttReconnectTimer.tick() && mqttClient.connect(mac.getMac()))
+        if (mqttReconnectTimer.tick())
         {
-            mqttReconnectTimer.stop();
-            // mqttClient.subscribe("inTopic");
+            if (mqttClient.connect(mac.getMac()))
+            {
+                mqttReconnectTimer.stop();
+
+                // mqttClient.subscribe(mac.getMac());
+
+                logger.log(LOG_INFO, [this]()
+                           { String256 buf;
+                    buf += F("(MQTTManager::reconnect) Successfully connected to MQTT broker. Server: '");
+                    buf += MQTT_SERVER;
+                    buf += F("' Port: ");
+                    buf += MQTT_PORT;
+                    return buf; });
+            }
+            else
+            {
+                logger.log(LOG_WARN, [this]()
+                           { String256 buf;
+                    buf += F("(MQTTManager::reconnect) Failed to connect to MQTT broker. Server: '");
+                    buf += MQTT_SERVER;
+                    buf += F("' Port: ");
+                    buf += MQTT_PORT;
+                    buf += F("' State: ");
+                    buf += mqttClient.state();
+                    return buf; });
+            }
         }
     }
 }
