@@ -56,7 +56,7 @@ jobs:
             }
 
   lint-firmware:
-    name: Check ESP32 Firmware (C++)
+    name: Check Firmware (PlatformIO / Check / Build)
     needs: changes
     if: needs.changes.outputs.firmware == 'true'
     runs-on: ubuntu-latest
