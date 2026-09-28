@@ -158,19 +158,20 @@ Or: **Pull Requests → New Pull Request**
 ### PR Title Format
 
 ```
-#<issue-number>: <description>
+[issue-<code>] <type>: <description>
 ```
 
 **Where:**
-- `<issue-number>` — Standard GitHub Issue number (e.g., `#10`, `#11`, `#12`)
+- `<code>` — Standard GitHub Issue number (e.g., `10`, `11`, `12`)
+- `<type>` - One of: feat, fix, refactor, docs, test, chore
 - `<description>` — Clear, concise summary of changes
 
 ### PR Title Examples
 
 ```
-#11: Automated PR template and validation rules
-#12: PostgreSQL database configuration via Docker Compose
-#13: Design UML database schema diagram
+[issue-6] feat: Automated PR template and validation rules
+[issue-7] fix: PostgreSQL database configuration via Docker Compose
+[issue-10] docs: Design UML database schema diagram
 ```
 
 ### Configure PR Right Panel
@@ -180,11 +181,11 @@ Or: **Pull Requests → New Pull Request**
 - Select minimum 1 reviewer
 - Can select multiple reviewers
 
-**2. Assignees & Projects**
+<!-- **2. Assignees & Projects**
 - Select yourself in **"Assignees"**.
-- Ensure the project board **"ZPI Indoor Positioning"** is selected under **"Projects"**.
+- Ensure the project board **"ZPI Indoor Positioning"** is selected under **"Projects"**. -->
 
-**3. Development (Link Issue)**
+**2. Development (Link Issue)**
 - Click **"Development"** on the right side.
 - Select the relevant task (e.g., `#11`) from the list.
 - *Note:* This visually links the issue to the PR on GitHub, while adding `Closes #11` to the description ensures automatic closing upon merge.
@@ -222,7 +223,7 @@ After you click "Squash and merge", the commit in main branch will look like thi
 
 **Commit Title:**
 ```
-#11: Automated PR template and validation rules (#42)
+[issue-11] feat: Automated PR template and validation rules (#42)
 ```
 
 **Commit Description:**
