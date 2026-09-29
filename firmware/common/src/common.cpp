@@ -2,6 +2,8 @@
 
 Logger &logger = Logger::init();
 NetworkManager &network = NetworkManager::init(logger);
+MacAddress &mac = MacAddress::init(network.getMacAddress());
+MQTTManager &mqtt = MQTTManager::init(logger, mac);
 
 void commonSetup()
 {
@@ -9,6 +11,7 @@ void commonSetup()
     delay(1000);
     
     network.begin();
+    mqtt.begin();
 }
 
 void commonLoop()
@@ -17,8 +20,6 @@ void commonLoop()
 
     if (network.isConnected())
     {
-    }
-    else
-    {
+        mqtt.tick();
     }
 }

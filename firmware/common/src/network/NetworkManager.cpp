@@ -6,12 +6,15 @@ NetworkManager &NetworkManager::init(Logger &logger)
     return instance;
 }
 
-NetworkManager::NetworkManager(Logger &logger) : logger(logger), wm(), wifiReconnectTimer(60000, false, GTMode::Interval), configPortalActive(false)
+NetworkManager::NetworkManager(Logger &logger) : logger(logger), wm(), wifiReconnectTimer(WIFI_RECONNECT_INTERVAL, false, GTMode::Interval), configPortalActive(false)
 {
 }
 
 void NetworkManager::begin()
 {
+    logger.log(LOG_INFO, [this]()
+               { return F("(NetworkManager::begin) Initializing..."); });
+
     WiFi.setAutoConnect(false);
     WiFi.setAutoReconnect(false);
 
@@ -66,7 +69,7 @@ void NetworkManager::tick()
         {
             logger.log(LOG_INFO, [this]()
                        { String256 buf;
-                        buf += F("[NetworkManager::tick] WiFi connection restored. SSID: '");
+                        buf += F("(NetworkManager::tick) WiFi connection restored. SSID: '");
                         buf += wm.getWiFiSSID().c_str();
                         buf += F("'");
                         return buf; });
@@ -86,7 +89,7 @@ void NetworkManager::tick()
         {
             logger.log(LOG_WARN, [this]()
                        { String256 buf;
-                        buf += F("[NetworkManager::tick] WiFi not connected. Starting config portal. AP_SSID: '");
+                        buf += F("(NetworkManager::tick) WiFi not connected. Starting config portal. AP_SSID: '");
                         buf += AP_SSID;
                         buf += F("' PASS: '");
                         buf += AP_PASS;
@@ -101,7 +104,7 @@ void NetworkManager::tick()
         {
             logger.log(LOG_WARN, [this]()
                        { String256 buf;
-                        buf += F("[NetworkManager::tick] WiFi not connected. Attempting to reconnect. SSID: '");
+                        buf += F("(NetworkManager::tick) WiFi not connected. Attempting to reconnect. SSID: '");
                         buf += wm.getWiFiSSID().c_str();
                         buf += F("'");
                         return buf; });
@@ -114,4 +117,9 @@ void NetworkManager::tick()
 bool NetworkManager::isConnected()
 {
     return (WiFi.status() == WL_CONNECTED);
+}
+
+const char *NetworkManager::getMacAddress() const
+{
+    return WiFi.macAddress().c_str();
 }

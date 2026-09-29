@@ -3,6 +3,7 @@
 #include <WiFiManager.h>
 #include <GTimer.h>
 #include <logger/Logger.h>
+
 #ifndef AP_SSID
 #define AP_SSID "Tag"
 #endif
@@ -15,6 +16,10 @@
 #define WIFI_CONNECT_TIMEOUT 8
 #endif
 
+#ifndef WIFI_RECONNECT_INTERVAL
+#define WIFI_RECONNECT_INTERVAL 60000
+#endif
+
 class NetworkManager
 {
 public:
@@ -23,13 +28,15 @@ public:
     void tick();
 
     bool isConnected();
+    const char *getMacAddress() const;
 
 private:
     Logger &logger;
     WiFiManager wm;
-    
+
     GTimer<millis> wifiReconnectTimer;
     bool configPortalActive;
 
-    explicit NetworkManager(Logger &logger);
+    NetworkManager() = delete;
+    NetworkManager(Logger &logger);
 };
