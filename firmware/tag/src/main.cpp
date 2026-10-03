@@ -4,13 +4,15 @@
 
 common::Logger &logger = common::Logger::init();
 tag::NetworkManager &network = tag::NetworkManager::init(logger);
-common::MacAddress &mac = common::MacAddress::init(network.getMacAddress());
+MacAddress mac = MacAddress(network.getMacAddress());
 common::MQTTManager &mqtt = common::MQTTManager::init(logger, mac);
 
-void setup() {
-    commonSetup(logger, network, mac, mqtt);
+void setup()
+{
+    commonSetup(logger, network, mqtt);
 }
 
-void loop() {
-    commonLoop(logger, network, mac, mqtt);
+void loop()
+{
+    commonLoop(logger, network, mqtt);
 }

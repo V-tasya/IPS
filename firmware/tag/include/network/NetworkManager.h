@@ -1,5 +1,7 @@
 #pragma once
 #include "common/include/network/NetworkManager.h"
+#include "WiFiNetwork.h"
+#include "ScanState.h"
 
 namespace tag
 {
@@ -7,7 +9,12 @@ namespace tag
     {
     public:
         static NetworkManager &init(common::Logger &logger);
-        
+
+        bool scanWiFiNetworksAsync();
+        std::vector<WiFiNetwork> getScanWiFiNetworksAsyncResults();
+
+        ScanState getScanState() const;
+
     private:
         NetworkManager() = delete;
         NetworkManager(common::Logger &logger);

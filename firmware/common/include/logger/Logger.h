@@ -2,16 +2,16 @@
 #include <Arduino.h>
 #include <StringN.h>
 
+enum LogLevel
+{
+    LOG_INFO,
+    LOG_WARN,
+    LOG_ERROR,
+    LOG_DEBUG,
+};
+
 namespace common
 {
-
-    enum LogLevel
-    {
-        LOG_INFO,
-        LOG_WARN,
-        LOG_ERROR,
-        LOG_DEBUG,
-    };
 
     class Logger
     {

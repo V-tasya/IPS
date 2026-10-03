@@ -1,7 +1,7 @@
 #include "common/include/common.h"
 namespace common
 {
-    void commonSetup(Logger &logger, NetworkManager &network, MacAddress &mac, MQTTManager &mqtt)
+    void commonSetup(Logger &logger, NetworkManager &network, MQTTManager &mqtt)
     {
         Serial.begin(115200);
         delay(1000);
@@ -10,7 +10,7 @@ namespace common
         mqtt.begin();
     }
 
-    void commonLoop(Logger &logger, NetworkManager &network, MacAddress &mac, MQTTManager &mqtt)
+    void commonLoop(Logger &logger, NetworkManager &network, MQTTManager &mqtt)
     {
         network.tick();
 

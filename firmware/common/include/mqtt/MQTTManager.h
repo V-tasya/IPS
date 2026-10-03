@@ -2,9 +2,9 @@
 #include <Arduino.h>
 #include <PubSubClient.h>
 #include <GTimer.h>
-#include "common/include/logger/Logger.h"
-#include "common/include/mac/MacAddress.h"
 #include <WiFi.h>
+#include "common/include/logger/Logger.h"
+#include "common/include/types/MacAddress.h"
 
 #ifndef MQTT_SERVER
 #define MQTT_SERVER "broker.mqtt-dashboard.com"
