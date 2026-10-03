@@ -4,13 +4,7 @@
 #include <GTimer.h>
 #include "logger/Logger.h"
 #include <mac/MacAddress.h>
-
-
-#if defined(ESP8266) // TODO: remove defined (ESP8266) when ESP32 is supported
-#include <ESP8266WiFi.h>
-#elif defined(ESP32)
 #include <WiFi.h>
-#endif
 
 #ifndef MQTT_SERVER
 #define MQTT_SERVER "broker.mqtt-dashboard.com"
