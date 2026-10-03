@@ -2,7 +2,7 @@
 #include <Arduino.h>
 #include <WiFiManager.h>
 #include <GTimer.h>
-#include <logger/Logger.h>
+#include "common/include/logger/Logger.h"
 
 #ifndef AP_SSID
 #define AP_SSID "Tag"
@@ -20,23 +20,26 @@
 #define WIFI_RECONNECT_INTERVAL 60000
 #endif
 
-class NetworkManager
+namespace common
 {
-public:
-    static NetworkManager &init(Logger &logger);
-    void begin();
-    void tick();
+    class NetworkManager
+    {
+    public:
+        static NetworkManager &init(Logger &logger);
+        void begin();
+        void tick();
 
-    bool isConnected();
-    const char *getMacAddress() const;
+        bool isConnected();
+        const char *getMacAddress() const;
 
-private:
-    Logger &logger;
-    WiFiManager wm;
+    protected:
+        Logger &logger;
+        WiFiManager wm;
 
-    GTimer<millis> wifiReconnectTimer;
-    bool configPortalActive;
+        GTimer<millis> wifiReconnectTimer;
+        bool configPortalActive;
 
-    NetworkManager() = delete;
-    NetworkManager(Logger &logger);
-};
+        virtual ~NetworkManager() = default;
+        NetworkManager(Logger &logger);
+    };
+}

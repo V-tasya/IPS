@@ -1,10 +1,12 @@
 #pragma once
 #include <Arduino.h>
-#include <logger/Logger.h>
-#include <network/NetworkManager.h>
-#include <mqtt/MQTTManager.h>
+#include "common/include/logger/Logger.h"
+#include "common/include/network/NetworkManager.h"
+#include "common/include/mqtt/MQTTManager.h"
+#include "common/include/mac/MacAddress.h"
 
-#include <mac/MacAddress.h>
-
-void commonSetup();
-void commonLoop();
+namespace common
+{
+    void commonSetup(Logger &logger, NetworkManager &network, MacAddress &mac, MQTTManager &mqtt);
+    void commonLoop(Logger &logger, NetworkManager &network, MacAddress &mac, MQTTManager &mqtt);
+}

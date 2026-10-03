@@ -2,8 +2,8 @@
 #include <Arduino.h>
 #include <PubSubClient.h>
 #include <GTimer.h>
-#include "logger/Logger.h"
-#include <mac/MacAddress.h>
+#include "common/include/logger/Logger.h"
+#include "common/include/mac/MacAddress.h"
 #include <WiFi.h>
 
 #ifndef MQTT_SERVER
@@ -30,22 +30,26 @@
 #define MQTT_RECONNECT_INTERVAL 5000
 #endif
 
-class MQTTManager
+namespace common
 {
-public:
-  static MQTTManager &init(Logger &logger, const MacAddress &mac);
-  void begin();
-  void tick();
 
-private:
-  Logger &logger;
-  const MacAddress &mac;
+  class MQTTManager
+  {
+  public:
+    void begin();
+    void tick();
+    static MQTTManager &init(Logger &logger, const MacAddress &mac);
 
-  WiFiClient wifiClient;
-  PubSubClient mqttClient;
+  protected:
+    Logger &logger;
+    const MacAddress &mac;
 
-  GTimer<millis> mqttReconnectTimer;
+    WiFiClient wifiClient;
+    PubSubClient mqttClient;
 
-  MQTTManager() = delete;
-  MQTTManager(Logger &logger, const MacAddress &mac);
-};
+    GTimer<millis> mqttReconnectTimer;
+
+    virtual ~MQTTManager() = default;
+    MQTTManager(Logger &logger, const MacAddress &mac);
+  };
+}

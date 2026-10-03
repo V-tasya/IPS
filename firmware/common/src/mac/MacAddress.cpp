@@ -1,40 +1,43 @@
-#include "mac/MacAddress.h"
+#include "common/include/mac/MacAddress.h"
 
-MacAddress::MacAddress(const char *macAddr) : address(normalize(macAddr)), broadcast(normalize(StringN<18>(F("FF:FF:FF:FF:FF:FF")))) {}
-
-MacAddress &MacAddress::init(const char *macAddr)
+namespace common
 {
-    static MacAddress instance(macAddr);
-    return instance;
-}
+    MacAddress::MacAddress(const char *macAddr) : address(normalize(macAddr)), broadcast(normalize(StringN<18>(F("FF:FF:FF:FF:FF:FF")))) {}
 
-StringN<13> MacAddress::normalize(const char *mac) const
-{
-    StringN<13> result;
-    size_t j = 0;
-    for (size_t i = 0; mac[i] != '\0' && j < 12; ++i)
+    MacAddress &MacAddress::init(const char *macAddr)
     {
-        char c = mac[i];
-        if (c != ':' && c != '-' && c != ' ' && c != '\t' && c != '\n' && c != '\r')
-        {
-            result[j++] = toupper(c);
-        }
+        static MacAddress instance(macAddr);
+        return instance;
     }
-    result[j] = '\0';
-    return result;
-}
 
-bool MacAddress::isBroadcast(const char *mac) const
-{
-    return strcmp(normalize(mac).c_str(), broadcast.c_str()) == 0;
-}
+    StringN<13> MacAddress::normalize(const char *mac) const
+    {
+        StringN<13> result;
+        size_t j = 0;
+        for (size_t i = 0; mac[i] != '\0' && j < 12; ++i)
+        {
+            char c = mac[i];
+            if (c != ':' && c != '-' && c != ' ' && c != '\t' && c != '\n' && c != '\r')
+            {
+                result[j++] = toupper(c);
+            }
+        }
+        result[j] = '\0';
+        return result;
+    }
 
-bool MacAddress::equals(const char *mac) const
-{
-    return strcmp(normalize(mac).c_str(), address.c_str()) == 0;
-}
+    bool MacAddress::isBroadcast(const char *mac) const
+    {
+        return strcmp(normalize(mac).c_str(), broadcast.c_str()) == 0;
+    }
 
-const char *MacAddress::getMac() const
-{
-    return address;
+    bool MacAddress::equals(const char *mac) const
+    {
+        return strcmp(normalize(mac).c_str(), address.c_str()) == 0;
+    }
+
+    const char *MacAddress::getMac() const
+    {
+        return address;
+    }
 }

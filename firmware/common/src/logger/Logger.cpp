@@ -1,30 +1,33 @@
-#include "logger/Logger.h"
+#include "common/include/logger/Logger.h"
 
-Logger &Logger::init()
+namespace common
 {
-  static Logger instance;
-  return instance;
-}
+  Logger &Logger::init()
+  {
+    static Logger instance;
+    return instance;
+  }
 
-Logger::Logger() {}
+  Logger::Logger() {}
 
 #ifdef DEBUG_MODE
 
-const __FlashStringHelper *Logger::levelToString(LogLevel level) const
-{
-  switch (level)
+  const __FlashStringHelper *Logger::levelToString(LogLevel level) const
   {
-  case LOG_INFO:
-    return F("[INFO] ");
-  case LOG_WARN:
-    return F("[WARN] ");
-  case LOG_ERROR:
-    return F("[ERROR] ");
-  case LOG_DEBUG:
-    return F("[DEBUG] ");
-  default:
-    return F("[UNKNOWN] ");
+    switch (level)
+    {
+    case LOG_INFO:
+      return F("[INFO] ");
+    case LOG_WARN:
+      return F("[WARN] ");
+    case LOG_ERROR:
+      return F("[ERROR] ");
+    case LOG_DEBUG:
+      return F("[DEBUG] ");
+    default:
+      return F("[UNKNOWN] ");
+    }
   }
-}
 
 #endif
+}
