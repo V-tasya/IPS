@@ -1,25 +1,29 @@
 #include "common.h"
 
-Logger &logger = Logger::init();
-NetworkManager &network = NetworkManager::init(logger);
-MacAddress &mac = MacAddress::init(network.getMacAddress());
-MQTTManager &mqtt = MQTTManager::init(logger, mac);
+Logger *logger = nullptr;
+NetworkManager *network = nullptr;
+MacAddress *mac = nullptr;
+MQTTManager *mqtt = nullptr;
 
 void commonSetup()
 {
     Serial.begin(115200);
     delay(1000);
-    
-    network.begin();
-    mqtt.begin();
+
+    logger = &Logger::init();
+    network = &NetworkManager::init(*logger);
+    mac = &MacAddress::init(network->getMacAddress());
+    mqtt = &MQTTManager::init(*logger, *mac);
+    network->begin();
+    mqtt->begin();
 }
 
 void commonLoop()
 {
-    network.tick();
+    network->tick();
 
-    if (network.isConnected())
+    if (network->isConnected())
     {
-        mqtt.tick();
+        mqtt->tick();
     }
 }
