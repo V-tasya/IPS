@@ -23,18 +23,12 @@ void NetworkManager::begin()
     wm.setAPClientCheck(true);
 
     wm.setConnectTimeout(WIFI_CONNECT_TIMEOUT);
-
+    // wm.resetSettings();
     wm.setEnableConfigPortal(false);
     wm.setConfigPortalBlocking(true);
 
     logger.log(LOG_INFO, [this]()
-               {String256 buf;
-                buf += F("(NetworkManager::begin) Atempting to connect to WiFi. SSID: '");
-                buf += wm.getWiFiSSID().c_str();
-                buf += F("' PASS: '");
-                buf += wm.getWiFiPass().c_str();
-                buf += F("'");
-                return buf; });
+               { return F("(NetworkManager::begin) Atempting to connect to WiFi... "); });
 
     if (wm.autoConnect())
     {
@@ -109,7 +103,7 @@ void NetworkManager::tick()
                         buf += F("'");
                         return buf; });
 
-            WiFi.enableSTA(true);
+            wm.autoConnect();
         }
     }
 }
