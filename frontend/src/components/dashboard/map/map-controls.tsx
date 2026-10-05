@@ -12,7 +12,7 @@ import {
 import { cn } from '@/lib/utils'
 
 const overlayButtonClass =
-  'border bg-background/90 shadow-md backdrop-blur-sm dark:border-border dark:bg-background/90'
+  'border bg-background/90 shadow-md backdrop-blur-sm hover:bg-muted dark:border-border dark:bg-background/90 dark:hover:bg-muted'
 
 type MapControlsProps = {
   onZoomIn: () => void

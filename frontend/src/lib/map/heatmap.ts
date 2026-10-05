@@ -36,6 +36,10 @@ function interpolateRssi(samples: RssiSample[], x: number, y: number): number {
   return denominator === 0 ? RSSI_MIN_DBM : numerator / denominator
 }
 
+export function rssiAt(samples: RssiSample[], x: number, y: number) {
+  return interpolateRssi(samples, x, y)
+}
+
 export function buildHeatmapContours(
   samples: RssiSample[],
   width: number,
@@ -71,9 +75,155 @@ export function buildHeatmapContours(
   }
 }
 
-export function rssiFill(rssi: number): string {
+export function heatmapAlpha(opacity: number) {
+  const t = Math.min(1, Math.max(0, opacity))
+  return 1 - (1 - t) ** 3
+}
+
+export function rssiFill(rssi: number, lowHex: string, highHex: string, intensity: number): string {
   const span = RSSI_MAX_DBM - RSSI_MIN_DBM
   const t = Math.min(1, Math.max(0, (RSSI_MAX_DBM - rssi) / span))
-  const hue = 120 * (1 - t)
-  return `hsl(${hue} 75% 48% / 0.38)`
+  const amount = Math.min(1, Math.max(0, intensity))
+  const calm = rgbLerp(highHex, lowHex, t)
+  const vivid = hslLerp(highHex, lowHex, t)
+  const red = Math.round(calm.red + (vivid.red - calm.red) * amount)
+  const green = Math.round(calm.green + (vivid.green - calm.green) * amount)
+  const blue = Math.round(calm.blue + (vivid.blue - calm.blue) * amount)
+  return `rgb(${red}, ${green}, ${blue})`
+}
+
+export function paintHeatmap(
+  ctx: CanvasRenderingContext2D,
+  bands: HeatmapContour[],
+  cellSize: number,
+  width: number,
+  height: number,
+  lowHex: string,
+  highHex: string,
+  intensity: number
+) {
+  ctx.clearRect(0, 0, width, height)
+  ctx.fillStyle = lowHex
+  ctx.fillRect(0, 0, width, height)
+
+  for (const contour of bands.toSorted((left, right) => left.value - right.value)) {
+    ctx.beginPath()
+    for (const polygon of contour.coordinates) {
+      for (const ring of polygon) {
+        ring.forEach(([gridX, gridY], index) => {
+          const x = gridX * cellSize
+          const y = gridY * cellSize
+          if (index === 0) {
+            ctx.moveTo(x, y)
+          } else {
+            ctx.lineTo(x, y)
+          }
+        })
+        ctx.closePath()
+      }
+    }
+    ctx.fillStyle = rssiFill(contour.value, lowHex, highHex, intensity)
+    ctx.fill('evenodd')
+  }
+}
+
+function hexToRgb(hex: string) {
+  const value = Number.parseInt(hex.slice(1), 16)
+  return {
+    red: (value >> 16) & 255,
+    green: (value >> 8) & 255,
+    blue: value & 255
+  }
+}
+
+function rgbLerp(fromHex: string, toHex: string, t: number) {
+  const from = hexToRgb(fromHex)
+  const to = hexToRgb(toHex)
+  return {
+    red: from.red + (to.red - from.red) * t,
+    green: from.green + (to.green - from.green) * t,
+    blue: from.blue + (to.blue - from.blue) * t
+  }
+}
+
+function hslLerp(fromHex: string, toHex: string, t: number) {
+  const from = hexToHsl(fromHex)
+  const to = hexToHsl(toHex)
+  return hslToRgb(
+    lerpHue(from.h, to.h, t),
+    from.s + (to.s - from.s) * t,
+    from.l + (to.l - from.l) * t
+  )
+}
+
+function hexToHsl(hex: string) {
+  const value = Number.parseInt(hex.slice(1), 16)
+  const red = ((value >> 16) & 255) / 255
+  const green = ((value >> 8) & 255) / 255
+  const blue = (value & 255) / 255
+  const max = Math.max(red, green, blue)
+  const min = Math.min(red, green, blue)
+  const lightness = (max + min) / 2
+  if (max === min) {
+    return { h: 0, s: 0, l: lightness }
+  }
+
+  const delta = max - min
+  const saturation = lightness > 0.5 ? delta / (2 - max - min) : delta / (max + min)
+  let hue = 0
+  if (max === red) {
+    hue = (green - blue) / delta + (green < blue ? 6 : 0)
+  } else if (max === green) {
+    hue = (blue - red) / delta + 2
+  } else {
+    hue = (red - green) / delta + 4
+  }
+
+  return { h: hue * 60, s: saturation, l: lightness }
+}
+
+function lerpHue(from: number, to: number, t: number) {
+  let delta = to - from
+  if (delta > 180) {
+    delta -= 360
+  }
+  if (delta < -180) {
+    delta += 360
+  }
+  return from + delta * t
+}
+
+function hslToRgb(h: number, s: number, l: number) {
+  const hue = (((h % 360) + 360) % 360) / 360
+  if (s === 0) {
+    const channel = Math.round(l * 255)
+    return { red: channel, green: channel, blue: channel }
+  }
+
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s
+  const p = 2 * l - q
+  const channel = (offset: number) => {
+    let amount = hue + offset
+    if (amount < 0) {
+      amount += 1
+    }
+    if (amount > 1) {
+      amount -= 1
+    }
+    if (amount < 1 / 6) {
+      return p + (q - p) * 6 * amount
+    }
+    if (amount < 1 / 2) {
+      return q
+    }
+    if (amount < 2 / 3) {
+      return p + (q - p) * (2 / 3 - amount) * 6
+    }
+    return p
+  }
+  return {
+    red: Math.round(channel(1 / 3) * 255),
+    green: Math.round(channel(0) * 255),
+    blue: Math.round(channel(-1 / 3) * 255)
+  }
 }

@@ -80,7 +80,7 @@ export function SidebarSection({ title, defaultOpen = true, children }: SidebarS
         </span>
       </button>
       <div ref={outerRef} className="overflow-hidden">
-        <div ref={innerRef} className="p-3 sm:p-4">
+        <div ref={innerRef} className="px-3 pt-1 pb-3 sm:px-4 sm:pt-1.5 sm:pb-4">
           {children}
         </div>
       </div>
