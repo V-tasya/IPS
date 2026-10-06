@@ -1,5 +1,6 @@
 import { useRef, type ChangeEvent } from 'react'
 
+import { FloorPlanScale } from '@/components/dashboard/floor-plan-scale'
 import { SidebarSection } from '@/components/dashboard/sidebar-section'
 import { Button } from '@/components/ui/button'
 import { toast } from '@/hooks/ui/use-toast'
@@ -83,6 +84,7 @@ export function FloorPlanSource() {
             </Button>
           </div>
         )}
+        {source.kind === 'image' ? <FloorPlanScale /> : null}
       </div>
     </SidebarSection>
   )

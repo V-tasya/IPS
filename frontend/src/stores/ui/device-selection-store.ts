@@ -14,6 +14,7 @@ type DeviceSelectionState = {
   select: (id: string | null) => void
   pingDevice: (id: string) => void
   moveBy: (id: string, dnx: number, dny: number) => void
+  placeAt: (id: string, nx: number, ny: number) => void
 }
 
 function clampUnit(value: number) {
@@ -62,5 +63,18 @@ export const useDeviceSelectionStore = create<DeviceSelectionState>((set) => ({
         }
       }
     })
+  },
+  placeAt: (id, nx, ny) => {
+    if (!getMapDevice(id)) {
+      return
+    }
+
+    set((state) => ({
+      selectedId: id,
+      positions: {
+        ...state.positions,
+        [id]: { nx: clampUnit(nx), ny: clampUnit(ny) }
+      }
+    }))
   }
 }))

@@ -97,7 +97,10 @@ function DesktopDashboard() {
   return (
     <div className="relative min-h-0 flex-1">
       <div className="absolute inset-0">
-        <FloorPlanViewer controlsOffsetRight={rightSidebar.size} />
+        <FloorPlanViewer
+          controlsOffsetRight={rightSidebar.size}
+          controlsOffsetLeft={leftSidebar.size}
+        />
       </div>
       <ResizablePanelGroup
         orientation="horizontal"

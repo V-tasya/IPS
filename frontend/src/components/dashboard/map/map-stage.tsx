@@ -3,6 +3,9 @@ import type { Stage as KonvaStage } from 'konva/lib/Stage'
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { Stage } from 'react-konva'
 
+import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { cn } from '@/lib/utils'
+
 type MapStageProps = {
   width: number
   height: number
@@ -17,6 +20,12 @@ type MapStageProps = {
   onBackgroundPointerDown: () => void
   onDeviceDragBy: (dx: number, dy: number) => void
   onMapPointer: (point: { x: number; y: number } | null) => void
+  calibrating: boolean
+  onCalibratePointerDown: (point: { x: number; y: number }) => void
+  measuring: boolean
+  onMeasurePointerDown: (point: { x: number; y: number }) => void
+  onContextMenuPoint: (point: { x: number; y: number }) => void
+  contextMenu: ReactNode
   children: ReactNode
 }
 
@@ -48,6 +57,12 @@ export function MapStage({
   onBackgroundPointerDown,
   onDeviceDragBy,
   onMapPointer,
+  calibrating,
+  onCalibratePointerDown,
+  measuring,
+  onMeasurePointerDown,
+  onContextMenuPoint,
+  contextMenu,
   children
 }: MapStageProps) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -68,6 +83,11 @@ export function MapStage({
   const onBackgroundPointerDownRef = useRef(onBackgroundPointerDown)
   const onDeviceDragByRef = useRef(onDeviceDragBy)
   const onMapPointerRef = useRef(onMapPointer)
+  const calibratingRef = useRef(calibrating)
+  const onCalibratePointerDownRef = useRef(onCalibratePointerDown)
+  const measuringRef = useRef(measuring)
+  const onMeasurePointerDownRef = useRef(onMeasurePointerDown)
+  const onContextMenuPointRef = useRef(onContextMenuPoint)
 
   useEffect(() => {
     onWheelZoomRef.current = onWheelZoom
@@ -77,12 +97,22 @@ export function MapStage({
     onBackgroundPointerDownRef.current = onBackgroundPointerDown
     onDeviceDragByRef.current = onDeviceDragBy
     onMapPointerRef.current = onMapPointer
+    calibratingRef.current = calibrating
+    onCalibratePointerDownRef.current = onCalibratePointerDown
+    measuringRef.current = measuring
+    onMeasurePointerDownRef.current = onMeasurePointerDown
+    onContextMenuPointRef.current = onContextMenuPoint
   }, [
+    calibrating,
+    measuring,
     onBackgroundPointerDown,
+    onCalibratePointerDown,
+    onContextMenuPoint,
     onDeviceClick,
     onDeviceDragBy,
     onDevicePointerDown,
     onMapPointer,
+    onMeasurePointerDown,
     onPanBy,
     onWheelZoom
   ])
@@ -125,6 +155,18 @@ export function MapStage({
 
       event.preventDefault()
       const point = localPoint(event)
+      if (calibratingRef.current) {
+        onCalibratePointerDownRef.current(point)
+        node.style.cursor = 'crosshair'
+        return
+      }
+
+      if (measuringRef.current) {
+        onMeasurePointerDownRef.current(point)
+        node.style.cursor = 'crosshair'
+        return
+      }
+
       const hit = stageRef.current?.getIntersection(point) ?? null
       const deviceId = findAttr(hit, 'deviceId')
       if (deviceId) {
@@ -156,6 +198,11 @@ export function MapStage({
     const onPointerMove = (event: PointerEvent) => {
       const point = localPoint(event)
       onMapPointerRef.current(point)
+
+      if (calibratingRef.current || measuringRef.current) {
+        node.style.cursor = 'crosshair'
+        return
+      }
 
       if (dragRef.current.active) {
         const travel = Math.hypot(
@@ -237,13 +284,36 @@ export function MapStage({
   }, [stageRef])
 
   return (
-    <div
-      ref={containerRef}
-      className="h-full w-full cursor-grab touch-none overscroll-none select-none"
-    >
-      <Stage ref={stageRef} width={width} height={height} scaleX={scale} scaleY={scale} x={x} y={y}>
-        {children}
-      </Stage>
-    </div>
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <div
+          ref={containerRef}
+          className={cn(
+            'h-full w-full touch-none overscroll-none select-none',
+            calibrating || measuring ? 'cursor-crosshair' : 'cursor-grab'
+          )}
+          onContextMenu={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect()
+            onContextMenuPoint({
+              x: event.clientX - rect.left,
+              y: event.clientY - rect.top
+            })
+          }}
+        >
+          <Stage
+            ref={stageRef}
+            width={width}
+            height={height}
+            scaleX={scale}
+            scaleY={scale}
+            x={x}
+            y={y}
+          >
+            {children}
+          </Stage>
+        </div>
+      </ContextMenuTrigger>
+      {contextMenu}
+    </ContextMenu>
   )
 }
