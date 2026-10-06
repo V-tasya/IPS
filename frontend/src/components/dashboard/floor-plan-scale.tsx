@@ -74,7 +74,7 @@ export function FloorPlanScale() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent
-              className="h-auto w-16 min-w-16 p-1 [&_[data-position=popper]]:!h-auto"
+              className="h-auto w-16 min-w-16 p-1 **:data-[position=popper]:h-auto!"
               position="popper"
               side="bottom"
               align="end"
