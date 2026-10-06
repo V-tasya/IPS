@@ -65,7 +65,7 @@ function SidebarToggleButton({
             variant="outline"
             size="icon"
             className={cn(
-              'pointer-events-auto absolute top-3 z-10 border bg-background shadow-md sm:top-4 dark:border-border dark:bg-background',
+              'pointer-events-auto absolute top-3 z-10 border bg-background shadow-md hover:bg-muted sm:top-4 dark:border-border dark:bg-background dark:hover:bg-muted',
               isLeft ? 'left-3 sm:left-4' : 'right-3 sm:right-4'
             )}
             onClick={open ? onClose : onOpen}

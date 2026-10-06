@@ -1,14 +1,10 @@
 export type MapTheme = {
   canvas: { fill: string; stroke: string }
-  anchor: { fill: string; stroke: string }
-  tag: { fill: string; stroke: string }
+  foreground: string
+  primary: string
+  ring: string
   label: { fill: string; background: string }
 }
-
-const TAG_PURPLE = '#7c3aed'
-const LABEL_FILL = '#ffffff'
-const LABEL_BACKGROUND = 'rgba(9, 9, 11, 0.9)'
-const MARKER_STROKE = '#ffffff'
 
 function readCssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
@@ -19,23 +15,30 @@ function toCanvasColor(color: string) {
     return '#000000'
   }
 
-  const probe = document.createElement('span')
-  probe.style.color = color
-  document.documentElement.appendChild(probe)
-  const rgb = getComputedStyle(probe).color
-  probe.remove()
-  return rgb || color
+  const canvas = document.createElement('canvas')
+  const context = canvas.getContext('2d')
+  if (!context) {
+    return '#000000'
+  }
+
+  context.fillStyle = '#000000'
+  context.fillStyle = color
+  const normalized = context.fillStyle
+  return normalized.startsWith('#') ? normalized : '#000000'
 }
 
 export function readMapTheme(_scheme: string): MapTheme {
-  const card = toCanvasColor(readCssVar('--card'))
-  const border = toCanvasColor(readCssVar('--border'))
-  const primary = toCanvasColor(readCssVar('--primary'))
-
   return {
-    canvas: { fill: card, stroke: border },
-    anchor: { fill: primary, stroke: MARKER_STROKE },
-    tag: { fill: TAG_PURPLE, stroke: MARKER_STROKE },
-    label: { fill: LABEL_FILL, background: LABEL_BACKGROUND }
+    canvas: {
+      fill: toCanvasColor(readCssVar('--card')),
+      stroke: toCanvasColor(readCssVar('--border'))
+    },
+    foreground: toCanvasColor(readCssVar('--foreground')),
+    primary: toCanvasColor(readCssVar('--primary')),
+    ring: toCanvasColor(readCssVar('--ring')),
+    label: {
+      fill: toCanvasColor(readCssVar('--popover-foreground')),
+      background: toCanvasColor(readCssVar('--popover'))
+    }
   }
 }

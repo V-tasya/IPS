@@ -6,7 +6,8 @@ export function animateNumber(
   to: number,
   durationMs: number,
   onUpdate: (value: number) => void,
-  onComplete?: () => void
+  onComplete?: () => void,
+  ease: 'easeOut' | 'linear' | ((progress: number) => number) = 'easeOut'
 ) {
   if (from === to) {
     onComplete?.()
@@ -15,7 +16,7 @@ export function animateNumber(
 
   const controls = animate(from, to, {
     duration: durationMs / 1000,
-    ease: 'easeOut',
+    ease,
     onUpdate,
     onComplete
   })

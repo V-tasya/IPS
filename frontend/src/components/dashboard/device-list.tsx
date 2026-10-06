@@ -1,45 +1,38 @@
+import { useEffect, useRef } from 'react'
+
 import { SidebarSection } from '@/components/dashboard/sidebar-section'
-import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { devicesByKind, type MapDevice } from '@/lib/map/devices'
+import { cn } from '@/lib/utils'
+import { useDeviceSelectionStore } from '@/stores/ui/device-selection-store'
 
-type Device = {
-  id: string
-  name: string
-  rssi: number
-}
+function DeviceRow({ device }: { device: MapDevice }) {
+  const rowRef = useRef<HTMLLIElement>(null)
+  const selectedId = useDeviceSelectionStore((state) => state.selectedId)
+  const pingDevice = useDeviceSelectionStore((state) => state.pingDevice)
+  const selected = selectedId === device.id
 
-const ANCHORS: Device[] = [
-  { id: 'a1', name: 'A1', rssi: -42 },
-  { id: 'a2', name: 'A2', rssi: -55 },
-  { id: 'a3', name: 'A3', rssi: -61 }
-]
-
-const TAGS: Device[] = [
-  { id: 't1', name: 'T1', rssi: -48 },
-  { id: 't2', name: 'T2', rssi: -73 }
-]
-
-// Signal strength threshold for the "Weak" badge (mock data for now).
-const WEAK_RSSI_DBM = -70
-
-function isWeak(rssi: number) {
-  return rssi <= WEAK_RSSI_DBM
-}
-
-function DeviceRow({ device }: { device: Device }) {
-  const weak = isWeak(device.rssi)
+  useEffect(() => {
+    if (selected) {
+      rowRef.current?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [selected])
 
   return (
-    <li className="flex items-center justify-between gap-2 py-1.5">
-      <span className="font-medium">{device.name}</span>
-      <div className="flex items-center gap-2">
-        <span className="text-muted-foreground tabular-nums">{device.rssi} dBm</span>
-        <Badge variant={weak ? 'destructive' : 'secondary'}>{weak ? 'Weak' : 'Online'}</Badge>
-      </div>
+    <li
+      ref={rowRef}
+      id={`device-row-${device.id}`}
+      className={cn('flex h-9 items-center gap-2 rounded-md px-2', selected && 'bg-muted')}
+    >
+      <span className="min-w-0 flex-1 font-medium">{device.name}</span>
+      <Button type="button" variant="ghost" size="xs" onClick={() => pingDevice(device.id)}>
+        Ping
+      </Button>
     </li>
   )
 }
 
-function DeviceGroup({ title, devices }: { title: string; devices: Device[] }) {
+function DeviceGroup({ title, devices }: { title: string; devices: MapDevice[] }) {
   return (
     <div className="space-y-1">
       <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</p>
@@ -56,8 +49,8 @@ export function DeviceList() {
   return (
     <SidebarSection title="Devices">
       <div className="space-y-4">
-        <DeviceGroup title="Anchors" devices={ANCHORS} />
-        <DeviceGroup title="Tags" devices={TAGS} />
+        <DeviceGroup title="Anchors" devices={devicesByKind('anchor')} />
+        <DeviceGroup title="Tags" devices={devicesByKind('tag')} />
       </div>
     </SidebarSection>
   )
