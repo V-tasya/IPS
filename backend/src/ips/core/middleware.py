@@ -18,13 +18,11 @@ log = structlog.get_logger(__name__)
 
 
 class RequestContextMiddleware:
-  """Gives each HTTP request an id, logs one `http_request` line, and answers unhandled
-  exceptions with a 500 `ErrorResponse`.
+  """Wraps every HTTP request and does three things:
 
-  The 500 is produced here instead of in an `Exception` handler because Starlette runs such
-  handlers in ServerErrorMiddleware, outside CORS: the response would miss CORS headers and
-  uvicorn would log the traceback a second time. This class must stay inside CORSMiddleware
-  (added before it in `create_app`).
+  - gives it an id (header `X-Request-ID`)
+  - writes one log line at the end
+  - on an unexpected crash returns a JSON 500 instead of a blank error
   """
 
   def __init__(self, app: ASGIApp, quiet_path_prefixes: Sequence[str] = ()) -> None:
@@ -32,6 +30,7 @@ class RequestContextMiddleware:
     self.quiet_path_prefixes = tuple(quiet_path_prefixes)
 
   async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+    # WebSockets and anything else pass through untouched.
     if scope["type"] != "http":
       await self.app(scope, receive, send)
       return
@@ -42,6 +41,7 @@ class RequestContextMiddleware:
     status_code = 500
     response_started = False
 
+    # Adds the id to the response and remembers its status for the log line.
     async def send_with_request_id(message: Message) -> None:
       nonlocal status_code, response_started
       if message["type"] == "http.response.start":
@@ -50,11 +50,12 @@ class RequestContextMiddleware:
         MutableHeaders(scope=message)[REQUEST_ID_HEADER] = request_id
       await send(message)
 
-    # Every log call made while handling this request, in any module, gets request_id.
+    # Any log written while handling this request includes the id.
     with structlog.contextvars.bound_contextvars(request_id=request_id):
       try:
         await self.app(scope, receive, send_with_request_id)
       except Exception:
+        # Headers already went out, so the response can no longer be replaced.
         if response_started:
           raise
         log.exception("unhandled_error", method=scope["method"], path=scope["path"])
@@ -67,6 +68,7 @@ class RequestContextMiddleware:
 
   @staticmethod
   def resolve_request_id(scope: Scope) -> str:
+    # Keep the client's id only when it is short and plain. Otherwise make a new one.
     candidate = Headers(scope=scope).get(REQUEST_ID_HEADER)
     if candidate and REQUEST_ID_PATTERN.fullmatch(candidate):
       return candidate
@@ -74,6 +76,7 @@ class RequestContextMiddleware:
 
   def log_request(self, scope: Scope, status_code: int, started_at: float) -> None:
     path = scope["path"]
+    # Health checks are DEBUG, so they do not fill the log.
     level = logging.DEBUG if path.startswith(self.quiet_path_prefixes) else logging.INFO
     log.log(
       level,

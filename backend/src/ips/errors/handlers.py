@@ -46,6 +46,7 @@ def error_response(
   )
 
 
+# Pydantic reports "body.name". Drop the location prefix, so the client gets "name".
 def field_path(loc: Sequence[str | int]) -> str:
   parts = loc[1:] if loc and loc[0] in LOCATIONS else loc
   return ".".join(str(part) for part in parts) or ".".join(str(part) for part in loc)
@@ -64,6 +65,8 @@ def code_for_status(status_code: int) -> ErrorCode:
   return ErrorCode.INTERNAL_ERROR if status_code >= 500 else ErrorCode.BAD_REQUEST
 
 
+# Services raise this (NotFoundError and the other AppError subclasses). It carries a code, not an
+# HTTP status, so the same exception works outside HTTP.
 # 4xx are expected client mistakes, so DEBUG. 5xx are ERROR but without a traceback: the cause
 # is known (for example the database is down), and `context` says what happened.
 async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
@@ -73,6 +76,8 @@ async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
   return error_response(status, exc.code, exc.message, request.state.request_id)
 
 
+# The router raises this before any endpoint runs: unknown path (404), wrong method (405).
+# It only has a status, so the code comes from CODE_BY_STATUS.
 async def handle_http_exception(request: Request, exc: HTTPException) -> JSONResponse:
   message = exc.detail if isinstance(exc.detail, str) else "Request failed"
   return error_response(
@@ -84,6 +89,8 @@ async def handle_http_exception(request: Request, exc: HTTPException) -> JSONRes
   )
 
 
+# FastAPI raises this when the body, query or path fails validation, before the endpoint runs.
+# Without this handler the client would get FastAPI's own error shape instead of ErrorResponse.
 async def handle_validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
   details = field_errors(exc.errors())
   log.debug("validation_error", fields=[detail.field for detail in details])
@@ -96,6 +103,8 @@ async def handle_validation_error(request: Request, exc: RequestValidationError)
   )
 
 
+# Three handlers, because these exceptions do not inherit from each other. A bare Exception is
+# caught by RequestContextMiddleware instead: Starlette would run such a handler outside CORS.
 # The decorator form, because add_exception_handler is typed for handlers taking any Exception.
 def register_exception_handlers(app: FastAPI) -> None:
   app.exception_handler(AppError)(handle_app_error)
