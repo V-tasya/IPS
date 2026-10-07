@@ -20,4 +20,3 @@ namespace tag
         NetworkManager(common::Logger &logger);
     };
 }
-g
