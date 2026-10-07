@@ -10,17 +10,20 @@ enum LogLevel
     LOG_DEBUG,
 };
 
-class Logger
+namespace common
 {
-public:
-    static Logger &init();
 
-    template <typename Callback>
-    void log(LogLevel level, Callback message) const;
+    class Logger
+    {
+    public:
+        static Logger &init();
 
-private:
-    Logger();
-    const __FlashStringHelper *levelToString(LogLevel level) const;
-};
+        template <typename Callback>
+        void log(LogLevel level, Callback message) const;
 
+    private:
+        Logger();
+        const __FlashStringHelper *levelToString(LogLevel level) const;
+    };
+}
 #include "Logger.tpp"

@@ -1,68 +1,70 @@
-#include "mqtt/MQTTManager.h"
+#include "common/include/mqtt/MQTTManager.h"
 
-MQTTManager &MQTTManager::init(Logger &logger, const MacAddress &mac)
+namespace common
 {
-    static MQTTManager instance(logger, mac);
-    return instance;
-}
-
-MQTTManager::MQTTManager(Logger &logger, const MacAddress &mac) : logger(logger), mac(mac), mqttClient(wifiClient), mqttReconnectTimer(MQTT_RECONNECT_INTERVAL, false, GTMode::Interval)
-{
-}
-
-void MQTTManager::begin()
-{
-    logger.log(LOG_INFO, [this]()
-               { return F("(MQTTManager::begin) Initializing..."); });
-
-    mqttClient.setServer(MQTT_SERVER, MQTT_PORT);
-    mqttClient.setBufferSize(MQTT_BUFFER_SIZE);
-    mqttClient.setSocketTimeout(MQTT_SOCKET_TIMEOUT);
-    mqttClient.setKeepAlive(MQTT_KEEPALIVE);
-}
-
-void MQTTManager::tick()
-{
-    if (mqttClient.connected())
+    MQTTManager &MQTTManager::init(Logger &logger, const MacAddress &mac)
     {
-        mqttClient.loop();
+        static MQTTManager instance(logger, mac);
+        return instance;
     }
-    else
+
+    MQTTManager::MQTTManager(Logger &logger, const MacAddress &mac) : logger(logger), mac(mac), mqttClient(wifiClient), mqttReconnectTimer(MQTT_RECONNECT_INTERVAL, false, GTMode::Interval)
     {
-        if (!mqttReconnectTimer.running())
+    }
+
+    void MQTTManager::begin()
+    {
+        logger.log(LOG_INFO, [this]()
+                   { return F("(MQTTManager::begin) Initializing..."); });
+
+        mqttClient.setServer(MQTT_SERVER, MQTT_PORT);
+        mqttClient.setBufferSize(MQTT_BUFFER_SIZE);
+        mqttClient.setSocketTimeout(MQTT_SOCKET_TIMEOUT);
+        mqttClient.setKeepAlive(MQTT_KEEPALIVE);
+    }
+
+    void MQTTManager::tick()
+    {
+        if (mqttClient.connected())
         {
-            logger.log(LOG_WARN, [this]()
-                       { String256 buf;
+            mqttClient.loop();
+        }
+        else
+        {
+            if (!mqttReconnectTimer.running())
+            {
+                logger.log(LOG_WARN, [this]()
+                           { String256 buf;
                         buf += F("(MQTTManager::tick) MQTT not connected. Attempting to reconnect to MQTT broker. Server: '");
                         buf += MQTT_SERVER;
                         buf += F("' Port: ");
                         buf += MQTT_PORT;
                         return buf; });
 
-            mqttReconnectTimer.start();
-            mqttReconnectTimer.force();
-        }
+                mqttReconnectTimer.start();
+                mqttReconnectTimer.force();
+            }
 
-        if (mqttReconnectTimer.tick())
-        {
-            if (mqttClient.connect(mac.getMac()))
+            if (mqttReconnectTimer.tick())
             {
-                mqttReconnectTimer.stop();
+                if (mqttClient.connect(mac.getMac()))
+                {
+                    mqttReconnectTimer.stop();
 
-                // mqttClient.subscribe(mac.getMac());
+                    // mqttClient.subscribe(mac.getMac());
 
-                logger.log(LOG_INFO, [this]()
-                           { String256 buf;
+                    logger.log(LOG_INFO, [this]()
+                               { String256 buf;
                     buf += F("(MQTTManager::tick) Successfully connected to MQTT broker. Server: '");
                     buf += MQTT_SERVER;
                     buf += F("' Port: ");
                     buf += MQTT_PORT;
                     return buf; });
-            }
-            else
-            {
-                logger.log(LOG_WARN, [this]()
-                           { String256 buf;
+                }
+                else
+                {
+                    logger.log(LOG_WARN, [this]()
+                               { String256 buf;
                     buf += F("(MQTTManager::tick) Failed to connect to MQTT broker. Server: '");
                     buf += MQTT_SERVER;
                     buf += F("' Port: ");
@@ -70,6 +72,7 @@ void MQTTManager::tick()
                     buf += F("' State: ");
                     buf += mqttClient.state();
                     return buf; });
+                }
             }
         }
     }

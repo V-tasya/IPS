@@ -2,15 +2,9 @@
 #include <Arduino.h>
 #include <PubSubClient.h>
 #include <GTimer.h>
-#include "logger/Logger.h"
-#include <mac/MacAddress.h>
-
-
-#if defined(ESP8266) // TODO: remove defined (ESP8266) when ESP32 is supported
-#include <ESP8266WiFi.h>
-#elif defined(ESP32)
 #include <WiFi.h>
-#endif
+#include "common/include/logger/Logger.h"
+#include "common/include/types/MacAddress.h"
 
 #ifndef MQTT_SERVER
 #define MQTT_SERVER "broker.mqtt-dashboard.com"
@@ -36,22 +30,27 @@
 #define MQTT_RECONNECT_INTERVAL 5000
 #endif
 
-class MQTTManager
+namespace common
 {
-public:
-  static MQTTManager &init(Logger &logger, const MacAddress &mac);
-  void begin();
-  void tick();
 
-private:
-  Logger &logger;
-  const MacAddress &mac;
+  class MQTTManager
+  {
+  public:
+    virtual void begin();
+    virtual void tick();
+    static MQTTManager &init(Logger &logger, const MacAddress &mac);
 
-  WiFiClient wifiClient;
-  PubSubClient mqttClient;
+    virtual ~MQTTManager() = default;
+    
+  protected:
+    Logger &logger;
+    const MacAddress &mac;
 
-  GTimer<millis> mqttReconnectTimer;
+    WiFiClient wifiClient;
+    PubSubClient mqttClient;
 
-  MQTTManager() = delete;
-  MQTTManager(Logger &logger, const MacAddress &mac);
-};
+    GTimer<millis> mqttReconnectTimer;
+
+    MQTTManager(Logger &logger, const MacAddress &mac);
+  };
+}
