@@ -1,0 +1,2 @@
+# Do not delete. Git does not track empty folders, and everything else here is ignored
+# (frontend/.gitignore) because `pnpm generate` creates it.

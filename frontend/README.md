@@ -43,7 +43,7 @@ Run from `frontend/`:
 | `pnpm fmt`       | `oxfmt`                | format files                                 |
 | `pnpm fmt:check` | `oxfmt --check`        | check formatting without writing (CI)        |
 
-`pnpm generate` needs an OpenAPI spec (`ORVAL_SPEC` or `../backend/openapi.yaml`). Output goes to `src/api/generated/` and should not be edited by hand.
+`pnpm generate` needs an OpenAPI spec (`ORVAL_SPEC` or `../backend/openapi.json`). Output goes to `src/api/generated/` and should not be edited by hand. It is not committed, so run `pnpm generate` after cloning and whenever the spec changes.
 
 ## Lint and format
 

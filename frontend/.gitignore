@@ -25,6 +25,10 @@ dist-ssr
 # TypeScript
 *.tsbuildinfo
 
+# Orval output (pnpm generate)
+src/api/generated/*
+!src/api/generated/.gitkeep
+
 # Caches
 .cache
 .tanstack

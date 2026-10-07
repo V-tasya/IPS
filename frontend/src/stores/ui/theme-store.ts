@@ -28,16 +28,17 @@ function readStoredTheme(): Theme {
   try {
     const raw = localStorage.getItem(THEME_STORAGE_KEY)
     if (!raw) {
-      return 'light'
+      return 'dark' // default theme when nothing is stored yet
     }
 
     const parsed = JSON.parse(raw) as { state?: { theme?: unknown } }
-    return isTheme(parsed.state?.theme) ? parsed.state.theme : 'light'
+    return isTheme(parsed.state?.theme) ? parsed.state.theme : 'dark'
   } catch {
-    return 'light'
+    return 'dark'
   }
 }
 
+// Apply before React mounts to avoid a light-mode flash.
 const initialTheme = readStoredTheme()
 applyTheme(initialTheme)
 
@@ -58,7 +59,7 @@ export const useThemeStore = create<ThemeStore>()(
     {
       name: THEME_STORAGE_KEY,
       onRehydrateStorage: () => (state) => {
-        applyTheme(state?.theme ?? 'light')
+        applyTheme(state?.theme ?? 'dark')
       }
     }
   )
