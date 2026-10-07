@@ -10,8 +10,8 @@ namespace tag
     public:
         static NetworkManager &init(common::Logger &logger);
 
-        bool scanWiFiNetworksAsync();
-        std::vector<WiFiNetwork> getScanWiFiNetworksAsyncResults();
+        bool scanWiFiNetworksAsync() const;
+        std::vector<WiFiNetwork> getScanWiFiNetworksAsyncResults() const;
 
         ScanState getScanState() const;
 
@@ -20,3 +20,4 @@ namespace tag
         NetworkManager(common::Logger &logger);
     };
 }
+g

@@ -12,7 +12,7 @@ namespace tag
     {
     }
 
-    bool NetworkManager::scanWiFiNetworksAsync()
+    bool NetworkManager::scanWiFiNetworksAsync() const
     {
         logger.log(LOG_DEBUG, []() -> String128
                    {
@@ -50,7 +50,7 @@ namespace tag
         return false;
     }
 
-    std::vector<WiFiNetwork> NetworkManager::getScanWiFiNetworksAsyncResults()
+    std::vector<WiFiNetwork> NetworkManager::getScanWiFiNetworksAsyncResults() const
     {
         int networksFound = WiFi.scanComplete();
 
