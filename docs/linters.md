@@ -4,14 +4,19 @@ To avoid CI failures, run the corresponding linter locally before pushing your c
 
 ### Backend (Python / FastAPI)
 ```bash
-# Run from project root
-flake8 .
+cd backend
+uv run ruff check
+uv run ruff format --check
+uv run pyright
 ```
 
 ### Frontend (React / TypeScript)
 ```bash
 cd frontend
-npm run lint
+pnpm generate
+pnpm lint
+pnpm fmt:check
+pnpm build
 ```
 
 ### Firmware (ESP32 / C++)
