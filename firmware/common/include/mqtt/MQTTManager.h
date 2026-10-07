@@ -40,6 +40,8 @@ namespace common
     virtual void tick();
     static MQTTManager &init(Logger &logger, const MacAddress &mac);
 
+    virtual ~MQTTManager() = default;
+    
   protected:
     Logger &logger;
     const MacAddress &mac;
@@ -49,7 +51,6 @@ namespace common
 
     GTimer<millis> mqttReconnectTimer;
 
-    virtual ~MQTTManager() = default;
     MQTTManager(Logger &logger, const MacAddress &mac);
   };
 }

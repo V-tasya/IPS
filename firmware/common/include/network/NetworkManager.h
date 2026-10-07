@@ -32,6 +32,8 @@ namespace common
         bool isConnected();
         const char *getMacAddress() const;
 
+        virtual ~NetworkManager() = default;
+        
     protected:
         Logger &logger;
         WiFiManager wm;
@@ -39,7 +41,6 @@ namespace common
         GTimer<millis> wifiReconnectTimer;
         bool configPortalActive;
 
-        virtual ~NetworkManager() = default;
         NetworkManager(Logger &logger);
     };
 }
