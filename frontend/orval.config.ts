@@ -1,6 +1,6 @@
 import { defineConfig } from 'orval'
 
-const spec = process.env.ORVAL_SPEC ?? '../backend/openapi.yaml'
+const spec = process.env.ORVAL_SPEC ?? '../backend/openapi.json'
 
 export default defineConfig({
   ips: {
