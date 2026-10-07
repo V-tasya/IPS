@@ -1,0 +1,86 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import TypedDict
+
+import structlog
+import uvicorn
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from ips.core.config import APP_VERSION, Settings, get_settings
+from ips.core.logging import configure_logging
+from ips.core.middleware import REQUEST_ID_HEADER, RequestContextMiddleware
+from ips.db.database import Database
+from ips.errors.handlers import register_exception_handlers
+from ips.openapi import export_openapi, generate_operation_id
+from ips.router import router
+
+# Probes hit these every few seconds, so their request log line is DEBUG instead of INFO.
+QUIET_PATH_PREFIXES = ("/api/health",)
+
+log = structlog.get_logger(__name__)
+
+
+# What the lifespan yields. Starlette copies it into request.state of every request.
+class AppState(TypedDict):
+  database: Database
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[AppState]:
+  settings: Settings = app.state.settings
+  if settings.export_openapi:
+    export_openapi(app)
+
+  database = Database(settings.database_url)
+  try:
+    # Raises when the database is unreachable, so the app does not start half-working.
+    await database.connect()
+    log.info("app_started", version=APP_VERSION)
+    yield {"database": database}
+  finally:
+    await database.dispose()
+  log.info("app_stopped")
+
+
+# A factory instead of a module-level `app`: importing ips.main has no side effects.
+# uvicorn calls it because of factory=True / --factory.
+def create_app(settings: Settings | None = None) -> FastAPI:
+  settings = settings or get_settings()
+  configure_logging(settings)
+
+  app = FastAPI(
+    title="IPS",
+    version=APP_VERSION,
+    lifespan=lifespan,
+    generate_unique_id_function=generate_operation_id,
+  )
+  app.state.settings = settings
+  app.add_middleware(RequestContextMiddleware, quiet_path_prefixes=QUIET_PATH_PREFIXES)
+  app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=[REQUEST_ID_HEADER],
+  )
+  register_exception_handlers(app)
+  app.include_router(router)
+  return app
+
+
+def run() -> None:
+  configure_logging(get_settings())
+  uvicorn.run(
+    "ips.main:create_app",
+    factory=True,
+    host="0.0.0.0",
+    port=8000,
+    reload=True,
+    log_config=None,
+    access_log=False,
+  )
+
+
+def export_spec() -> None:
+  export_openapi(create_app())

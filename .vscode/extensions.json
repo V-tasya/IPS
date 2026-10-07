@@ -2,6 +2,8 @@
   "recommendations": [
     "bradlc.vscode-tailwindcss",
     "oxc.oxc-vscode",
+    "ms-python.python",
+    "charliermarsh.ruff",
     "platformio.platformio-ide",
     "ms-vscode.cpptools"
   ],

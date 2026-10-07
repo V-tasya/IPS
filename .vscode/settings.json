@@ -15,6 +15,21 @@
   "oxc.path.oxlint": "frontend/node_modules/.bin/oxlint",
   "oxc.path.oxfmt": "frontend/node_modules/.bin/oxfmt",
   "oxc.disableNestedConfig": true,
+  "python.defaultInterpreterPath": "${workspaceFolder}/backend/.venv/Scripts/python.exe",
+  "python.analysis.typeCheckingMode": "standard",
+  "cursorpyright.analysis.typeCheckingMode": "standard",
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/.ruff_cache": true
+  },
+  "[python]": {
+    "editor.defaultFormatter": "charliermarsh.ruff",
+    "editor.formatOnSave": true,
+    "editor.tabSize": 2,
+    "editor.codeActionsOnSave": {
+      "source.organizeImports.ruff": "explicit"
+    }
+  },
   "[javascript]": {
     "editor.defaultFormatter": "oxc.oxc-vscode",
     "editor.formatOnSave": true,
