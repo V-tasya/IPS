@@ -70,7 +70,7 @@ Host commands need Postgres running. The API does not start without a database.
 
 ## OpenAPI
 
-`openapi.json` is the contract for the frontend (`pnpm generate` in `frontend/`). Operation ids are endpoint function names, so `get_health` becomes `useGetHealth`. Docstrings on schemas and endpoints end up in the spec, so use `#` comments for backend-only notes.
+`openapi.json` is the contract for the frontend (`pnpm generate` in `frontend/`). Operation ids are endpoint function names, so `get_health` becomes `useGetHealth`. Docstrings on schemas and endpoints end up in the spec, so use `#` comments for backend-only notes. The exported file also contains the WebSocket messages (`ServerMessage`, `ClientMessage`), so the frontend gets their types.
 ## Health
 
 `GET /api/health` pings every dependency (currently the database). It returns `200` when all are `ok` and `503` with the same body otherwise. The Compose healthcheck uses it.
@@ -95,6 +95,67 @@ raise NotFoundError("Device not found", device_id=device_id)
 
 Any other exception becomes a `500` with `code: internal_error`. The traceback goes only to the log.
 
+## WebSocket
+
+`/api/ws` pushes events to the browser. Every message is a JSON object with a `type` field, in `snake_case` like the REST API.
+
+| From   | `type`          | Fields                                     | Meaning                                                 |
+| ------ | --------------- | ------------------------------------------ | ------------------------------------------------------- |
+| client | `subscribe`     | `id`, `topics`                             | Start receiving events of these topics                  |
+| client | `unsubscribe`   | `id`, `topics`                             | Stop receiving them                                     |
+| client | `ping`          | `id`                                       | The server answers `pong`                               |
+| server | `connected`     | `connection_id`, `version`                 | First message after connecting                          |
+| server | `subscriptions` | `request_id`, `topics`                     | All topics of the connection, after every (un)subscribe |
+| server | `pong`          | `request_id`                               | Answer to `ping`                                        |
+| server | `error`         | `request_id`, `code`, `message`, `details` | Invalid message. The connection stays open              |
+
+`id` is optional and picked by the client (up to 64 characters). The reply to that message, an `error` included, carries it back as `request_id`, so the client can tell which message failed:
+
+```json
+{ "type": "subscribe", "id": "7", "topics": ["Tag"] }
+{ "type": "error", "request_id": "7", "code": "validation_error", "message": "Message validation failed", "details": [...] }
+```
+
+Topics are matched exactly: a lowercase name with an optional id, such as `tag:5`, `floor:1` or `anchors`. A connection can have at most 50.
+
+An event is a `ServerMessageBase` subclass with a unique `type`, in `src/ips/domains/<name>/messages.py`. Nothing else has to be registered: the OpenAPI export imports every `messages.py` (like Alembic imports `models.py`), adds the event to `ServerMessage`, and the frontend gets its type. Two messages with the same `type` make the export fail.
+
+```python
+class TagPositionMessage(ServerMessageBase):
+  type: Literal["tag_position"] = "tag_position"
+  tag_id: int
+  x: float
+  y: float
+```
+
+To push it, get the hub with `WebSocketHubDep` (code outside HTTP gets it from the lifespan) and publish after the commit. `publish` never waits for clients:
+
+```python
+hub.publish(f"tag:{tag.id}", TagPositionMessage(tag_id=tag.id, x=x, y=y))
+```
+
+Every close sent by the server has a short reason, which the browser exposes as `CloseEvent.reason`:
+
+| Close code | Reason                           | When                                                             |
+| ---------- | -------------------------------- | ---------------------------------------------------------------- |
+| `1003`     | `Only text frames are supported` | Binary frame                                                     |
+| `1008`     | `Origin not allowed`             | `Origin` not in `CORS_ORIGINS`. The connection is never accepted |
+| `1011`     | `Internal server error`          | Unhandled server error. The traceback goes to the log            |
+| `1012`     |                                  | Server restart (sent by uvicorn)                                 |
+| `1013`     | `Send queue is full`             | The client reads too slowly and its queue (256 messages) is full |
+
+- Do not use `SessionDep` in a WebSocket endpoint: it would hold one session for the whole connection. Open `async with database.session()` per message.
+- The hub lives in the memory of the API process, so there has to be exactly one.
+
+To try it, open the frontend (an allowed origin) and run in the browser console:
+
+```js
+const ws = new WebSocket('ws://localhost:8000/api/ws')
+ws.onmessage = (event) => console.log(JSON.parse(event.data))
+ws.onclose = (event) => console.log('closed', event.code, event.reason)
+ws.onopen = () => ws.send(JSON.stringify({ type: 'subscribe', id: '1', topics: ['tag:1'] }))
+```
+
 ## Logging
 
 Events are `snake_case` names with data in fields:
@@ -104,12 +165,12 @@ log = structlog.get_logger(__name__)
 log.info("device_created", device_id=device.id)
 ```
 
-| Level     | Use for                                                        |
-| --------- | -------------------------------------------------------------- |
-| `DEBUG`   | 4xx, `/api/health` requests                                    |
-| `INFO`    | One `http_request` line per request, startup and shutdown      |
-| `WARNING` | Degraded but working, for example a failed health check        |
-| `ERROR`   | 5xx, unhandled exceptions                                      |
+| Level     | Use for                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------- |
+| `DEBUG`   | 4xx, `/api/health` requests                                                                 |
+| `INFO`    | One `http_request` line per request, WebSocket connect and disconnect, startup and shutdown |
+| `WARNING` | Degraded but working, for example a failed health check                                     |
+| `ERROR`   | 5xx, unhandled exceptions                                                                   |
 
 ## Database
 
@@ -130,6 +191,8 @@ src/ips/
 ├── core/        # settings, logging, request middleware
 ├── errors/      # error codes, exceptions, handlers
 ├── db/          # Base, Database, session dependencies, migrations
+├── realtime/    # transports that push or receive live data
+│   └── ws/      # /api/ws: hub, message schemas, protocol (mqtt/ comes later)
 └── domains/     # one package per domain
 ```
 
@@ -143,6 +206,7 @@ Create `src/ips/domains/<name>/` and include its router in `src/ips/router.py`. 
 | `repository.py`   | Queries on an `AsyncSession`, no commits                        |
 | `service.py`      | Use cases. Commits and raises `AppError` subclasses             |
 | `schemas.py`      | Pydantic request and response models                            |
+| `messages.py`     | Optional. WebSocket events, subclasses of `ServerMessageBase`   |
 | `dependencies.py` | `get_<name>_service` and an alias such as `DeviceServiceDep`    |
 | `router.py`       | `APIRouter(prefix="/<name>", tags=["<name>"])`, thin endpoints  |
 | `errors.py`       | Optional, for example `DeviceNotFoundError(NotFoundError)`      |

@@ -13,6 +13,7 @@ from ips.core.middleware import REQUEST_ID_HEADER, RequestContextMiddleware
 from ips.db.database import Database
 from ips.errors.handlers import register_exception_handlers
 from ips.openapi import export_openapi, generate_operation_id
+from ips.realtime.ws.hub import WebSocketHub
 from ips.router import router
 
 # Probes hit these every few seconds, so their request log line is DEBUG instead of INFO.
@@ -21,9 +22,10 @@ QUIET_PATH_PREFIXES = ("/api/health",)
 log = structlog.get_logger(__name__)
 
 
-# What the lifespan yields. Starlette copies it into request.state of every request.
+# What the lifespan yields. Starlette copies it into the state of every request and WebSocket.
 class AppState(TypedDict):
   database: Database
+  websocket_hub: WebSocketHub
 
 
 @asynccontextmanager
@@ -37,7 +39,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[AppState]:
     # Raises when the database is unreachable, so the app does not start half-working.
     await database.connect()
     log.info("app_started", version=APP_VERSION)
-    yield {"database": database}
+    yield {"database": database, "websocket_hub": WebSocketHub()}
   finally:
     await database.dispose()
   log.info("app_stopped")
