@@ -1,8 +1,4 @@
-import importlib
-import importlib.util
-import pkgutil
-
-import ips.domains
+from ips.core.discovery import import_domain_modules
 
 
 def import_models() -> None:
@@ -15,9 +11,4 @@ def import_models() -> None:
 
   Domains without a `models.py` (like `health`) are skipped.
   """
-  for module in pkgutil.iter_modules(ips.domains.__path__):
-    if not module.ispkg:
-      continue
-    name = f"{ips.domains.__name__}.{module.name}.models"
-    if importlib.util.find_spec(name) is not None:
-      importlib.import_module(name)
+  import_domain_modules("models")

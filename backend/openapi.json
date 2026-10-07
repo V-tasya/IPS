@@ -176,6 +176,294 @@
           "unavailable"
         ],
         "title": "HealthStatus"
+      },
+      "ConnectedMessage": {
+        "properties": {
+          "type": {
+            "const": "connected",
+            "default": "connected",
+            "title": "Type",
+            "type": "string"
+          },
+          "connection_id": {
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "connection_id",
+          "version"
+        ],
+        "title": "ConnectedMessage",
+        "type": "object"
+      },
+      "ErrorMessage": {
+        "properties": {
+          "type": {
+            "const": "error",
+            "default": "error",
+            "title": "Type",
+            "type": "string"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Request Id"
+          },
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "details": {
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            },
+            "title": "Details",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type",
+          "request_id",
+          "code",
+          "message",
+          "details"
+        ],
+        "title": "ErrorMessage",
+        "type": "object"
+      },
+      "PongMessage": {
+        "properties": {
+          "type": {
+            "const": "pong",
+            "default": "pong",
+            "title": "Type",
+            "type": "string"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Request Id"
+          }
+        },
+        "required": [
+          "type",
+          "request_id"
+        ],
+        "title": "PongMessage",
+        "type": "object"
+      },
+      "SubscriptionsMessage": {
+        "properties": {
+          "type": {
+            "const": "subscriptions",
+            "default": "subscriptions",
+            "title": "Type",
+            "type": "string"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Request Id"
+          },
+          "topics": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Topics",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type",
+          "request_id",
+          "topics"
+        ],
+        "title": "SubscriptionsMessage",
+        "type": "object"
+      },
+      "ServerMessage": {
+        "discriminator": {
+          "mapping": {
+            "connected": "#/components/schemas/ConnectedMessage",
+            "error": "#/components/schemas/ErrorMessage",
+            "pong": "#/components/schemas/PongMessage",
+            "subscriptions": "#/components/schemas/SubscriptionsMessage"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ConnectedMessage"
+          },
+          {
+            "$ref": "#/components/schemas/ErrorMessage"
+          },
+          {
+            "$ref": "#/components/schemas/PongMessage"
+          },
+          {
+            "$ref": "#/components/schemas/SubscriptionsMessage"
+          }
+        ]
+      },
+      "PingMessage": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Id"
+          },
+          "type": {
+            "const": "ping",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "PingMessage",
+        "type": "object"
+      },
+      "SubscribeMessage": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Id"
+          },
+          "type": {
+            "const": "subscribe",
+            "title": "Type",
+            "type": "string"
+          },
+          "topics": {
+            "items": {
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9_]*(:[A-Za-z0-9_-]+)?$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Topics",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type",
+          "topics"
+        ],
+        "title": "SubscribeMessage",
+        "type": "object"
+      },
+      "UnsubscribeMessage": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Id"
+          },
+          "type": {
+            "const": "unsubscribe",
+            "title": "Type",
+            "type": "string"
+          },
+          "topics": {
+            "items": {
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9_]*(:[A-Za-z0-9_-]+)?$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Topics",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type",
+          "topics"
+        ],
+        "title": "UnsubscribeMessage",
+        "type": "object"
+      },
+      "ClientMessage": {
+        "discriminator": {
+          "mapping": {
+            "ping": "#/components/schemas/PingMessage",
+            "subscribe": "#/components/schemas/SubscribeMessage",
+            "unsubscribe": "#/components/schemas/UnsubscribeMessage"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SubscribeMessage"
+          },
+          {
+            "$ref": "#/components/schemas/UnsubscribeMessage"
+          },
+          {
+            "$ref": "#/components/schemas/PingMessage"
+          }
+        ]
       }
     }
   }
