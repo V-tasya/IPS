@@ -26,8 +26,8 @@ namespace common
     {
     public:
         static NetworkManager &init(Logger &logger);
-        void begin();
-        void tick();
+        virtual void begin();
+        virtual void tick();
 
         bool isConnected();
         const char *getMacAddress() const;

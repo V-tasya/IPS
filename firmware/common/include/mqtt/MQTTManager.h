@@ -36,8 +36,8 @@ namespace common
   class MQTTManager
   {
   public:
-    void begin();
-    void tick();
+    virtual void begin();
+    virtual void tick();
     static MQTTManager &init(Logger &logger, const MacAddress &mac);
 
   protected:
