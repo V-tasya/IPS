@@ -8,7 +8,8 @@ public:
     bool isBroadcast() const;
     bool equals(const char *mac) const;
     bool equals(const MacAddress &other) const;
-    const char *getMac() const;
+    const char *getMacStr() const;
+    uint16_t getShortMac() const;
 
     bool operator==(const MacAddress &other) const;
     bool operator!=(const MacAddress &other) const;
