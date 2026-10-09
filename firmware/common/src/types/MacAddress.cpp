@@ -33,12 +33,12 @@ bool MacAddress::equals(const MacAddress &other) const
     return strcmp(address.c_str(), other.address.c_str()) == 0;
 }
 
-const char *MacAddress::getMacStr() const
+const char *MacAddress::getMacAddressStr() const
 {
     return address;
 }
 
-uint16_t MacAddress::getShortMac() const
+uint16_t MacAddress::getShortMacAddress() const
 {
     return static_cast<uint16_t>(strtoul(address.c_str() + address.length() - 4, nullptr, 16));
 }

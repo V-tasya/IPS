@@ -47,7 +47,7 @@ namespace common
 
             if (mqttReconnectTimer.tick())
             {
-                if (mqttClient.connect(mac.getMacStr()))
+                if (mqttClient.connect(mac.getMacAddressStr()))
                 {
                     mqttReconnectTimer.stop();
 

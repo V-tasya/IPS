@@ -119,7 +119,7 @@ namespace tag
                     buf.add(F(", Channel: "));
                     buf.add(networks[i].channel);
                     buf.add(F(", BSSID: "));
-                    buf.add(networks[i].bssid.getMacStr());
+                    buf.add(networks[i].bssid.getMacAddressStr());
                     return buf; });
         }
         return networks;
