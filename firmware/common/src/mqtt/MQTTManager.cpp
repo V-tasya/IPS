@@ -47,11 +47,11 @@ namespace common
 
             if (mqttReconnectTimer.tick())
             {
-                if (mqttClient.connect(mac.getMac()))
+                if (mqttClient.connect(mac.getMacStr()))
                 {
                     mqttReconnectTimer.stop();
 
-                    // mqttClient.subscribe(mac.getMac());
+                    // mqttClient.subscribe(mac.getMacStr());
 
                     logger.log(LOG_INFO, [this]()
                                { String256 buf;
