@@ -1,0 +1,42 @@
+from enum import StrEnum
+from uuid import UUID
+
+from sqlalchemy import ForeignKey, String
+from sqlalchemy.dialects.postgresql import MACADDR
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from ips.db.base import Base, UuidPk, pg_enum
+
+
+class DeviceType(StrEnum):
+  TAG = "tag"
+  ANCHOR = "anchor"
+
+
+class Device(Base):
+  __tablename__ = "device"
+
+  id: Mapped[UuidPk]
+  # Postgres stores it as "aa:bb:cc:dd:ee:ff" and compares addresses, not strings.
+  mac: Mapped[str] = mapped_column(MACADDR, unique=True)
+  # Empty for a device that registered itself with its MAC only.
+  name: Mapped[str | None] = mapped_column(String(100))
+  type: Mapped[DeviceType] = mapped_column(pg_enum(DeviceType, "device_type"))
+
+  # Postgres deletes the placement together with the device (ON DELETE CASCADE),
+  # so SQLAlchemy does not have to load it first.
+  placement: Mapped["AnchorPlacement | None"] = relationship(
+    back_populates="device", cascade="all, delete-orphan", passive_deletes=True
+  )
+
+
+class AnchorPlacement(Base):
+  __tablename__ = "anchor_placement"
+
+  id: Mapped[UuidPk]
+  device_id: Mapped[UUID] = mapped_column(ForeignKey("device.id", ondelete="CASCADE"), unique=True)
+  map_id: Mapped[UUID] = mapped_column(ForeignKey("map.id", ondelete="CASCADE"), index=True)
+  x_m: Mapped[float]
+  y_m: Mapped[float]
+
+  device: Mapped[Device] = relationship(back_populates="placement")
