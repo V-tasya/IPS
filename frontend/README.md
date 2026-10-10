@@ -45,6 +45,43 @@ Run from `frontend/`:
 
 `pnpm generate` needs an OpenAPI spec (`ORVAL_SPEC` or `../backend/openapi.json`). Output goes to `src/api/generated/` and should not be edited by hand. It is not committed, so run `pnpm generate` after cloning and whenever the spec changes.
 
+## WebSocket
+
+There is one native `WebSocket`, owned by `useWsStore` (`src/stores/data/ws-store.ts`). Its URL is `VITE_API_URL` plus `/api/ws`, with `http` replaced by `ws`. Orval generates the message types (`ServerMessage`, `ClientMessage`) but no hooks and no Zod schemas for them. Components use the hooks in `src/hooks/data`, not the store directly.
+
+| Hook                     | What it does                                                            |
+| ------------------------ | ----------------------------------------------------------------------- |
+| `useWsTopics(topics)`    | Asks the server for events on these topics while mounted                |
+| `useWsMessage(type, fn)` | Calls `fn` for every server message of that `type`                      |
+| `useWsRequest()`         | Returns `request(message)`, a Promise of the server's reply             |
+| `useWsStatus()`          | `status` (`idle`, `connecting`, `open`, `reconnecting`) and `lastError` |
+
+The connection is lazy. It opens on the first topic or request, and closes with code `1000` five seconds after the last topic is released and the last reply has arrived. Nothing is sent until the server says `connected`. Earlier messages wait in a queue. After every reconnect the client subscribes again, because subscriptions belong to a single connection.
+
+```tsx
+useWsTopics(['tag:1'])
+useWsMessage('tag_position', (message) => {
+  // write a Zustand store, or queryClient.setQueryData / invalidateQueries
+})
+
+const request = useWsRequest()
+const pong = await request({ type: 'ping' })
+```
+
+`useWsTopics` decides what the server sends. `useWsMessage` decides what to do with each `type`. Domain events do not carry the topic name. Frequent events (tag positions) belong in a Zustand store. Data that also comes from REST belongs in the TanStack Query cache, under the keys Orval generates. Do not put high-frequency events in `useState`.
+
+`request` adds an `id` and waits for the reply with the same `request_id`. It rejects with a `WsRequestError` whose `code` is either the server's `ErrorCode`, `timeout` (no reply within 10 s) or `disconnected`. It can serve as a `mutationFn` for `useMutation`. Each client message type has a reply type in `WsReplies` in the store. A new client message type will not compile until it gets an entry there.
+
+| Close code                                    | Client                                                           |
+| --------------------------------------------- | ---------------------------------------------------------------- |
+| `1000`                                        | This client closed on purpose (no topics left). No reconnect     |
+| `1003`                                        | The server rejected a frame. A bug on this side, so no reconnect |
+| `1006`, `1011`, `1012`, `1013`, anything else | Reconnect with backoff from 0.5 s up to 30 s, jittered by ±20%   |
+
+A rejected `Origin` looks like `1006` in the browser, so it retries too. A ping goes out every 25 s. If no pong arrives within 10 s, the socket is closed with `4000` and reconnected. Pending requests are rejected on every close. Incoming events only call handlers, so they do not re-render anything.
+
+One connection can subscribe to at most 50 topics. When `VITE_API_URL` is a relative path, the Vite proxy also needs `ws: true`.
+
 ## Lint and format
 
 - **Oxlint** — `.oxlintrc.json`. `pnpm lint`
@@ -79,6 +116,7 @@ frontend/
 │   │   └── index.tsx       # home page
 │   ├── stores/
 │   │   ├── data/           # domain state
+│   │   │   └── ws-store.ts # WebSocket for /api/ws
 │   │   └── ui/             # UI state
 │   ├── main.tsx            # app bootstrap
 │   ├── router.tsx          # router instance

@@ -8,7 +8,7 @@
   "jsxSingleQuote": false,
   "trailingComma": "none",
   "arrowParens": "always",
-  "endOfLine": "crlf",
+  "endOfLine": "lf",
   "sortImports": true,
   "sortTailwindcss": {
     "stylesheet": "./src/index.css",
