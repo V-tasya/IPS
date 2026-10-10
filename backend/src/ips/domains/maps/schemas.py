@@ -28,5 +28,6 @@ class MapResponse(BaseModel):
   name: str
   width_m: float
   height_m: float
+  has_image: bool
   created_at: datetime
   updated_at: datetime

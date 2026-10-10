@@ -77,6 +77,12 @@ Host commands need Postgres running. The API does not start without a database.
 
 `GET /api/health` pings every dependency (currently the database). It returns `200` when all are `ok` and `503` with the same body otherwise. The Compose healthcheck uses it.
 
+## Map image
+
+`PUT /api/maps/{id}/image` takes one file (`multipart/form-data`, field `file`): PNG, JPEG or SVG, up to 10 MB. The type comes from the file contents, not from the name. The bytes are a `bytea` column on `map` and are not part of `MapResponse`; `has_image` says whether one is stored. `GET /api/maps/{id}/image` returns the file, so the frontend uses that URL as the image source. `DELETE` clears it.
+
+The column is left out of the other queries, so listing maps does not load the file.
+
 ## Errors
 
 Every error response has the same body:
@@ -209,7 +215,7 @@ src/ips/
 │   └── ws/      # /api/ws: hub, message schemas, protocol (mqtt/ comes later)
 └── domains/     # one package per domain
     ├── health/     # GET /api/health
-    ├── maps/       # floor maps
+    ├── maps/       # floor maps, with the floor plan image in the row
     ├── devices/    # tags and anchors, anchor placement on a map
     ├── telemetry/  # messages from devices and the device state they carry (read only)
     └── wifi_networks/  # access points seen in the Wi-Fi scans of tags (read only)
