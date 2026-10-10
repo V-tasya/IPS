@@ -45,6 +45,22 @@ Run from `frontend/`:
 
 `pnpm generate` needs an OpenAPI spec (`ORVAL_SPEC` or `../backend/openapi.json`). Output goes to `src/api/generated/` and should not be edited by hand. It is not committed, so run `pnpm generate` after cloning and whenever the spec changes.
 
+## REST
+
+Domain data stays in the TanStack Query cache. The hooks in `src/hooks/data` call the Orval hooks and refresh the related queries after a mutation. `useSelectionStore` (`src/stores/data/selection-store.ts`) only remembers which map and which device are selected. `useSelection` reads it. Query parameters stay `snake_case` (`device_id`, `map_id`).
+
+| Hook                                        | What it does                                                                      |
+| ------------------------------------------- | --------------------------------------------------------------------------------- |
+| `useMaps()`                                 | List, create, update and delete maps                                              |
+| `useMap(id)`                                | One map. Does not request without an id                                           |
+| `useMapImage(id)`                           | Upload and delete the floor plan. `mapImageUrl(id)` is the address for an `<img>` |
+| `useSelectedMap()`                          | The map chosen in the store                                                       |
+| `useDevices({ type, mapId })`               | List, create, update, delete, and anchor placement                                |
+| `useDevice(id)`                             | One device. Does not request without an id                                        |
+| `useSelectedDevice()`                       | The device chosen in the store                                                    |
+| `useTelemetry(deviceId, { limit, before })` | Messages of one device, newest first                                              |
+| `useWifiNetworks()`, `useWifiNetwork(id)`   | Access points                                                                     |
+
 ## WebSocket
 
 There is one native `WebSocket`, owned by `useWsStore` (`src/stores/data/ws-store.ts`). Its URL is `VITE_API_URL` plus `/api/ws`, with `http` replaced by `ws`. Orval generates the message types (`ServerMessage`, `ClientMessage`) but no hooks and no Zod schemas for them. Components use the hooks in `src/hooks/data`, not the store directly.
@@ -116,7 +132,8 @@ frontend/
 │   │   └── index.tsx       # home page
 │   ├── stores/
 │   │   ├── data/           # domain state
-│   │   │   └── ws-store.ts # WebSocket for /api/ws
+│   │   │   ├── selection-store.ts  # selected map and device
+│   │   │   └── ws-store.ts         # WebSocket for /api/ws
 │   │   └── ui/             # UI state
 │   ├── main.tsx            # app bootstrap
 │   ├── router.tsx          # router instance
