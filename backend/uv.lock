@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.13"
 
 [[package]]
@@ -127,6 +127,28 @@ wheels = [
 ]
 
 [[package]]
+name = "fastapi-mqtt"
+version = "2.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "gmqtt" },
+    { name = "pydantic" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/2b/fd/2eb9400ac35f1cad795d76688e801e43f1a48c2bf869ee856bac16a1b921/fastapi_mqtt-2.2.0.tar.gz", hash = "sha256:68308fe47c068b4d2146b3eb10aa198fa08d827aa3dc3d081dd5821e53090b2b", size = 9572, upload-time = "2024-05-22T08:59:07.231Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/94/6e/01ee90c935f0eb52e69eac18baf7f8ef14f926d9cc2c04b52df1cba07b17/fastapi_mqtt-2.2.0-py3-none-any.whl", hash = "sha256:1bb5e5cca39457c72d9cd0e36b56817923f49ee1a9605fe8dbad36d5ce450c36", size = 9288, upload-time = "2024-05-22T08:59:04.621Z" },
+]
+
+[[package]]
+name = "gmqtt"
+version = "0.8.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/cf/12/bffb634a05bb12a9cb64fdce6e26854f11e3eff56a06c59021af52868d7f/gmqtt-0.8.0.tar.gz", hash = "sha256:61fb7641109f57ca29f73d2d8f2cb487de49d76338ef8c68228db961b6e9696a", size = 44696, upload-time = "2026-10-08T09:24:27.069Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/83/31/50c7313a004e4b6168a4ed3faf823921b79403910a8bf06982399d3844cc/gmqtt-0.8.0-py3-none-any.whl", hash = "sha256:bd40fa51147b929486628f4f9d473b6e5f19132019345645600641a7063d7a5b", size = 37679, upload-time = "2026-10-08T09:24:25.736Z" },
+]
+
+[[package]]
 name = "greenlet"
 version = "3.5.6"
 source = { registry = "https://pypi.org/simple" }
@@ -245,6 +267,9 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "fastapi" },
+    { name = "fastapi-mqtt" },
+    { name = "gmqtt" },
     { name = "pyright", extra = ["nodejs"] },
     { name = "ruff" },
 ]
@@ -261,6 +286,9 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "fastapi", specifier = ">=0.141.1" },
+    { name = "fastapi-mqtt", specifier = ">=2.2.0" },
+    { name = "gmqtt", specifier = ">=0.7.0" },
     { name = "pyright", extras = ["nodejs"], specifier = ">=1.1.414" },
     { name = "ruff", specifier = ">=0.16.10" },
 ]

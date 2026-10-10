@@ -1,17 +1,18 @@
 import json
 from typing import Any
 
-from domains.mqtt_client.income_schemas import (
+from fastapi_mqtt import FastMQTT, MQTTConfig
+from gmqtt import Client as MQTTClient
+
+from ips.domains.mqtt_client.income_schemas import (
   ServiceTelemetrySchema,
   UwbScanTelemetrySchema,
   UwbTelemetrySchema,
 )
-from fastapi_mqtt import FastAPIMQTT, MQTTConfig
-from gmqtt import Client as MQTTClient
 
 # check the right host ( ex."broker.mqtt-dashboard.com")
 mqtt_config = MQTTConfig(host="localhost", port=1883, keepalive=60)
-mqtt = FastAPIMQTT(config=mqtt_config)
+mqtt = FastMQTT(config=mqtt_config)
 
 
 @mqtt.on_message()
