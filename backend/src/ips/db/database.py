@@ -9,6 +9,8 @@ from sqlalchemy import URL, text
 from sqlalchemy.exc import InterfaceError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from ips.db.base import Base
+from ips.db.models import import_models
 from ips.errors.exceptions import ServiceUnavailableError
 
 CONNECT_TIMEOUT_SECONDS = 5
@@ -66,6 +68,13 @@ class Database:
     except CONNECTION_ERRORS as exc:
       raise DatabaseUnavailableError(exc) from exc
     return (time.perf_counter() - started_at) * 1000
+
+  # Early development, so no migrations yet. create_all adds missing tables and enum types but
+  # never changes existing ones: after a model change, wipe the database (docker compose down -v).
+  async def create_tables(self) -> None:
+    import_models()
+    async with self._engine.begin() as connection:
+      await connection.run_sync(Base.metadata.create_all)
 
   async def dispose(self) -> None:
     await self._engine.dispose()

@@ -38,6 +38,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[AppState]:
   try:
     # Raises when the database is unreachable, so the app does not start half-working.
     await database.connect()
+    await database.create_tables()
     log.info("app_started", version=APP_VERSION)
     yield {"database": database, "websocket_hub": WebSocketHub()}
   finally:
