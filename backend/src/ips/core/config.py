@@ -38,6 +38,8 @@ class Settings(BaseSettings):
   log_format: LogFormat
   export_openapi: bool
   cors_origins: Annotated[list[str], NoDecode]
+  mqtt_broker_host: str = "mqtt"
+  mqtt_broker_port: int = 1883
 
   @field_validator("log_level", mode="before")
   @classmethod

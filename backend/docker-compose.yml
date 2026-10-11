@@ -19,6 +19,17 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+  mqtt:
+    image: eclipse-mosquitto:2.0
+    container_name: ips-mqtt
+    ports:
+      - "1883:1883"
+      - "9001:9001" 
+    command: mosquitto -c /mosquitto-no-auth.conf
+    volumes:
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_log:/mosquitto/log
+    restart: unless-stopped
 
   api:
     build: .
@@ -28,12 +39,16 @@ services:
     environment:
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
+      MQTT_BROKER_HOST: mqtt
+      MQTT_BROKER_PORT: "1883"
       EXPORT_OPENAPI: "false"
     ports:
       - "8000:8000"
     depends_on:
       db:
         condition: service_healthy
+      mqtt:
+        condition: service_started
     healthcheck:
       test:
         [
@@ -49,3 +64,5 @@ services:
 
 volumes:
   pgdata:
+  mosquitto_data:
+  mosquitto_log:

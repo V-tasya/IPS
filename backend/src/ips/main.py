@@ -11,6 +11,7 @@ from ips.core.config import APP_VERSION, Settings, get_settings
 from ips.core.logging import configure_logging
 from ips.core.middleware import REQUEST_ID_HEADER, RequestContextMiddleware
 from ips.db.database import Database
+from ips.domains.mqtt_client.mqtt_listener import mqtt
 from ips.errors.handlers import register_exception_handlers
 from ips.openapi import export_openapi, generate_operation_id
 from ips.realtime.ws.hub import WebSocketHub
@@ -38,6 +39,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[AppState]:
   try:
     # Raises when the database is unreachable, so the app does not start half-working.
     await database.connect()
+    await mqtt.connection()
     log.info("app_started", version=APP_VERSION)
     yield {"database": database, "websocket_hub": WebSocketHub()}
   finally:
@@ -66,6 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     allow_headers=["*"],
     expose_headers=[REQUEST_ID_HEADER],
   )
+
   register_exception_handlers(app)
   app.include_router(router)
   return app

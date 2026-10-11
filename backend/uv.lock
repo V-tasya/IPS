@@ -259,6 +259,8 @@ source = { editable = "." }
 dependencies = [
     { name = "alembic" },
     { name = "fastapi" },
+    { name = "fastapi-mqtt" },
+    { name = "gmqtt" },
     { name = "pydantic-settings" },
     { name = "sqlalchemy", extra = ["postgresql-asyncpg"] },
     { name = "structlog" },
@@ -268,16 +270,17 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "fastapi" },
-    { name = "fastapi-mqtt" },
-    { name = "gmqtt" },
     { name = "pyright", extra = ["nodejs"] },
     { name = "ruff" },
+    { name = "structlog" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "alembic", specifier = ">=1.20.0" },
     { name = "fastapi", specifier = ">=0.142.2" },
+    { name = "fastapi-mqtt", specifier = ">=2.2.0" },
+    { name = "gmqtt", specifier = ">=0.7.0" },
     { name = "pydantic-settings", specifier = ">=2.15.0" },
     { name = "sqlalchemy", extras = ["postgresql-asyncpg"], specifier = ">=2.1.3" },
     { name = "structlog", specifier = ">=26.1.0" },
@@ -287,10 +290,9 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "fastapi", specifier = ">=0.141.1" },
-    { name = "fastapi-mqtt", specifier = ">=2.2.0" },
-    { name = "gmqtt", specifier = ">=0.7.0" },
     { name = "pyright", extras = ["nodejs"], specifier = ">=1.1.414" },
     { name = "ruff", specifier = ">=0.16.10" },
+    { name = "structlog" },
 ]
 
 [[package]]
