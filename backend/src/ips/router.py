@@ -1,5 +1,7 @@
 import json
+
 from fastapi import APIRouter
+
 from ips.domains.devices.router import router as devices_router
 from ips.domains.health.router import router as health_router
 from ips.domains.maps.router import router as maps_router
