@@ -66,9 +66,7 @@ async def list_positioning_configs(
   return await service.list_configs(map_id)
 
 
-@router.post(
-  "/{map_id}/positioning-configs", status_code=status.HTTP_201_CREATED
-)
+@router.post("/{map_id}/positioning-configs", status_code=status.HTTP_201_CREATED)
 async def create_positioning_config(
   map_id: UUID, data: PositioningConfigCreate, service: PositioningConfigServiceDep
 ) -> PositioningConfigResponse:
@@ -92,9 +90,7 @@ async def update_positioning_config(
   return await service.update_config(map_id, config_id, data)
 
 
-@router.delete(
-  "/{map_id}/positioning-configs/{config_id}", status_code=status.HTTP_204_NO_CONTENT
-)
+@router.delete("/{map_id}/positioning-configs/{config_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_positioning_config(
   map_id: UUID, config_id: UUID, service: PositioningConfigServiceDep
 ) -> None:

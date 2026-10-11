@@ -29,6 +29,4 @@ async def list_uwb_measurements(
   limit: Annotated[int, Query(ge=1, le=500)] = 50,
   before: Annotated[AwareDatetime | None, Query()] = None,
 ) -> list[UwbMeasurementResponse]:
-  return await service.list_uwb_measurements(
-    anchor_device_id, telemetry_message_id, limit, before
-  )
+  return await service.list_uwb_measurements(anchor_device_id, telemetry_message_id, limit, before)

@@ -27,9 +27,10 @@ log = structlog.get_logger(__name__)
 
 
 class DatabaseUnavailableError(ServiceUnavailableError):
-  """Converts any technical error into a clear 503 status message for the client, 
+  """Converts any technical error into a clear 503 status message for the client,
   whilst carefully recording the actual cause in the system log
   """
+
   def __init__(self, cause: BaseException) -> None:
     super().__init__("Database is unavailable", reason=type(cause).__name__, error=str(cause))
 

@@ -26,9 +26,8 @@ class WifiNetworkRepository:
     query = select(WifiMeasurement).where(WifiMeasurement.wifi_network_id == network_id)
     if before is not None:
       query = query.where(WifiMeasurement.measured_at < before)
-    query = (
-      query.order_by(WifiMeasurement.measured_at.desc(), WifiMeasurement.id.desc())
-      .limit(limit)
+    query = query.order_by(WifiMeasurement.measured_at.desc(), WifiMeasurement.id.desc()).limit(
+      limit
     )
     result = await self.session.scalars(query)
     return result.all()

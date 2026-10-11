@@ -15,9 +15,7 @@ if TYPE_CHECKING:
 # One row per access point. Several access points can share one SSID.
 class WifiNetwork(Base):
   __tablename__ = "wifi_network"
-  __table_args__ = (
-    CheckConstraint("channel BETWEEN 1 AND 13", name="channel_range"),
-  )
+  __table_args__ = (CheckConstraint("channel BETWEEN 1 AND 13", name="channel_range"),)
 
   id: Mapped[UuidPk]
   mac: Mapped[str] = mapped_column(MACADDR, unique=True)
