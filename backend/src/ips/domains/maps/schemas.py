@@ -14,7 +14,7 @@ class MapCreate(BaseModel):
   height_m: Meters
 
 
-# PATCH: a missing field and `null` both leave the value as it is.
+# PATCH: a missing field and `null` both leave the value as it is
 class MapUpdate(BaseModel):
   name: MapName | None = None
   width_m: Meters | None = None
@@ -29,5 +29,26 @@ class MapResponse(BaseModel):
   width_m: float
   height_m: float
   has_image: bool
+  created_at: datetime
+  updated_at: datetime
+
+
+class PositioningConfigCreate(BaseModel):
+  name: MapName
+  parameters: dict[str, object]
+
+
+class PositioningConfigUpdate(BaseModel):
+  name: MapName | None = None
+  parameters: dict[str, object] | None = None
+
+
+class PositioningConfigResponse(BaseModel):
+  model_config = ConfigDict(from_attributes=True)
+
+  id: UUID
+  map_id: UUID
+  name: str
+  parameters: dict[str, object]
   created_at: datetime
   updated_at: datetime

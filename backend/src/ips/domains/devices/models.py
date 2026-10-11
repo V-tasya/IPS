@@ -1,4 +1,5 @@
 from enum import StrEnum
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import ForeignKey, String
@@ -6,6 +7,10 @@ from sqlalchemy.dialects.postgresql import MACADDR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ips.db.base import Base, UuidPk, pg_enum
+
+if TYPE_CHECKING:
+  from ips.domains.positioning.models import UwbMeasurement
+  from ips.domains.telemetry.models import TelemetryMessage
 
 
 class DeviceType(StrEnum):
@@ -28,6 +33,12 @@ class Device(Base):
   placement: Mapped["AnchorPlacement | None"] = relationship(
     back_populates="device", cascade="all, delete-orphan", passive_deletes=True
   )
+  telemetry_messages: Mapped[list["TelemetryMessage"]] = relationship(
+    back_populates="device", cascade="all, delete-orphan", passive_deletes=True
+  )
+  uwb_measurements: Mapped[list["UwbMeasurement"]] = relationship(
+    back_populates="anchor_device", passive_deletes="all"
+  )
 
 
 class AnchorPlacement(Base):
@@ -40,3 +51,4 @@ class AnchorPlacement(Base):
   y_m: Mapped[float]
 
   device: Mapped[Device] = relationship(back_populates="placement")
+  map: Mapped["Map"] = relationship(back_populates="anchor_placements")

@@ -8,6 +8,13 @@ class MapNotFoundError(NotFoundError):
     super().__init__("Map not found", map_id=str(map_id))
 
 
+class PositioningConfigNotFoundError(NotFoundError):
+  def __init__(self, map_id: UUID, config_id: UUID) -> None:
+    super().__init__(
+      "Positioning config not found", map_id=str(map_id), config_id=str(config_id)
+    )
+
+
 class MapImageNotFoundError(NotFoundError):
   def __init__(self, map_id: UUID) -> None:
     super().__init__("Map has no image", map_id=str(map_id))
