@@ -1,12 +1,9 @@
 import json
-
 from fastapi import APIRouter
-
 from ips.domains.devices.router import router as devices_router
 from ips.domains.health.router import router as health_router
-
-from ips.domains.mqtt_client.mqtt_listener import mqtt
 from ips.domains.maps.router import router as maps_router
+from ips.domains.mqtt_client.mqtt_listener import mqtt
 from ips.domains.telemetry.router import router as telemetry_router
 from ips.domains.wifi_networks.router import router as wifi_networks_router
 from ips.errors.schemas import ErrorResponse
