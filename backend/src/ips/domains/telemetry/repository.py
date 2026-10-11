@@ -1,0 +1,29 @@
+from collections.abc import Sequence
+from datetime import datetime
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from ips.domains.telemetry.models import TelemetryMessage
+
+
+class TelemetryRepository:
+  def __init__(self, session: AsyncSession) -> None:
+    self.session = session
+
+  # Newest first. `before` pages back: pass the `reported_at` of the last message received.
+  async def list_for_device(
+    self, device_id: UUID, limit: int, before: datetime | None = None
+  ) -> Sequence[TelemetryMessage]:
+    query = (
+      select(TelemetryMessage)
+      .options(selectinload(TelemetryMessage.state))
+      .where(TelemetryMessage.device_id == device_id)
+    )
+    if before is not None:
+      query = query.where(TelemetryMessage.reported_at < before)
+    query = query.order_by(TelemetryMessage.reported_at.desc()).limit(limit)
+    result = await self.session.scalars(query)
+    return result.all()
