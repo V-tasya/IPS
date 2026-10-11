@@ -27,14 +27,15 @@ log = structlog.get_logger(__name__)
 
 
 class DatabaseUnavailableError(ServiceUnavailableError):
-  # The cause goes into `context`, which is only logged. The client gets a generic 503.
+  """Converts any technical error into a clear 503 status message for the client, 
+  whilst carefully recording the actual cause in the system log
+  """
   def __init__(self, cause: BaseException) -> None:
     super().__init__("Database is unavailable", reason=type(cause).__name__, error=str(cause))
 
 
 class Database:
   """Connection pool and session factory, one instance per process.
-
   The lifespan creates it and HTTP code gets it through `DatabaseDep`. Code outside HTTP (for
   example an MQTT consumer) uses the same `session()`.
   """
