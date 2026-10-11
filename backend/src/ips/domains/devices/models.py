@@ -9,6 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from ips.db.base import Base, UuidPk, pg_enum
 
 if TYPE_CHECKING:
+  from ips.domains.maps.models import Map
   from ips.domains.positioning.models import UwbMeasurement
   from ips.domains.telemetry.models import TelemetryMessage
 
