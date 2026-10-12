@@ -7,10 +7,18 @@ from ips.domains.maps.errors import (
   MapImageTooLargeError,
   MapImageTypeError,
   MapNotFoundError,
+  PositioningConfigNotFoundError,
 )
-from ips.domains.maps.models import Map
-from ips.domains.maps.repository import MapRepository
-from ips.domains.maps.schemas import MapCreate, MapResponse, MapUpdate
+from ips.domains.maps.models import Map, PositioningConfig
+from ips.domains.maps.repository import MapRepository, PositioningConfigRepository
+from ips.domains.maps.schemas import (
+  MapCreate,
+  MapResponse,
+  MapUpdate,
+  PositioningConfigCreate,
+  PositioningConfigResponse,
+  PositioningConfigUpdate,
+)
 
 MAX_IMAGE_BYTES = 50 * 1024 * 1024
 
@@ -84,3 +92,55 @@ def image_media_type(data: bytes) -> str:
   if head.startswith(b"<svg") or (head.startswith(b"<?xml") and b"<svg" in data[:2048].lower()):
     return "image/svg+xml"
   raise MapImageTypeError()
+
+
+class PositioningConfigService:
+  def __init__(self, session: AsyncSession) -> None:
+    self.session = session
+    self.maps = MapRepository(session)
+    self.configs = PositioningConfigRepository(session)
+
+  async def list_configs(self, map_id: UUID) -> list[PositioningConfigResponse]:
+    await self.find_map(map_id)
+    configs = await self.configs.list_for_map(map_id)
+    return [PositioningConfigResponse.model_validate(config) for config in configs]
+
+  async def create_config(
+    self, map_id: UUID, data: PositioningConfigCreate
+  ) -> PositioningConfigResponse:
+    await self.find_map(map_id)
+    config = PositioningConfig(map_id=map_id, **data.model_dump())
+    await self.configs.add(config)
+    await self.session.commit()
+    return PositioningConfigResponse.model_validate(config)
+
+  async def get_config(self, map_id: UUID, config_id: UUID) -> PositioningConfigResponse:
+    config = await self.find_config(map_id, config_id)
+    return PositioningConfigResponse.model_validate(config)
+
+  async def update_config(
+    self, map_id: UUID, config_id: UUID, data: PositioningConfigUpdate
+  ) -> PositioningConfigResponse:
+    config = await self.find_config(map_id, config_id)
+    for field, value in data.model_dump(exclude_unset=True, exclude_none=True).items():
+      setattr(config, field, value)
+    await self.session.commit()
+    return PositioningConfigResponse.model_validate(config)
+
+  async def delete_config(self, map_id: UUID, config_id: UUID) -> None:
+    config = await self.find_config(map_id, config_id)
+    await self.configs.delete(config)
+    await self.session.commit()
+
+  async def find_map(self, map_id: UUID) -> Map:
+    map_ = await self.maps.get(map_id)
+    if map_ is None:
+      raise MapNotFoundError(map_id)
+    return map_
+
+  async def find_config(self, map_id: UUID, config_id: UUID) -> PositioningConfig:
+    await self.find_map(map_id)
+    config = await self.configs.get(config_id)
+    if config is None or config.map_id != map_id:
+      raise PositioningConfigNotFoundError(map_id, config_id)
+    return config

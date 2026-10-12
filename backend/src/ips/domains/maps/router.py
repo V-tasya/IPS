@@ -2,8 +2,15 @@ from uuid import UUID
 
 from fastapi import APIRouter, Response, UploadFile, status
 
-from ips.domains.maps.dependencies import MapServiceDep
-from ips.domains.maps.schemas import MapCreate, MapResponse, MapUpdate
+from ips.domains.maps.dependencies import MapServiceDep, PositioningConfigServiceDep
+from ips.domains.maps.schemas import (
+  MapCreate,
+  MapResponse,
+  MapUpdate,
+  PositioningConfigCreate,
+  PositioningConfigResponse,
+  PositioningConfigUpdate,
+)
 from ips.domains.maps.service import MAX_IMAGE_BYTES
 
 router = APIRouter(prefix="/maps", tags=["maps"])
@@ -50,3 +57,41 @@ async def set_map_image(map_id: UUID, file: UploadFile, service: MapServiceDep) 
 @router.delete("/{map_id}/image")
 async def delete_map_image(map_id: UUID, service: MapServiceDep) -> MapResponse:
   return await service.clear_image(map_id)
+
+
+@router.get("/{map_id}/positioning-configs")
+async def list_positioning_configs(
+  map_id: UUID, service: PositioningConfigServiceDep
+) -> list[PositioningConfigResponse]:
+  return await service.list_configs(map_id)
+
+
+@router.post("/{map_id}/positioning-configs", status_code=status.HTTP_201_CREATED)
+async def create_positioning_config(
+  map_id: UUID, data: PositioningConfigCreate, service: PositioningConfigServiceDep
+) -> PositioningConfigResponse:
+  return await service.create_config(map_id, data)
+
+
+@router.get("/{map_id}/positioning-configs/{config_id}")
+async def get_positioning_config(
+  map_id: UUID, config_id: UUID, service: PositioningConfigServiceDep
+) -> PositioningConfigResponse:
+  return await service.get_config(map_id, config_id)
+
+
+@router.patch("/{map_id}/positioning-configs/{config_id}")
+async def update_positioning_config(
+  map_id: UUID,
+  config_id: UUID,
+  data: PositioningConfigUpdate,
+  service: PositioningConfigServiceDep,
+) -> PositioningConfigResponse:
+  return await service.update_config(map_id, config_id, data)
+
+
+@router.delete("/{map_id}/positioning-configs/{config_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_positioning_config(
+  map_id: UUID, config_id: UUID, service: PositioningConfigServiceDep
+) -> None:
+  await service.delete_config(map_id, config_id)

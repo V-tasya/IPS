@@ -33,6 +33,7 @@ class NetworkScanItemSchema(BaseModel):
   mac: str = Field(..., pattern="^[0-9A-F]{12}$")
   ssid: str
   rssi: float = Field(..., ge=-120, le=0)
+  channel: int = Field(..., ge=1, le=13)
 
 
 class ScanSchema(BaseModel):

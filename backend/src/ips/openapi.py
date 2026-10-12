@@ -20,7 +20,6 @@ log = structlog.get_logger(__name__)
 # WebSocket messages belong to no HTTP route, so FastAPI leaves them out of the spec. They are
 # added to the exported file, so the generated frontend client gets their types too.
 def websocket_schemas() -> tuple[tuple[str, Any, JsonSchemaMode], ...]:
-  # Union[...] instead of `|`, because the members are only known at runtime.
   server_message = Annotated[
     Union[tuple(server_message_types())],  # noqa: UP007
     Field(discriminator="type"),

@@ -218,7 +218,8 @@ src/ips/
     ├── maps/       # floor maps, with the floor plan image in the row
     ├── devices/    # tags and anchors, anchor placement on a map
     ├── telemetry/  # messages from devices and the device state they carry (read only)
-    └── wifi_networks/  # access points seen in the Wi-Fi scans of tags (read only)
+    ├── positioning/  # tag positions and UWB measurements (read only)
+    └── wifi_networks/  # access points and their Wi-Fi measurements (read only)
 ```
 
 ## Adding a domain
