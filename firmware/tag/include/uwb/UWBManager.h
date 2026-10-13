@@ -1,53 +1,53 @@
-// #pragma once
-// #include "common/include/uwb/UWBManager.h"
-// #include <vector>
-// #include "AnchorTable.h"
-// // #include "UWBMeasurement.h"
+#pragma once
+#include "common/include/uwb/UWBManager.h"
+#include <vector>
+#include "AnchorTable.h"
+#include "UWBMeasurement.h"
 
-// enum class UwbRangingState : byte
-// {
-//     Idle,
-//     Ranging,
-//     Completed,
-//     Error
-// };
+enum class UwbRangingState : byte
+{
+    Idle,
+    Ranging,
+    Completed,
+    Error
+};
 
-// enum class UwbScanAnchorsState : byte
-// {
-//     Idle,
-//     Scanning,
-//     Completed,
-//     Error
-// };
+enum class UwbScanAnchorsState : byte
+{
+    Idle,
+    Scanning,
+    Completed,
+    Error
+};
 
-// namespace tag
-// {
+namespace tag
+{
 
-//     class UWBManager : public common::UWBManager
-//     {
-//     public:
-//         static UWBManager &init(Logger &logger, const MacAddress &mac);
+    class UWBManager : public common::UWBManager
+    {
+    public:
+        static UWBManager &init(common::Logger &logger, const MacAddress &mac);
 
-//         void startRangingAsync();
-//         UwbMeasurement getRangingAsyncResults() const;
-//         UwbRangingState getRangingState() const;
+        void startRangingAsync();
+        UwbMeasurement getRangingAsyncResults() const;
+        UwbRangingState getRangingState() const;
 
-//         void startScanAnchorsAsync();
-//         UwbScanAnchorsState getScanAnchorsState() const;
+        void startScanAnchorsAsync();
+        UwbScanAnchorsState getScanAnchorsState() const;
 
-//         void tick() override;
+        void tick() override;
 
-//     private:
-//         AnchorTable anchorTable;    
-//         UwbRangingState rangingState;
-//         UwbScanAnchorsState scanAnchorsState;
+    private:
+        AnchorTable anchorTable;    
+        UwbRangingState rangingState;
+        UwbScanAnchorsState scanAnchorsState;
         
-//         std::vector<UwbMeasurement> rangingResults;
-//         uint8_t currentAnchorIndex;
+        std::vector<UwbMeasurement> rangingResults;
+        uint8_t currentAnchorIndex;
 
-//         UWBManager(Logger &logger, const MacAddress &mac);
+        UWBManager(common::Logger &logger, const MacAddress &mac);
 
-//         void transmitDiscoveryReq();
-//         void reset() override;
-//     };
-// }
+        void transmitDiscoveryReq();
+        void reset() override;
+    };
+}

@@ -118,8 +118,8 @@ namespace tag
                     // buf.add(networks[i].encryptionType);
                     buf.add(F(", Channel: "));
                     buf.add(networks[i].channel);
-                    buf.add(F(", BSSID: "));
-                    buf.add(networks[i].bssid.getMacAddressStr());
+                    buf.add(F(", MAC: "));
+                    buf.add(networks[i].macAddress.getEUI48Str());
                     return buf; });
         }
         return networks;
