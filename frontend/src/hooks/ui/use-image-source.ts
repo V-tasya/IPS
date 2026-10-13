@@ -19,6 +19,8 @@ export function useImageSource(url: string | undefined) {
 
     image.addEventListener('load', onLoad)
     image.addEventListener('error', onError)
+    // Lets the map read pixels of an image served by the API, which is another origin.
+    image.crossOrigin = 'anonymous'
     image.src = url
 
     return () => {

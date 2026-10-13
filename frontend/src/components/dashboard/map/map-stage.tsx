@@ -6,6 +6,8 @@ import { Stage } from 'react-konva'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { cn } from '@/lib/utils'
 
+const DRAG_THRESHOLD_PX = 4
+
 type MapStageProps = {
   width: number
   height: number
@@ -17,8 +19,9 @@ type MapStageProps = {
   onPanBy: (dx: number, dy: number) => void
   onDevicePointerDown: (id: string) => 'armed' | 'select'
   onDeviceClick: (id: string) => void
-  onBackgroundPointerDown: () => void
+  onBackgroundClick: () => void
   onDeviceDragBy: (dx: number, dy: number) => void
+  onDeviceDragEnd: () => void
   onMapPointer: (point: { x: number; y: number } | null) => void
   calibrating: boolean
   onCalibratePointerDown: (point: { x: number; y: number }) => void
@@ -54,8 +57,9 @@ export function MapStage({
   onPanBy,
   onDevicePointerDown,
   onDeviceClick,
-  onBackgroundPointerDown,
+  onBackgroundClick,
   onDeviceDragBy,
+  onDeviceDragEnd,
   onMapPointer,
   calibrating,
   onCalibratePointerDown,
@@ -66,7 +70,7 @@ export function MapStage({
   children
 }: MapStageProps) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const panRef = useRef({ active: false, lastX: 0, lastY: 0 })
+  const panRef = useRef({ active: false, moved: false, startX: 0, startY: 0, lastX: 0, lastY: 0 })
   const dragRef = useRef({
     active: false,
     moved: false,
@@ -80,8 +84,9 @@ export function MapStage({
   const onPanByRef = useRef(onPanBy)
   const onDevicePointerDownRef = useRef(onDevicePointerDown)
   const onDeviceClickRef = useRef(onDeviceClick)
-  const onBackgroundPointerDownRef = useRef(onBackgroundPointerDown)
+  const onBackgroundClickRef = useRef(onBackgroundClick)
   const onDeviceDragByRef = useRef(onDeviceDragBy)
+  const onDeviceDragEndRef = useRef(onDeviceDragEnd)
   const onMapPointerRef = useRef(onMapPointer)
   const calibratingRef = useRef(calibrating)
   const onCalibratePointerDownRef = useRef(onCalibratePointerDown)
@@ -94,8 +99,9 @@ export function MapStage({
     onPanByRef.current = onPanBy
     onDevicePointerDownRef.current = onDevicePointerDown
     onDeviceClickRef.current = onDeviceClick
-    onBackgroundPointerDownRef.current = onBackgroundPointerDown
+    onBackgroundClickRef.current = onBackgroundClick
     onDeviceDragByRef.current = onDeviceDragBy
+    onDeviceDragEndRef.current = onDeviceDragEnd
     onMapPointerRef.current = onMapPointer
     calibratingRef.current = calibrating
     onCalibratePointerDownRef.current = onCalibratePointerDown
@@ -105,11 +111,12 @@ export function MapStage({
   }, [
     calibrating,
     measuring,
-    onBackgroundPointerDown,
+    onBackgroundClick,
     onCalibratePointerDown,
     onContextMenuPoint,
     onDeviceClick,
     onDeviceDragBy,
+    onDeviceDragEnd,
     onDevicePointerDown,
     onMapPointer,
     onMeasurePointerDown,
@@ -189,8 +196,14 @@ export function MapStage({
         return
       }
 
-      onBackgroundPointerDownRef.current()
-      panRef.current = { active: true, lastX: event.clientX, lastY: event.clientY }
+      panRef.current = {
+        active: true,
+        moved: false,
+        startX: event.clientX,
+        startY: event.clientY,
+        lastX: event.clientX,
+        lastY: event.clientY
+      }
       node.style.cursor = 'grabbing'
       capturePointer(event)
     }
@@ -209,7 +222,7 @@ export function MapStage({
           event.clientX - dragRef.current.startX,
           event.clientY - dragRef.current.startY
         )
-        if (!dragRef.current.moved && travel < 4) {
+        if (!dragRef.current.moved && travel < DRAG_THRESHOLD_PX) {
           return
         }
 
@@ -224,6 +237,14 @@ export function MapStage({
       }
 
       if (panRef.current.active) {
+        const travel = Math.hypot(
+          event.clientX - panRef.current.startX,
+          event.clientY - panRef.current.startY
+        )
+        if (travel >= DRAG_THRESHOLD_PX) {
+          panRef.current.moved = true
+        }
+
         const dx = event.clientX - panRef.current.lastX
         const dy = event.clientY - panRef.current.lastY
         panRef.current.lastX = event.clientX
@@ -251,6 +272,7 @@ export function MapStage({
         dragRef.current.active = false
         node.style.cursor = ''
         releasePointer(event)
+        onDeviceDragEndRef.current()
         if (clicked) {
           onDeviceClickRef.current(id)
         }
@@ -264,6 +286,9 @@ export function MapStage({
       panRef.current.active = false
       node.style.cursor = ''
       releasePointer(event)
+      if (!panRef.current.moved && event.type === 'pointerup') {
+        onBackgroundClickRef.current()
+      }
     }
 
     node.addEventListener('wheel', onWheel, { passive: false, capture: true })

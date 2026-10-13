@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Circle, Group, Layer, Rect, Text } from 'react-konva'
 
+import { DeviceType } from '@/api/generated/model'
+import type { MapDevice } from '@/hooks/data/use-map-devices'
 import type { MapSize } from '@/hooks/ui/use-map-viewport'
 import { animateNumber } from '@/lib/animate'
+import { deviceMarkerLabel } from '@/lib/devices'
 import { contrastStrokeAt, inkOnFill } from '@/lib/map/contrast-stroke'
 import { resolveMarkerFill } from '@/lib/map/device-marker'
-import { MAP_DEVICES } from '@/lib/map/devices'
 import type { MapTheme } from '@/lib/map/map-theme'
+import { useSelectionStore } from '@/stores/data/selection-store'
 import { useDeviceMarkerStore } from '@/stores/ui/device-marker-store'
-import { devicePosition, useDeviceSelectionStore } from '@/stores/ui/device-selection-store'
+import { useDevicePositionStore } from '@/stores/ui/device-position-store'
 
 const MARKER_FONT = 'Geist Mono Variable, ui-monospace, monospace'
 
@@ -27,12 +30,14 @@ function darkenHex(color: string) {
 
 export function MarkersLayer({
   world,
+  devices,
   showAnchors,
   showTags,
   theme,
   image
 }: {
   world: MapSize
+  devices: MapDevice[]
   showAnchors: boolean
   showTags: boolean
   theme: MapTheme
@@ -43,20 +48,14 @@ export function MarkersLayer({
   const anchorColor = useDeviceMarkerStore((state) => state.anchorColor)
   const tagColor = useDeviceMarkerStore((state) => state.tagColor)
   const contrastStroke = useDeviceMarkerStore((state) => state.contrastStroke)
-  const positions = useDeviceSelectionStore((state) => state.positions)
-  const selectedId = useDeviceSelectionStore((state) => state.selectedId)
-  const ping = useDeviceSelectionStore((state) => state.ping)
+  const selectedId = useSelectionStore((state) => state.selectedDeviceId)
+  const ping = useDevicePositionStore((state) => state.ping)
   const worldWidth = world.width
   const worldHeight = world.height
   const markers = useMemo(
     () =>
-      MAP_DEVICES.filter((device) => (device.kind === 'anchor' ? showAnchors : showTags)).map(
-        (device) => {
-          const point = devicePosition(device.id, positions) ?? { nx: device.nx, ny: device.ny }
-          return { ...device, nx: point.nx, ny: point.ny }
-        }
-      ),
-    [positions, showAnchors, showTags]
+      devices.filter(({ device }) => (device.type === DeviceType.anchor ? showAnchors : showTags)),
+    [devices, showAnchors, showTags]
   )
   const strokes = useMemo(() => {
     const bounds = { width: worldWidth, height: worldHeight }
@@ -74,21 +73,22 @@ export function MarkersLayer({
   return (
     <Layer>
       {markers.map((marker, index) => {
-        const colorId = marker.kind === 'anchor' ? anchorColor : tagColor
+        const { device } = marker
+        const colorId = device.type === DeviceType.anchor ? anchorColor : tagColor
         return (
           <MarkerNode
-            key={marker.id}
-            id={marker.id}
+            key={device.id}
+            id={device.id}
             x={marker.nx * worldWidth}
             y={marker.ny * worldHeight}
-            name={marker.name}
+            name={deviceMarkerLabel(device)}
             style={style}
             size={size}
             fill={resolveMarkerFill(colorId)}
             stroke={strokes[index] ?? theme.foreground}
             ring={theme.ring}
-            selected={marker.id === selectedId}
-            pingToken={ping?.id === marker.id ? ping.token : 0}
+            selected={device.id === selectedId}
+            pingToken={ping?.id === device.id ? ping.token : 0}
           />
         )
       })}

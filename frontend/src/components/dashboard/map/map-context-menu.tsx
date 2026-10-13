@@ -1,22 +1,23 @@
+import type { DeviceResponse } from '@/api/generated/model'
 import {
   ContextMenuContent,
   ContextMenuItem,
-  ContextMenuLabel,
-  ContextMenuSeparator,
   ContextMenuSub,
   ContextMenuSubContent,
   ContextMenuSubTrigger
 } from '@/components/ui/context-menu'
-import { devicesByKind } from '@/lib/map/devices'
+import { deviceLabel } from '@/lib/devices'
 
 const itemClass = 'cursor-pointer'
 
 export function MapContextMenuContent({
+  anchors,
   measuring,
   onPlace,
   onMeasure,
   onClearMeasure
 }: {
+  anchors: DeviceResponse[]
   measuring: boolean
   onPlace: (id: string) => void
   onMeasure: () => void
@@ -25,29 +26,21 @@ export function MapContextMenuContent({
   return (
     <ContextMenuContent>
       <ContextMenuSub>
-        <ContextMenuSubTrigger className={itemClass}>Place device</ContextMenuSubTrigger>
+        <ContextMenuSubTrigger className={itemClass}>Place anchor</ContextMenuSubTrigger>
         <ContextMenuSubContent>
-          <ContextMenuLabel>Anchors</ContextMenuLabel>
-          {devicesByKind('anchor').map((device) => (
-            <ContextMenuItem
-              key={device.id}
-              className={itemClass}
-              onSelect={() => onPlace(device.id)}
-            >
-              {device.name}
-            </ContextMenuItem>
-          ))}
-          <ContextMenuSeparator />
-          <ContextMenuLabel>Tags</ContextMenuLabel>
-          {devicesByKind('tag').map((device) => (
-            <ContextMenuItem
-              key={device.id}
-              className={itemClass}
-              onSelect={() => onPlace(device.id)}
-            >
-              {device.name}
-            </ContextMenuItem>
-          ))}
+          {anchors.length === 0 ? (
+            <ContextMenuItem disabled>No anchors</ContextMenuItem>
+          ) : (
+            anchors.map((anchor) => (
+              <ContextMenuItem
+                key={anchor.id}
+                className={itemClass}
+                onSelect={() => onPlace(anchor.id)}
+              >
+                {deviceLabel(anchor)}
+              </ContextMenuItem>
+            ))
+          )}
         </ContextMenuSubContent>
       </ContextMenuSub>
       <ContextMenuItem className={itemClass} onSelect={onMeasure}>

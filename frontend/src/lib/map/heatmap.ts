@@ -92,6 +92,22 @@ export function rssiFill(rssi: number, lowHex: string, highHex: string, intensit
   return `rgb(${red}, ${green}, ${blue})`
 }
 
+// From the strongest signal to the weakest, like the labels under the bar.
+export function rssiLegendGradient(
+  lowHex: string,
+  highHex: string,
+  intensity: number,
+  direction: 'to right' | 'to left' = 'to right'
+) {
+  const steps = 12
+  const span = RSSI_MAX_DBM - RSSI_MIN_DBM
+  const stops = Array.from({ length: steps + 1 }, (_, index) => {
+    const rssi = RSSI_MAX_DBM - (index / steps) * span
+    return rssiFill(rssi, lowHex, highHex, intensity)
+  })
+  return `linear-gradient(${direction}, ${stops.join(', ')})`
+}
+
 export function paintHeatmap(
   ctx: CanvasRenderingContext2D,
   bands: HeatmapContour[],

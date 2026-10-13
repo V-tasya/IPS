@@ -2,13 +2,17 @@ import { PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen } from '
 import { useState } from 'react'
 import type { LayoutChangedMeta } from 'react-resizable-panels'
 
-import { DeviceList } from '@/components/dashboard/device-list'
+import { ChannelHeatmap } from '@/components/dashboard/channel-heatmap'
+import { DeviceList } from '@/components/dashboard/devices/device-list'
+import { FloorPlanNameDialog } from '@/components/dashboard/floor-plan-name-dialog'
 import { FloorPlanSource } from '@/components/dashboard/floor-plan-source'
 import { DashboardSidebar } from '@/components/dashboard/layout/dashboard-sidebar'
 import { MobileSidebarSheet } from '@/components/dashboard/layout/mobile-sidebar-sheet'
 import { MapLayers } from '@/components/dashboard/map-layers'
 import { FloorPlanViewer } from '@/components/dashboard/map/floor-plan-viewer'
+import { MAP_OVERLAY_BUTTON } from '@/components/dashboard/map/map-overlay'
 import { RssiLegend } from '@/components/dashboard/rssi-legend'
+import { WifiNetworkList } from '@/components/dashboard/wifi/wifi-network-list'
 import { Button } from '@/components/ui/button'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import {
@@ -18,6 +22,7 @@ import {
   TooltipProvider,
   TooltipTrigger
 } from '@/components/ui/tooltip'
+import { useRestoreFloorPlan } from '@/hooks/data/use-floor-plan'
 import {
   SIDEBAR_DEFAULT_SIZE,
   SIDEBAR_MAX_SIZE,
@@ -65,7 +70,8 @@ function SidebarToggleButton({
             variant="outline"
             size="icon"
             className={cn(
-              'pointer-events-auto absolute top-3 z-10 border bg-background shadow-md hover:bg-muted sm:top-4 dark:border-border dark:bg-background dark:hover:bg-muted',
+              'pointer-events-auto absolute top-3 z-10 sm:top-4',
+              MAP_OVERLAY_BUTTON,
               isLeft ? 'left-3 sm:left-4' : 'right-3 sm:right-4'
             )}
             onClick={open ? onClose : onOpen}
@@ -153,6 +159,8 @@ function DesktopDashboard() {
         >
           <DashboardSidebar side="right" contentWidth={rightSidebar.contentWidth}>
             <RssiLegend />
+            <ChannelHeatmap />
+            <WifiNetworkList />
             <DeviceList />
           </DashboardSidebar>
         </ResizablePanel>
@@ -197,9 +205,11 @@ function MobileDashboard() {
         open={rightOpen}
         onOpenChange={setRightOpen}
         title="Devices"
-        description="RSSI legend and device status"
+        description="Wi-Fi networks and device status"
       >
         <RssiLegend />
+        <ChannelHeatmap />
+        <WifiNetworkList />
         <DeviceList />
       </MobileSidebarSheet>
     </>
@@ -208,6 +218,12 @@ function MobileDashboard() {
 
 export function DashboardLayout() {
   const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY)
+  useRestoreFloorPlan()
 
-  return isDesktop ? <DesktopDashboard /> : <MobileDashboard />
+  return (
+    <>
+      {isDesktop ? <DesktopDashboard /> : <MobileDashboard />}
+      <FloorPlanNameDialog />
+    </>
+  )
 }
