@@ -24,24 +24,24 @@ servers:
     description: Local Dev MQTT Broker
 
 channels:
-  uwbScanTelemetryChannel:
+  uwbScanSnapshotTelemetryChannel:
     address: ips/v1/tag/{mac}/telemetry/uwb-scan
     title: UWB Scan Telemetry
     description: Channel for UWB Scan Network telemetry data from tags
     messages:
       UwbScanTelemetryMessage:
-        $ref: "#/components/messages/UwbScanTelemetryMessage"
+        $ref: "#/components/messages/UwbScanSnapshotTelemetryMessage"
     parameters:
       mac:
         $ref: "#/components/parameters/mac"
     
-  uwbTelemetryChannel:
+  uwbSnapshotTelemetryChannel:
     address: ips/v1/tag/{mac}/telemetry/uwb
     title: UWB Telemetry
     description: Channel for UWB telemetry data from tags
     messages:
       UwbTelemetryMessage:
-        $ref: "#/components/messages/UwbTelemetryMessage"
+        $ref: "#/components/messages/UwbSnapshotTelemetryMessage"
     parameters:
       mac:
         $ref: "#/components/parameters/mac"
@@ -58,19 +58,19 @@ channels:
         $ref: "#/components/parameters/mac"
 
 operations:
-  onUwbScanTelemetry:
+  onUwbScanSnapshotTelemetry:
     action: receive
     channel:
-      $ref: "#/channels/uwbScanTelemetryChannel"
+      $ref: "#/channels/uwbScanSnapshotTelemetryChannel"
     messages:
-      - $ref: "#/channels/uwbScanTelemetryChannel/messages/UwbScanTelemetryMessage"
+      - $ref: "#/channels/uwbScanSnapshotTelemetryChannel/messages/UwbScanTelemetryMessage"
 
-  onUwbTelemetry:
+  onUwbSnapshotTelemetry:
     action: receive
     channel:
-      $ref: "#/channels/uwbTelemetryChannel"
+      $ref: "#/channels/uwbSnapshotTelemetryChannel"
     messages:
-      - $ref: "#/channels/uwbTelemetryChannel/messages/UwbTelemetryMessage"
+      - $ref: "#/channels/uwbSnapshotTelemetryChannel/messages/UwbTelemetryMessage"
     
   onServiceTelemetry:
     action: receive
@@ -87,23 +87,23 @@ components:
         - "001122334401"
 
   messages:
-    UwbScanTelemetryMessage:
-      name: UwbScanTelemetry
-      title: UWB Scan Telemetry Message
+    UwbScanSnapshotTelemetryMessage:
+      name: UwbScanSnapshotTelemetry
+      title: UWB Scan Snapshot Telemetry Message
       contentType: application/json
       payload:
         $ref: "./schemas/uwb-scan-telemetry.schema.yaml"
 
-    UwbTelemetryMessage:
-      name: UwbTelemetry
-      title: UWB Telemetry Message
+    UwbSnapshotTelemetryMessage:
+      name: UwbSnapshotTelemetry
+      title: UWB Telemetry Snapshot Message
       contentType: application/json
       payload:
         $ref: "./schemas/uwb-telemetry.schema.yaml"
     
     ServiceTelemetryMessage:
       name: ServiceTelemetry
-      title: Service Telemetry Message
+      title: Service Telemetry Snapshot Message
       contentType: application/json
       payload:
         $ref: "./schemas/service-telemetry.schema.yaml"

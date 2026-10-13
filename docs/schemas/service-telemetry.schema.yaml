@@ -1,6 +1,6 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 title: ServiceTelemetry
-description: Schema for UWB device status and heartbeat telemetry
+description: Periodic heartbeat and status telemetry schema for UWB device health monitoring (e.g., sent at low frequency, every 30-60 seconds, or event-driven upon critical state changes)
 type: object
 required:
   - mac # mac_address
