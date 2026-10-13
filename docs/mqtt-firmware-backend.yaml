@@ -92,14 +92,14 @@ components:
       title: UWB Scan Snapshot Telemetry Message
       contentType: application/json
       payload:
-        $ref: "./schemas/uwb-scan-telemetry.schema.yaml"
+        $ref: "./schemas/uwb-scan-snapshot-telemetry.schema.yaml"
 
     UwbSnapshotTelemetryMessage:
       name: UwbSnapshotTelemetry
       title: UWB Telemetry Snapshot Message
       contentType: application/json
       payload:
-        $ref: "./schemas/uwb-telemetry.schema.yaml"
+        $ref: "./schemas/uwb-snapshot-telemetry.schema.yaml"
     
     ServiceTelemetryMessage:
       name: ServiceTelemetry
