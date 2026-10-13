@@ -1,0 +1,73 @@
+import type { WifiMeasurementResponse, WifiNetworkResponse } from '@/api/generated/model'
+import { CREATED_AT, secondsAgo } from '@/mocks/fixtures/time'
+import { mockScans } from '@/mocks/fixtures/wifi-scans'
+
+type AccessPoint = {
+  network: WifiNetworkResponse
+  x_m: number
+  y_m: number
+  // RSSI one meter away.
+  power_dbm: number
+}
+
+const PATH_LOSS_EXPONENT = 4
+// A scan does not report an access point weaker than this.
+const NOISE_FLOOR_DBM = -76
+
+function accessPoint(
+  suffix: string,
+  ssid: string,
+  channel: number,
+  x_m: number,
+  y_m: number,
+  power_dbm: number
+): AccessPoint {
+  return {
+    network: {
+      id: `0198c0de-0000-7000-8000-0000000000${suffix}`,
+      mac: `58:8b:f3:41:7c:${suffix}`,
+      ssid,
+      channel,
+      created_at: CREATED_AT,
+      updated_at: CREATED_AT
+    },
+    x_m,
+    y_m,
+    power_dbm
+  }
+}
+
+const ACCESS_POINTS: AccessPoint[] = [
+  accessPoint('d1', 'eduroam', 1, 3, 4, -32),
+  accessPoint('d2', 'eduroam', 6, 13, 12, -32),
+  accessPoint('d3', 'IPS-Lab', 4, 6, 11.5, -30),
+  accessPoint('d4', 'PWR-WiFi', 11, 14.5, 2.5, -38)
+]
+
+export const mockWifiNetworks: WifiNetworkResponse[] = ACCESS_POINTS.map((item) => item.network)
+
+export function mockWifiMeasurements(networkId: string): WifiMeasurementResponse[] {
+  const source = ACCESS_POINTS.find((item) => item.network.id === networkId)
+  if (!source) {
+    return []
+  }
+
+  return mockScans.flatMap((scan, index) => {
+    const distance = Math.max(1, Math.hypot(scan.x_m - source.x_m, scan.y_m - source.y_m))
+    const rssi = source.power_dbm - 10 * PATH_LOSS_EXPONENT * Math.log10(distance)
+    if (rssi < NOISE_FLOOR_DBM) {
+      return []
+    }
+
+    const measuredAt = secondsAgo(scan.secondsAgo)
+    return {
+      id: `0198c0de-0003-7000-8000-${networkId.slice(-4)}${String(index).padStart(8, '0')}`,
+      telemetry_message_id: scan.telemetryMessageId,
+      wifi_network_id: networkId,
+      measured_at: measuredAt,
+      rssi_dbm: Math.round(rssi * 10) / 10,
+      created_at: measuredAt,
+      updated_at: measuredAt
+    }
+  })
+}
