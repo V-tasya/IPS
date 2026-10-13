@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { SIDEBAR_SCROLL_AREA } from '@/components/dashboard/layout/sidebar-scroll'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
   Sheet,
@@ -8,6 +9,7 @@ import {
   SheetHeader,
   SheetTitle
 } from '@/components/ui/sheet'
+import { cn } from '@/lib/utils'
 
 type MobileSidebarSheetProps = {
   side: 'left' | 'right'
@@ -33,7 +35,7 @@ export function MobileSidebarSheet({
           <SheetTitle>{title}</SheetTitle>
           {description ? <SheetDescription>{description}</SheetDescription> : null}
         </SheetHeader>
-        <ScrollArea className="min-h-0 flex-1">{children}</ScrollArea>
+        <ScrollArea className={cn('min-h-0 flex-1', SIDEBAR_SCROLL_AREA)}>{children}</ScrollArea>
       </SheetContent>
     </Sheet>
   )

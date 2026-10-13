@@ -1,19 +1,19 @@
 import { SidebarSection } from '@/components/dashboard/sidebar-section'
+import { WifiNetworkName } from '@/components/dashboard/wifi/wifi-network-name'
 import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { useHeatmapNetworks } from '@/hooks/data/use-wifi-heatmap'
 import { resolveMarkerFill } from '@/lib/map/device-marker'
-import { RSSI_MAX_DBM, RSSI_MIN_DBM, rssiFill } from '@/lib/map/heatmap'
+import { rssiLegendGradient } from '@/lib/map/heatmap'
 import { useDeviceMarkerStore } from '@/stores/ui/device-marker-store'
-
-function legendGradient(low: string, high: string, intensity: number) {
-  const steps = 12
-  const span = RSSI_MAX_DBM - RSSI_MIN_DBM
-  const stops = Array.from({ length: steps + 1 }, (_, index) => {
-    const rssi = RSSI_MAX_DBM - (index / steps) * span
-    return rssiFill(rssi, low, high, intensity)
-  })
-  return `linear-gradient(to right, ${stops.join(', ')})`
-}
+import { useHeatmapStore } from '@/stores/ui/heatmap-store'
 
 export function RssiLegend() {
   const low = resolveMarkerFill(useDeviceMarkerStore((state) => state.heatmapLowColor))
@@ -23,15 +23,39 @@ export function RssiLegend() {
   const showSampleDots = useDeviceMarkerStore((state) => state.showSampleDots)
   const setShowCursorRssi = useDeviceMarkerStore((state) => state.setShowCursorRssi)
   const setShowSampleDots = useDeviceMarkerStore((state) => state.setShowSampleDots)
+  const { options, selectedId, mergeSsid, setNetworkId, setMergeSsid } = useHeatmapNetworks()
+  const showAllNetworks = useHeatmapStore((state) => state.showAllNetworks)
+  const setShowAllNetworks = useHeatmapStore((state) => state.setShowAllNetworks)
 
   return (
     <SidebarSection title="Network heatmap">
       <div className="space-y-3">
+        <div className="space-y-1.5">
+          <Label htmlFor="heatmap-network" className="font-normal">
+            Network
+          </Label>
+          <Select
+            value={selectedId ?? ''}
+            onValueChange={setNetworkId}
+            disabled={options.length === 0}
+          >
+            <SelectTrigger id="heatmap-network" size="sm" className="w-full">
+              <SelectValue className="min-w-0" placeholder="No networks" />
+            </SelectTrigger>
+            <SelectContent>
+              {options.map((option) => (
+                <SelectItem key={option.network.id} value={option.network.id}>
+                  <WifiNetworkName name={option.name} detail={option.detail} />
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         <div
           aria-hidden
           className="h-3 w-full rounded-full"
           style={{
-            backgroundImage: legendGradient(low, high, intensity)
+            backgroundImage: rssiLegendGradient(low, high, intensity)
           }}
         />
         <div className="flex items-start justify-between gap-4 text-xs">
@@ -43,6 +67,18 @@ export function RssiLegend() {
             <p className="font-medium">Weak</p>
             <p className="text-muted-foreground">-90 dBm</p>
           </div>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <Label htmlFor="heatmap-merge-ssid" className="font-normal">
+            Merge same SSID
+          </Label>
+          <Switch
+            id="heatmap-merge-ssid"
+            size="sm"
+            checked={mergeSsid}
+            onCheckedChange={(checked) => setMergeSsid(checked === true)}
+            aria-label="Merge access points with the same SSID"
+          />
         </div>
         <div className="flex items-center justify-between gap-3">
           <Label htmlFor="heatmap-cursor-value" className="font-normal">
@@ -66,6 +102,19 @@ export function RssiLegend() {
             checked={showSampleDots}
             onCheckedChange={(checked) => setShowSampleDots(checked === true)}
             aria-label="Toggle scanned points"
+          />
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <Label htmlFor="heatmap-all-networks" className="font-normal">
+            All networks in values
+          </Label>
+          <Switch
+            id="heatmap-all-networks"
+            size="sm"
+            checked={showAllNetworks}
+            disabled={!showCursorRssi && !showSampleDots}
+            onCheckedChange={(checked) => setShowAllNetworks(checked === true)}
+            aria-label="Show every network in cursor and scanned point values"
           />
         </div>
       </div>

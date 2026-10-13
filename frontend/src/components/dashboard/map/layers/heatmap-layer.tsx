@@ -4,25 +4,34 @@ import { Layer, Shape } from 'react-konva'
 import type { MapSize } from '@/hooks/ui/use-map-viewport'
 import { resolveMarkerFill } from '@/lib/map/device-marker'
 import { buildHeatmapContours, heatmapAlpha, paintHeatmap } from '@/lib/map/heatmap'
-import { HEATMAP_SAMPLES, toRssiSamples } from '@/lib/map/heatmap-samples'
+import { toRssiSamples, type HeatmapSamplePoint } from '@/lib/map/heatmap-samples'
 import { useDeviceMarkerStore } from '@/stores/ui/device-marker-store'
 
-export function HeatmapLayer({ world }: { world: MapSize }) {
+export function HeatmapLayer({
+  world,
+  samples,
+  inverted
+}: {
+  world: MapSize
+  samples: HeatmapSamplePoint[]
+  // Draws a strong signal as the bad end of the scale.
+  inverted: boolean
+}) {
   const opacity = useDeviceMarkerStore((state) => state.heatmapOpacity)
   const intensity = useDeviceMarkerStore((state) => state.heatmapIntensity)
   const lowColor = useDeviceMarkerStore((state) => state.heatmapLowColor)
   const highColor = useDeviceMarkerStore((state) => state.heatmapHighColor)
-  const low = resolveMarkerFill(lowColor)
-  const high = resolveMarkerFill(highColor)
+  const low = resolveMarkerFill(inverted ? highColor : lowColor)
+  const high = resolveMarkerFill(inverted ? lowColor : highColor)
   const worldWidth = world.width
   const worldHeight = world.height
   const result = useMemo(() => {
     return buildHeatmapContours(
-      toRssiSamples(HEATMAP_SAMPLES, { width: worldWidth, height: worldHeight }),
+      toRssiSamples(samples, { width: worldWidth, height: worldHeight }),
       worldWidth,
       worldHeight
     )
-  }, [worldHeight, worldWidth])
+  }, [samples, worldHeight, worldWidth])
   const heat = useMemo(() => {
     const canvas = document.createElement('canvas')
     const width = Math.max(1, Math.ceil(worldWidth))

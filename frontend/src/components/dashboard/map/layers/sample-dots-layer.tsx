@@ -2,14 +2,16 @@ import { Circle, Layer } from 'react-konva'
 
 import type { MapSize } from '@/hooks/ui/use-map-viewport'
 import { resolveMarkerFill, type DeviceMarkerColor } from '@/lib/map/device-marker'
-import { HEATMAP_SAMPLES } from '@/lib/map/heatmap-samples'
+import type { HeatmapSamplePoint } from '@/lib/map/heatmap-samples'
 
 export function SampleDotsLayer({
   world,
+  samples,
   size,
   color
 }: {
   world: MapSize
+  samples: HeatmapSamplePoint[]
   size: number
   color: DeviceMarkerColor
 }) {
@@ -17,7 +19,7 @@ export function SampleDotsLayer({
 
   return (
     <Layer listening={false}>
-      {HEATMAP_SAMPLES.map((sample) => (
+      {samples.map((sample) => (
         <Circle
           key={sample.id}
           x={sample.nx * world.width}

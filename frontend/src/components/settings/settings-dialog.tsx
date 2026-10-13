@@ -39,6 +39,7 @@ import {
   type DeviceMarkerColor
 } from '@/lib/map/device-marker'
 import { cn } from '@/lib/utils'
+import { useDebugStore } from '@/stores/ui/debug-store'
 import { useDeviceMarkerStore } from '@/stores/ui/device-marker-store'
 
 function ColorSwatch({ color }: { color: DeviceMarkerColor }) {
@@ -264,6 +265,8 @@ function ColorSelect({
 export function SettingsDialog() {
   const { theme, setTheme } = useTheme()
   const isDark = theme === 'dark'
+  const showDebugInfo = useDebugStore((state) => state.showDebugInfo)
+  const setShowDebugInfo = useDebugStore((state) => state.setShowDebugInfo)
 
   return (
     <Dialog>
@@ -304,6 +307,18 @@ export function SettingsDialog() {
             <DeviceMarkerSettings />
             <Separator />
             <HeatmapSettings />
+            <Separator />
+            <div className="flex items-center justify-between gap-4">
+              <Label htmlFor="settings-debug-info" className="font-normal">
+                Show debug info
+              </Label>
+              <Switch
+                id="settings-debug-info"
+                checked={showDebugInfo}
+                onCheckedChange={(checked) => setShowDebugInfo(checked === true)}
+                aria-label="Toggle debug info"
+              />
+            </div>
           </div>
         </ScrollArea>
       </DialogContent>

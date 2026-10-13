@@ -1,9 +1,10 @@
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { animate } from 'motion'
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { useSidebarStore } from '@/stores/ui/sidebar-store'
 
 const SECTION_DURATION_S = 0.15
 
@@ -14,16 +15,18 @@ type SidebarSectionProps = {
 }
 
 export function SidebarSection({ title, defaultOpen = true, children }: SidebarSectionProps) {
-  const [open, setOpen] = useState(defaultOpen)
+  const open = useSidebarStore((state) => state.sections[title] ?? defaultOpen)
+  const setSectionOpen = useSidebarStore((state) => state.setSectionOpen)
+  const openOnMount = useRef(open)
   const outerRef = useRef<HTMLDivElement>(null)
   const innerRef = useRef<HTMLDivElement>(null)
   const cancelRef = useRef<{ stop: () => void } | null>(null)
 
   useLayoutEffect(() => {
-    if (!defaultOpen && outerRef.current) {
+    if (!openOnMount.current && outerRef.current) {
       outerRef.current.style.height = '0px'
     }
-  }, [defaultOpen])
+  }, [])
 
   const toggle = () => {
     const outer = outerRef.current
@@ -39,7 +42,7 @@ export function SidebarSection({ title, defaultOpen = true, children }: SidebarS
     // Motion owns height during the transition; React must not override it.
     outer.style.overflow = 'hidden'
     outer.style.height = `${from}px`
-    setOpen(nextOpen)
+    setSectionOpen(title, nextOpen)
 
     const controls = animate(
       outer,
