@@ -3,18 +3,14 @@
 #include <StringN.h>
 #include "MacAddress.h"
 
-class WiFiNetwork
+struct WiFiNetwork
 {
-public:
     String32 ssid;
     String32 password;
     int rssi;
     int encryptionType;
     int channel;
     MacAddress bssid;
-
-    WiFiNetwork(const WiFiNetwork &other) = default;
-    WiFiNetwork(WiFiNetwork &&other) = default;
 
     WiFiNetwork(const char *ssid, const char *password, int rssi,
                 int encryptionType, int channel, const char *bssid)
@@ -26,4 +22,6 @@ public:
           bssid(bssid)
     {
     }
+    WiFiNetwork(const WiFiNetwork &other) = default;
+    WiFiNetwork(WiFiNetwork &&other) = default;
 };
