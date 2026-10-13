@@ -11,13 +11,25 @@ import { queryClient, router } from './router.tsx'
 import './index.css'
 import './stores/ui/theme-store'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <RouterProvider router={router} />
-        <Toaster />
-      </TooltipProvider>
-    </QueryClientProvider>
-  </StrictMode>
-)
+async function startMocks() {
+  if (import.meta.env.VITE_API_MOCKS !== 'true') {
+    return
+  }
+
+  const { startMockWorker } = await import('@/mocks/browser')
+  await startMockWorker()
+}
+
+void startMocks().then(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <RouterProvider router={router} />
+          <Toaster />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </StrictMode>
+  )
+  return undefined
+})
