@@ -65,6 +65,15 @@ export function useMapImage(mapId: string | null) {
   return { url: mapId ? mapImageUrl(mapId) : null, setImage, deleteImage }
 }
 
+// There is no map picker yet, so the first map stands in until one is selected.
+export function useActiveMap() {
+  const selectedMapId = useSelectionStore((state) => state.selectedMapId)
+  const maps = useListMaps()
+  const map = maps.data?.find((item) => item.id === selectedMapId) ?? maps.data?.[0] ?? null
+
+  return { map, maps }
+}
+
 export function useSelectedMap() {
   const mapId = useSelectionStore((state) => state.selectedMapId)
   const map = useMap(mapId)
