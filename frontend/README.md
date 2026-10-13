@@ -55,11 +55,16 @@ Domain data stays in the TanStack Query cache. The hooks in `src/hooks/data` cal
 | `useMap(id)`                                | One map. Does not request without an id                                           |
 | `useMapImage(id)`                           | Upload and delete the floor plan. `mapImageUrl(id)` is the address for an `<img>` |
 | `useSelectedMap()`                          | The map chosen in the store                                                       |
+| `useActiveMap()`                            | The map the dashboard works on: the chosen one, or the first until one is chosen  |
 | `useDevices({ type, mapId })`               | List, create, update, delete, and anchor placement                                |
 | `useDevice(id)`                             | One device. Does not request without an id                                        |
 | `useSelectedDevice()`                       | The device chosen in the store                                                    |
+| `useDeviceStates(deviceIds)`                | Newest status, battery and last message time of each device, by device id         |
 | `useTelemetry(deviceId, { limit, before })` | Messages of one device, newest first                                              |
 | `useWifiNetworks()`, `useWifiNetwork(id)`   | Access points                                                                     |
+| `useWifiSignals(networkIds)`                | Newest measurement of each access point, by network id                            |
+
+A device has no status or battery of its own. Both come from its telemetry, and only some messages carry them, so `useDeviceStates` reads the last 20 messages of each device and takes the newest state. It asks again every 15 s.
 
 ## WebSocket
 
