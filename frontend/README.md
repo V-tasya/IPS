@@ -50,22 +50,38 @@ Run from `frontend/`:
 
 Domain data stays in the TanStack Query cache. The hooks in `src/hooks/data` call the Orval hooks and refresh the related queries after a mutation. `useSelectionStore` (`src/stores/data/selection-store.ts`) only remembers which map and which device are selected. `useSelection` reads it. Query parameters stay `snake_case` (`device_id`, `map_id`).
 
-| Hook                                        | What it does                                                                      |
-| ------------------------------------------- | --------------------------------------------------------------------------------- |
-| `useMaps()`                                 | List, create, update and delete maps                                              |
-| `useMap(id)`                                | One map. Does not request without an id                                           |
-| `useMapImage(id)`                           | Upload and delete the floor plan. `mapImageUrl(id)` is the address for an `<img>` |
-| `useSelectedMap()`                          | The map chosen in the store                                                       |
-| `useActiveMap()`                            | The map the dashboard works on: the chosen one, or the first until one is chosen  |
-| `useDevices({ type, mapId })`               | List, create, update, delete, and anchor placement                                |
-| `useDevice(id)`                             | One device. Does not request without an id                                        |
-| `useSelectedDevice()`                       | The device chosen in the store                                                    |
-| `useDeviceStates(deviceIds)`                | Newest status, battery and last message time of each device, by device id         |
-| `useTelemetry(deviceId, { limit, before })` | Messages of one device, newest first                                              |
-| `useWifiNetworks()`, `useWifiNetwork(id)`   | Access points                                                                     |
-| `useWifiSignals(networkIds)`                | Newest measurement of each access point, by network id                            |
+| Hook                                        | What it does                                                                                      |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `useMaps()`                                 | List, create, update and delete maps                                                              |
+| `useMap(id)`                                | One map. Does not request without an id                                                           |
+| `useMapImage(id)`                           | Upload and delete the floor plan. `mapImageUrl(id)` is the address for an `<img>`                 |
+| `useSelectedMap()`                          | The map chosen in the store                                                                       |
+| `useActiveMap()`                            | The map the dashboard works on: the chosen one, or the first until one is chosen                  |
+| `useDevices({ type, mapId })`               | List, create, update, delete, and anchor placement                                                |
+| `useDevice(id)`                             | One device. Does not request without an id                                                        |
+| `useSelectedDevice()`                       | The device chosen in the store                                                                    |
+| `useDeviceStates(deviceIds)`                | Newest status, battery and last message time of each device, by device id                         |
+| `useMapDevices()`                           | Devices with a position on the active map, as fractions of its width and height                   |
+| `useTelemetry(deviceId, { limit, before })` | Messages of one device, newest first                                                              |
+| `useWifiNetworks()`, `useWifiNetwork(id)`   | Access points                                                                                     |
+| `useWifiSignals(networkIds)`                | Newest measurement of each access point, by network id                                            |
+| `useHeatmapNetworks()`                      | The network chosen for the heatmap, and whether access points with one SSID are merged            |
+| `useHeatmapSamples(enabled)`                | Wi-Fi scans of the chosen network as points on the active map                                     |
+| `useChannelHeatmap(enabled)`                | Interference on the chosen Wi-Fi channel as points on the active map, and the ranking of channels |
+
+The Floor plan section lists the maps of the API. Choosing one shows its image (`GET /api/maps/{id}/image`) and sets the scale from the map's `width_m`, so nothing has to be measured by hand. A map without an image shows none. A file picked from disk is only shown in the browser: it is not uploaded and belongs to no map, so its scale has to be marked on the map. It is named in a dialog before it opens. Clicking the name of the open floor plan renames it: a map of the API through `PATCH /api/maps/{id}`, a local file only in the browser.
+
+The open floor plan, the visible layers, the heatmap choices and which sidebar sections and rows are open are kept in the browser, so a reload brings the dashboard back as it was.
 
 A device has no status or battery of its own. Both come from its telemetry, and only some messages carry them, so `useDeviceStates` reads the last 20 messages of each device and takes the newest state. It asks again every 15 s.
+
+The API keeps positions in meters from the top-left corner of the map: `placement` for an anchor, the newest tag position for a tag. `useMapDevices` turns them into fractions of the map's `width_m` and `height_m`, which the map multiplies by the size of the floor plan image. Only anchors can be dragged or placed on the map. A moved anchor is drawn where it was left. That position stays in `useDevicePositionStore` and is not saved yet.
+
+The heatmap shows one network at a time, chosen in the Network heatmap section. A sample is one Wi-Fi scan: a measurement of the network joined with the tag position that has the same `telemetry_message_id`. With Merge same SSID on, the samples of every access point with that SSID are put together, and each point takes its strongest access point. The measurements of every network are loaded at once, so choosing another network redraws the heatmap without a request, and the values on the map can list all networks. Each list is read with `limit=500`, so older scans are left out for now.
+
+The Channel heatmap section answers which channel to put an access point on. For the chosen channel (1 to 13) each scan adds up the networks it saw, each weakened by how little of its band overlaps the channel. Channels are taken as 20 MHz wide and 5 MHz apart, so a network on the same channel counts in full, the next ones 75%, 50% and 25%, and one four or more channels away not at all (`src/lib/wifi-channels.ts`). The signals are added as power in mW and shown in dBm. The scale is reversed: a strong signal is the busy end. The ranking lists the average over all scans of the map and marks the quietest channel.
+
+It is an estimate. A scan reports how strong a network is, not how much it transmits, and the API does not say whether a network uses 20 or 40 MHz. The map shows one heatmap at a time, so the Channel heatmap and RSSI heatmap layers turn each other off.
 
 ## Mocks
 
