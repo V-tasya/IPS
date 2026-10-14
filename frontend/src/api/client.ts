@@ -1,12 +1,9 @@
 import axios, { type AxiosError, type AxiosRequestConfig } from 'axios'
 
-export const apiUrl = import.meta.env.VITE_API_URL
-if (!apiUrl) {
-  throw new Error('Missing VITE_API_URL. Copy .env.example to .env')
-}
+import { env } from '@/env'
 
 export const apiClient = axios.create({
-  baseURL: apiUrl,
+  baseURL: env.apiUrl,
   headers: {
     'Content-Type': 'application/json'
   }

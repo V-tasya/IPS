@@ -1,6 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
 
-import { apiUrl } from '@/api/client'
 import {
   getGetMapQueryKey,
   getListMapsQueryKey,
@@ -12,10 +11,11 @@ import {
   useSetMapImage,
   useUpdateMap
 } from '@/api/generated/maps/maps'
+import { apiUrl } from '@/env'
 import { useSelectionStore } from '@/stores/data/selection-store'
 
 export function mapImageUrl(mapId: string) {
-  return `${apiUrl.replace(/\/$/, '')}/api/maps/${mapId}/image`
+  return apiUrl(`/api/maps/${mapId}/image`)
 }
 
 export function useMapList() {

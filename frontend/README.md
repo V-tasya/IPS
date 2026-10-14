@@ -16,19 +16,22 @@ Dev server: [http://localhost:5173](http://localhost:5173).
 
 ## Environment variables
 
-`.env` is the source of truth (template: `.env.example`). There are no fallbacks in code.
+`.env` is the source of truth (template: `.env.example`). There are no fallbacks in code: a missing variable stops the app with an error.
 
-| Variable           | Where it runs                | Purpose                                                       |
-| ------------------ | ---------------------------- | ------------------------------------------------------------- |
-| `VITE_API_URL`     | browser (`import.meta.env`)  | Axios client base URL                                         |
-| `API_PROXY_TARGET` | Vite only (`vite.config.ts`) | backend host that the proxy forwards to in `dev` / `preview`  |
-| `VITE_API_MOCKS`   | browser (`import.meta.env`)  | `true` answers API reads with mock data (see [Mocks](#mocks)) |
+| Variable           | Where it runs                | Purpose                                                                            |
+| ------------------ | ---------------------------- | ---------------------------------------------------------------------------------- |
+| `VITE_API_URL`     | browser (`src/env.ts`)       | origin of the backend, e.g. `http://localhost:8000`; empty for the same origin     |
+| `API_PROXY_TARGET` | Vite only (`vite.config.ts`) | backend the dev and preview servers forward `/api` to when `VITE_API_URL` is empty |
+| `VITE_API_MOCKS`   | browser (`src/env.ts`)       | `true` answers API reads with mock data (see [Mocks](#mocks)), otherwise `false`   |
+
+`VITE_API_URL` is an origin, not a path: the generated client already starts every path with `/api`.
+
+- **Empty** (the default in `.env.example`): the app calls `/api` on its own origin. `pnpm dev` and `pnpm preview` forward `/api`, the WebSocket included, to `API_PROXY_TARGET`. In Docker, nginx does the same. No CORS is involved.
+- **An origin**: the app calls the backend directly. The backend must list the app's origin in `CORS_ORIGINS`.
 
 The `VITE_` prefix is required for Vite to inline the value into the bundle. `API_PROXY_TARGET` intentionally has no prefix so it never reaches the client.
 
-When `VITE_API_URL` is a relative path (e.g. `/api`), Vite proxies it to `API_PROXY_TARGET`. A full URL disables the proxy.
-
-Client env types live in `src/vite-env.d.ts`. That file is not the values — it only tells TypeScript about `import.meta.env.VITE_API_URL`. Add new browser-visible variables to both `.env.example` and that file.
+Only `src/env.ts` reads `import.meta.env`. It checks the values when the app loads and exports them as `env`, plus `apiUrl(path)` for addresses the generated client does not build (the map image, the WebSocket). Types live in `src/vite-env.d.ts`. Add a new browser variable to `.env.example`, `src/vite-env.d.ts` and `src/env.ts`.
 
 ## Scripts
 
@@ -159,7 +162,7 @@ const pong = await request({ type: 'ping' })
 
 A rejected `Origin` looks like `1006` in the browser, so it retries too. A ping goes out every 25 s. If no pong arrives within 10 s, the socket is closed with `4000` and reconnected. Pending requests are rejected on every close. Incoming events only call handlers, so they do not re-render anything.
 
-One connection can subscribe to at most 50 topics. When `VITE_API_URL` is a relative path, the Vite proxy forwards the WebSocket too.
+One connection can subscribe to at most 50 topics. With an empty `VITE_API_URL` the WebSocket goes through the same proxy as the REST calls.
 
 ## Lint and format
 
@@ -209,6 +212,7 @@ frontend/
 │   │   │   ├── selection-store.ts  # selected map and device
 │   │   │   └── ws-store.ts         # WebSocket for /api/ws
 │   │   └── ui/             # settings and view state
+│   ├── env.ts              # checked env values
 │   ├── main.tsx            # app bootstrap
 │   ├── router.tsx          # router instance
 │   ├── routeTree.gen.ts    # generated route tree
@@ -217,11 +221,24 @@ frontend/
 ├── orval.config.ts
 ├── vite.config.ts          # Vite config
 ├── Dockerfile              # production image
-└── nginx.conf              # SPA server
+└── nginx.conf.template     # SPA server and /api proxy
 ```
 
 The `@/` alias points at `src/`.
 
 Add new pages as files in `src/routes/` — the Vite plugin updates `routeTree.gen.ts`.
 
-Docker image: `docker build -t ips-frontend .` in this directory. Nginx serves `dist/` as an SPA.
+## Docker
+
+The image builds the app and serves it with nginx, which also forwards `/api` and the WebSocket to the backend. The app and the API share one origin, so the image works on any host.
+
+The build generates the API client, so it needs the spec from `backend/`. From this directory:
+
+```bash
+docker build --build-context spec=../backend -t ips-frontend .
+docker run -p 8080:80 -e API_UPSTREAM=http://host.docker.internal:8000 ips-frontend
+```
+
+- `API_UPSTREAM` is where nginx finds the backend, read when the container starts. In Compose it would be the service, e.g. `http://api:8000`.
+- The backend checks the origin of WebSocket connections against `CORS_ORIGINS`, so that list must include the address the app is opened at (here `http://localhost:8080`). REST calls do not need it.
+- `--build-arg VITE_API_URL=https://api.example.com` builds an image that calls a backend on another origin instead.

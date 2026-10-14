@@ -8,13 +8,21 @@ COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 
 COPY . .
-RUN cp .env.example .env
+# The API spec comes from the backend: docker build --build-context spec=../backend .
+COPY --from=spec openapi.json /spec/openapi.json
 
-RUN pnpm build
+# Empty means the API is on the same origin, behind the nginx below.
+ARG VITE_API_URL=
+ENV VITE_API_URL=$VITE_API_URL \
+  VITE_API_MOCKS=false \
+  ORVAL_SPEC=/spec/openapi.json
+
+RUN pnpm generate && pnpm build
 
 FROM nginx:alpine AS runtime
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# Filled in when the container starts, from API_UPSTREAM.
+COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 
 EXPOSE 80

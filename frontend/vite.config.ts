@@ -5,32 +5,31 @@ import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 
+// An empty value is allowed: an empty VITE_API_URL means the API is on the same origin.
 function requireEnv(env: Record<string, string>, key: string): string {
   const value = env[key]
-  if (!value) {
+  if (value === undefined) {
     throw new Error(`Missing ${key}. Copy .env.example to .env`)
   }
-  return value
+  return value.trim()
 }
 
-function toProxyPath(apiUrl: string): string {
-  const pathname = new URL(apiUrl, 'http://vite.invalid').pathname
-  return pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
-}
-
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, import.meta.dirname, '')
   const apiUrl = requireEnv(env, 'VITE_API_URL')
 
-  const apiProxy = apiUrl.startsWith('/')
-    ? {
-        [toProxyPath(apiUrl)]: {
-          target: requireEnv(env, 'API_PROXY_TARGET'),
-          changeOrigin: true,
-          ws: true
+  // With the API on the same origin, the dev and preview servers forward /api, the WebSocket
+  // included. A build needs no proxy.
+  const apiProxy =
+    command === 'serve' && apiUrl === ''
+      ? {
+          '/api': {
+            target: requireEnv(env, 'API_PROXY_TARGET'),
+            changeOrigin: true,
+            ws: true
+          }
         }
-      }
-    : undefined
+      : undefined
 
   return {
     plugins: [

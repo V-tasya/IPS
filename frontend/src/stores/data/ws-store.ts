@@ -1,6 +1,5 @@
 import { create } from 'zustand'
 
-import { apiUrl } from '@/api/client'
 import type {
   ClientMessage,
   ErrorCode,
@@ -10,6 +9,7 @@ import type {
   ServerMessage,
   SubscriptionsMessage
 } from '@/api/generated/model'
+import { apiUrl } from '@/env'
 
 export type WsStatus = 'idle' | 'connecting' | 'open' | 'reconnecting'
 export type ServerMessageType = ServerMessage['type']
@@ -77,8 +77,8 @@ const UNSUPPORTED_DATA = 1003
 // Our own close when a ping goes unanswered.
 const HEARTBEAT_TIMEOUT = 4000
 
-function websocketUrl(baseUrl: string) {
-  const url = new URL(`${baseUrl.replace(/\/$/, '')}/api/ws`, window.location.origin)
+function websocketUrl() {
+  const url = new URL(apiUrl('/api/ws'), window.location.origin)
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
   return url.toString()
 }
@@ -117,7 +117,7 @@ export const useWsStore = create<WsState>((set, get) => {
   }
 
   function connect() {
-    const socket = new WebSocket(websocketUrl(apiUrl))
+    const socket = new WebSocket(websocketUrl())
     socket.addEventListener('message', (event) => {
       if (get().socket === socket) {
         handleFrame(event)
