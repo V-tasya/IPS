@@ -8,6 +8,10 @@ export function fileBaseName(fileName: string) {
   return dot > 0 ? fileName.slice(0, dot) : fileName
 }
 
+export function formatDbm(rssi: number) {
+  return `${Math.round(rssi)} dBm`
+}
+
 export function formatMac(mac: string) {
   return mac.toUpperCase()
 }

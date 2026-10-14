@@ -1,19 +1,8 @@
 import { create } from 'zustand'
 
-export type MapLengthUnit = 'm' | 'ft'
+import type { MapPoint } from '@/lib/map/map-geometry'
+import { METERS_PER_FOOT, type MapCalibration, type MapLengthUnit } from '@/lib/map/map-scale'
 
-export type MapPoint = {
-  x: number
-  y: number
-}
-
-export type MapCalibration = {
-  metersPerPixel: number
-  unit: MapLengthUnit
-  length: number
-}
-
-const METERS_PER_FOOT = 0.3048
 const MIN_SEGMENT_PX = 4
 
 type MapCalibrationState = {

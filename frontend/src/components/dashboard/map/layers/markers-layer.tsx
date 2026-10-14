@@ -2,16 +2,16 @@ import { useEffect, useMemo, useState } from 'react'
 import { Circle, Group, Layer, Rect, Text } from 'react-konva'
 
 import { DeviceType } from '@/api/generated/model'
-import type { MapDevice } from '@/hooks/data/use-map-devices'
-import type { MapSize } from '@/hooks/ui/use-map-viewport'
+import type { MapDevice } from '@/hooks/map/use-map-devices'
 import { animateNumber } from '@/lib/animate'
 import { deviceMarkerLabel } from '@/lib/devices'
 import { contrastStrokeAt, inkOnFill } from '@/lib/map/contrast-stroke'
-import { resolveMarkerFill } from '@/lib/map/device-marker'
+import { mapColorHex } from '@/lib/map/map-colors'
+import type { MapSize } from '@/lib/map/map-geometry'
 import type { MapTheme } from '@/lib/map/map-theme'
 import { useSelectionStore } from '@/stores/data/selection-store'
-import { useDeviceMarkerStore } from '@/stores/ui/device-marker-store'
 import { useDevicePositionStore } from '@/stores/ui/device-position-store'
+import { useSettingsStore } from '@/stores/ui/settings-store'
 
 const MARKER_FONT = 'Geist Mono Variable, ui-monospace, monospace'
 
@@ -43,11 +43,9 @@ export function MarkersLayer({
   theme: MapTheme
   image: HTMLImageElement | null
 }) {
-  const style = useDeviceMarkerStore((state) => state.style)
-  const size = useDeviceMarkerStore((state) => state.size)
-  const anchorColor = useDeviceMarkerStore((state) => state.anchorColor)
-  const tagColor = useDeviceMarkerStore((state) => state.tagColor)
-  const contrastStroke = useDeviceMarkerStore((state) => state.contrastStroke)
+  const { style, size, anchorColor, tagColor, contrastStroke } = useSettingsStore(
+    (state) => state.markers
+  )
   const selectedId = useSelectionStore((state) => state.selectedDeviceId)
   const ping = useDevicePositionStore((state) => state.ping)
   const worldWidth = world.width
@@ -84,7 +82,7 @@ export function MarkersLayer({
             name={deviceMarkerLabel(device)}
             style={style}
             size={size}
-            fill={resolveMarkerFill(colorId)}
+            fill={mapColorHex(colorId)}
             stroke={strokes[index] ?? theme.foreground}
             ring={theme.ring}
             selected={device.id === selectedId}

@@ -1,0 +1,102 @@
+import type { Stage as KonvaStage } from 'konva/lib/Stage'
+import type { ReactNode, RefObject } from 'react'
+
+import { CalibrationLayer } from '@/components/dashboard/map/layers/calibration-layer'
+import { FloorPlanLayer } from '@/components/dashboard/map/layers/floor-plan-layer'
+import { HeatmapLayer } from '@/components/dashboard/map/layers/heatmap-layer'
+import { MarkersLayer } from '@/components/dashboard/map/layers/markers-layer'
+import { MeasureLayer } from '@/components/dashboard/map/layers/measure-layer'
+import { ScanPointsLayer } from '@/components/dashboard/map/layers/scan-points-layer'
+import { MapStage, type MapStageHandlers } from '@/components/dashboard/map/map-stage'
+import type { MapDevice } from '@/hooks/map/use-map-devices'
+import { useMapLayers } from '@/hooks/map/use-map-layers'
+import { useMapTheme } from '@/hooks/map/use-map-theme'
+import type { HeatmapSamplePoint } from '@/lib/heatmap/heatmap-samples'
+import type { MapPoint, MapSize, MapView } from '@/lib/map/map-geometry'
+import { useHeatmapStore } from '@/stores/ui/heatmap-store'
+import { useSettingsStore } from '@/stores/ui/settings-store'
+
+export function MapCanvas({
+  size,
+  view,
+  stageRef,
+  handlers,
+  calibrating,
+  measuring,
+  contextMenu,
+  image,
+  devices,
+  heatmapSamples,
+  scanPoints,
+  calibrationSegment,
+  measurePoints
+}: {
+  size: MapSize
+  view: MapView
+  stageRef: RefObject<KonvaStage | null>
+  handlers: MapStageHandlers
+  calibrating: boolean
+  measuring: boolean
+  contextMenu: ReactNode
+  image: HTMLImageElement | null
+  devices: MapDevice[]
+  heatmapSamples: HeatmapSamplePoint[]
+  scanPoints: HeatmapSamplePoint[]
+  calibrationSegment: { start: MapPoint; end: MapPoint } | null
+  measurePoints: MapPoint[]
+}) {
+  const { visible } = useMapLayers()
+  const theme = useMapTheme()
+  const showScanPoints = useHeatmapStore((state) => state.showScanPoints)
+  const scanPointStyle = useSettingsStore((state) => state.scanPoints)
+  const { scale, world } = view
+
+  return (
+    <MapStage
+      width={size.width}
+      height={size.height}
+      scale={scale}
+      x={view.position.x}
+      y={view.position.y}
+      stageRef={stageRef}
+      handlers={handlers}
+      calibrating={calibrating}
+      measuring={measuring}
+      contextMenu={contextMenu}
+    >
+      {visible.floorPlan ? <FloorPlanLayer image={image} theme={theme} world={world} /> : null}
+      {(visible.heatmap || visible.channelHeatmap) && scanPoints.length > 0 ? (
+        <HeatmapLayer world={world} samples={heatmapSamples} inverted={visible.channelHeatmap} />
+      ) : null}
+      {showScanPoints ? (
+        <ScanPointsLayer
+          world={world}
+          samples={scanPoints}
+          size={scanPointStyle.size}
+          color={scanPointStyle.color}
+        />
+      ) : null}
+      {visible.anchors || visible.tags ? (
+        <MarkersLayer
+          world={world}
+          devices={devices}
+          showAnchors={visible.anchors}
+          showTags={visible.tags}
+          theme={theme}
+          image={image}
+        />
+      ) : null}
+      {calibrationSegment ? (
+        <CalibrationLayer
+          start={calibrationSegment.start}
+          end={calibrationSegment.end}
+          scale={scale}
+          color={theme.foreground}
+        />
+      ) : null}
+      {measurePoints.length > 0 ? (
+        <MeasureLayer points={measurePoints} scale={scale} color={theme.foreground} />
+      ) : null}
+    </MapStage>
+  )
+}

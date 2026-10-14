@@ -24,26 +24,25 @@ import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
 import { useTheme } from '@/hooks/ui/use-theme'
 import {
-  SAMPLE_DOT_MAX,
-  SAMPLE_DOT_MIN,
   HEATMAP_INTENSITY_MAX,
   HEATMAP_INTENSITY_MIN,
   HEATMAP_OPACITY_MAX,
   HEATMAP_OPACITY_MIN,
-  MARKER_SIZE_MAX,
-  MARKER_SIZE_MIN,
-  DEVICE_MARKER_COLORS,
+  SCAN_POINT_SIZE_MAX,
+  SCAN_POINT_SIZE_MIN
+} from '@/lib/heatmap/heatmap'
+import {
   DEVICE_MARKER_STYLES,
-  isDeviceMarkerColor,
   isDeviceMarkerStyle,
-  type DeviceMarkerColor
+  MARKER_SIZE_MAX,
+  MARKER_SIZE_MIN
 } from '@/lib/map/device-marker'
+import { isMapColor, MAP_COLORS, type MapColor } from '@/lib/map/map-colors'
 import { cn } from '@/lib/utils'
-import { useDebugStore } from '@/stores/ui/debug-store'
-import { useDeviceMarkerStore } from '@/stores/ui/device-marker-store'
+import { useSettingsStore } from '@/stores/ui/settings-store'
 
-function ColorSwatch({ color }: { color: DeviceMarkerColor }) {
-  const entry = DEVICE_MARKER_COLORS.find((item) => item.id === color)
+function ColorSwatch({ color }: { color: MapColor }) {
+  const entry = MAP_COLORS.find((item) => item.id === color)
 
   return (
     <span
@@ -72,17 +71,45 @@ function SettingRow({
   )
 }
 
+function SettingSlider({
+  id,
+  label,
+  min,
+  max,
+  step,
+  value,
+  onChange
+}: {
+  id: string
+  label: string
+  min: number
+  max: number
+  step: number
+  value: number
+  onChange: (value: number) => void
+}) {
+  return (
+    <Slider
+      id={id}
+      className="w-full cursor-pointer sm:w-52"
+      min={min}
+      max={max}
+      step={step}
+      value={[value]}
+      onValueChange={(next) => {
+        const [first] = next
+        if (Number.isFinite(first)) {
+          onChange(first)
+        }
+      }}
+      aria-label={label}
+    />
+  )
+}
+
 function DeviceMarkerSettings() {
-  const style = useDeviceMarkerStore((state) => state.style)
-  const size = useDeviceMarkerStore((state) => state.size)
-  const anchorColor = useDeviceMarkerStore((state) => state.anchorColor)
-  const tagColor = useDeviceMarkerStore((state) => state.tagColor)
-  const contrastStroke = useDeviceMarkerStore((state) => state.contrastStroke)
-  const setStyle = useDeviceMarkerStore((state) => state.setStyle)
-  const setSize = useDeviceMarkerStore((state) => state.setSize)
-  const setAnchorColor = useDeviceMarkerStore((state) => state.setAnchorColor)
-  const setTagColor = useDeviceMarkerStore((state) => state.setTagColor)
-  const setContrastStroke = useDeviceMarkerStore((state) => state.setContrastStroke)
+  const markers = useSettingsStore((state) => state.markers)
+  const setMarkers = useSettingsStore((state) => state.setMarkers)
 
   return (
     <div className="space-y-4">
@@ -92,9 +119,9 @@ function DeviceMarkerSettings() {
       </div>
       <SettingRow label="Style" htmlFor="settings-marker-style">
         <Select
-          value={style}
+          value={markers.style}
           onValueChange={(value) => {
-            if (isDeviceMarkerStyle(value)) setStyle(value)
+            if (isDeviceMarkerStyle(value)) setMarkers({ style: value })
           }}
         >
           <SelectTrigger id="settings-marker-style" className="w-full cursor-pointer sm:w-52">
@@ -110,27 +137,29 @@ function DeviceMarkerSettings() {
         </Select>
       </SettingRow>
       <SettingRow label="Size" htmlFor="settings-marker-size">
-        <Slider
+        <SettingSlider
           id="settings-marker-size"
-          className="w-full cursor-pointer sm:w-52"
+          label="Marker size"
           min={MARKER_SIZE_MIN}
           max={MARKER_SIZE_MAX}
           step={1}
-          value={[size]}
-          onValueChange={(value) => {
-            const next = Array.isArray(value) ? value[0] : value
-            if (typeof next === 'number' && Number.isFinite(next)) {
-              setSize(next)
-            }
-          }}
-          aria-label="Marker size"
+          value={markers.size}
+          onChange={(size) => setMarkers({ size })}
         />
       </SettingRow>
       <SettingRow label="Anchor color" htmlFor="settings-anchor-color">
-        <ColorSelect id="settings-anchor-color" value={anchorColor} onChange={setAnchorColor} />
+        <ColorSelect
+          id="settings-anchor-color"
+          value={markers.anchorColor}
+          onChange={(anchorColor) => setMarkers({ anchorColor })}
+        />
       </SettingRow>
       <SettingRow label="Tag color" htmlFor="settings-tag-color">
-        <ColorSelect id="settings-tag-color" value={tagColor} onChange={setTagColor} />
+        <ColorSelect
+          id="settings-tag-color"
+          value={markers.tagColor}
+          onChange={(tagColor) => setMarkers({ tagColor })}
+        />
       </SettingRow>
       <div className="flex items-center justify-between gap-4">
         <Label htmlFor="settings-contrast-stroke" className="font-normal">
@@ -138,8 +167,8 @@ function DeviceMarkerSettings() {
         </Label>
         <Switch
           id="settings-contrast-stroke"
-          checked={contrastStroke}
-          onCheckedChange={(checked) => setContrastStroke(checked === true)}
+          checked={markers.contrastStroke}
+          onCheckedChange={(checked) => setMarkers({ contrastStroke: checked === true })}
           aria-label="Toggle contrast border"
         />
       </div>
@@ -148,18 +177,10 @@ function DeviceMarkerSettings() {
 }
 
 function HeatmapSettings() {
-  const opacity = useDeviceMarkerStore((state) => state.heatmapOpacity)
-  const intensity = useDeviceMarkerStore((state) => state.heatmapIntensity)
-  const lowColor = useDeviceMarkerStore((state) => state.heatmapLowColor)
-  const highColor = useDeviceMarkerStore((state) => state.heatmapHighColor)
-  const setHeatmapOpacity = useDeviceMarkerStore((state) => state.setHeatmapOpacity)
-  const setHeatmapIntensity = useDeviceMarkerStore((state) => state.setHeatmapIntensity)
-  const setHeatmapLowColor = useDeviceMarkerStore((state) => state.setHeatmapLowColor)
-  const setHeatmapHighColor = useDeviceMarkerStore((state) => state.setHeatmapHighColor)
-  const dotSize = useDeviceMarkerStore((state) => state.sampleDotSize)
-  const dotColor = useDeviceMarkerStore((state) => state.sampleDotColor)
-  const setSampleDotSize = useDeviceMarkerStore((state) => state.setSampleDotSize)
-  const setSampleDotColor = useDeviceMarkerStore((state) => state.setSampleDotColor)
+  const heatmap = useSettingsStore((state) => state.heatmap)
+  const scanPoints = useSettingsStore((state) => state.scanPoints)
+  const setHeatmap = useSettingsStore((state) => state.setHeatmap)
+  const setScanPoints = useSettingsStore((state) => state.setScanPoints)
 
   return (
     <div className="space-y-4">
@@ -168,64 +189,58 @@ function HeatmapSettings() {
         <p className="text-muted-foreground">Opacity, intensity, and signal colors.</p>
       </div>
       <SettingRow label="Opacity" htmlFor="settings-heatmap-opacity">
-        <Slider
+        <SettingSlider
           id="settings-heatmap-opacity"
-          className="w-full cursor-pointer sm:w-52"
+          label="Heatmap opacity"
           min={HEATMAP_OPACITY_MIN}
           max={HEATMAP_OPACITY_MAX}
           step={0.01}
-          value={[opacity]}
-          onValueChange={(value) => {
-            const next = Array.isArray(value) ? value[0] : value
-            if (typeof next === 'number' && Number.isFinite(next)) {
-              setHeatmapOpacity(next)
-            }
-          }}
-          aria-label="Heatmap opacity"
+          value={heatmap.opacity}
+          onChange={(opacity) => setHeatmap({ opacity })}
         />
       </SettingRow>
       <SettingRow label="Intensity" htmlFor="settings-heatmap-intensity">
-        <Slider
+        <SettingSlider
           id="settings-heatmap-intensity"
-          className="w-full cursor-pointer sm:w-52"
+          label="Heatmap intensity"
           min={HEATMAP_INTENSITY_MIN}
           max={HEATMAP_INTENSITY_MAX}
           step={0.01}
-          value={[intensity]}
-          onValueChange={(value) => {
-            const next = Array.isArray(value) ? value[0] : value
-            if (typeof next === 'number' && Number.isFinite(next)) {
-              setHeatmapIntensity(next)
-            }
-          }}
-          aria-label="Heatmap intensity"
+          value={heatmap.intensity}
+          onChange={(intensity) => setHeatmap({ intensity })}
         />
       </SettingRow>
       <SettingRow label="Lowest strength" htmlFor="settings-heatmap-low">
-        <ColorSelect id="settings-heatmap-low" value={lowColor} onChange={setHeatmapLowColor} />
-      </SettingRow>
-      <SettingRow label="Top strength" htmlFor="settings-heatmap-high">
-        <ColorSelect id="settings-heatmap-high" value={highColor} onChange={setHeatmapHighColor} />
-      </SettingRow>
-      <SettingRow label="Dot size" htmlFor="settings-sample-dot-size">
-        <Slider
-          id="settings-sample-dot-size"
-          className="w-full cursor-pointer sm:w-52"
-          min={SAMPLE_DOT_MIN}
-          max={SAMPLE_DOT_MAX}
-          step={1}
-          value={[dotSize]}
-          onValueChange={(value) => {
-            const next = Array.isArray(value) ? value[0] : value
-            if (typeof next === 'number' && Number.isFinite(next)) {
-              setSampleDotSize(next)
-            }
-          }}
-          aria-label="Sample dot size"
+        <ColorSelect
+          id="settings-heatmap-low"
+          value={heatmap.lowColor}
+          onChange={(lowColor) => setHeatmap({ lowColor })}
         />
       </SettingRow>
-      <SettingRow label="Dot color" htmlFor="settings-sample-dot-color">
-        <ColorSelect id="settings-sample-dot-color" value={dotColor} onChange={setSampleDotColor} />
+      <SettingRow label="Top strength" htmlFor="settings-heatmap-high">
+        <ColorSelect
+          id="settings-heatmap-high"
+          value={heatmap.highColor}
+          onChange={(highColor) => setHeatmap({ highColor })}
+        />
+      </SettingRow>
+      <SettingRow label="Dot size" htmlFor="settings-scan-point-size">
+        <SettingSlider
+          id="settings-scan-point-size"
+          label="Scan point size"
+          min={SCAN_POINT_SIZE_MIN}
+          max={SCAN_POINT_SIZE_MAX}
+          step={1}
+          value={scanPoints.size}
+          onChange={(size) => setScanPoints({ size })}
+        />
+      </SettingRow>
+      <SettingRow label="Dot color" htmlFor="settings-scan-point-color">
+        <ColorSelect
+          id="settings-scan-point-color"
+          value={scanPoints.color}
+          onChange={(color) => setScanPoints({ color })}
+        />
       </SettingRow>
     </div>
   )
@@ -237,21 +252,21 @@ function ColorSelect({
   onChange
 }: {
   id: string
-  value: DeviceMarkerColor
-  onChange: (color: DeviceMarkerColor) => void
+  value: MapColor
+  onChange: (color: MapColor) => void
 }) {
   return (
     <Select
       value={value}
       onValueChange={(next) => {
-        if (isDeviceMarkerColor(next)) onChange(next)
+        if (isMapColor(next)) onChange(next)
       }}
     >
       <SelectTrigger id={id} className="w-full cursor-pointer sm:w-52">
         <SelectValue />
       </SelectTrigger>
       <SelectContent position="popper" side="bottom" align="end">
-        {DEVICE_MARKER_COLORS.map((item) => (
+        {MAP_COLORS.map((item) => (
           <SelectItem key={item.id} value={item.id} className="cursor-pointer">
             <ColorSwatch color={item.id} />
             {item.label}
@@ -265,8 +280,8 @@ function ColorSelect({
 export function SettingsDialog() {
   const { theme, setTheme } = useTheme()
   const isDark = theme === 'dark'
-  const showDebugInfo = useDebugStore((state) => state.showDebugInfo)
-  const setShowDebugInfo = useDebugStore((state) => state.setShowDebugInfo)
+  const showDebugInfo = useSettingsStore((state) => state.showDebugInfo)
+  const setShowDebugInfo = useSettingsStore((state) => state.setShowDebugInfo)
 
   return (
     <Dialog>

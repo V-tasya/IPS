@@ -1,7 +1,13 @@
-import type { MapCalibration } from '@/stores/ui/map-calibration-store'
+export type MapLengthUnit = 'm' | 'ft'
 
+export type MapCalibration = {
+  metersPerPixel: number
+  unit: MapLengthUnit
+  length: number
+}
+
+export const METERS_PER_FOOT = 0.3048
 const MAX_BAR_PX = 112
-const METERS_PER_FOOT = 0.3048
 
 export function mapScaleBar(
   scale: number,

@@ -1,11 +1,9 @@
-import { MAP_OVERLAY_SURFACE } from '@/components/dashboard/map/map-overlay'
-import { mapScaleBar } from '@/lib/map/map-scale'
+import { MAP_OVERLAY_SURFACE } from '@/components/dashboard/map/map-overlay-styles'
+import type { MapScaleStatus } from '@/hooks/map/use-map-tools'
+import { mapScaleBar, type MapCalibration } from '@/lib/map/map-scale'
 import { cn } from '@/lib/utils'
-import type { MapCalibration } from '@/stores/ui/map-calibration-store'
 
 const CAP_PX = 8
-
-export type MapScaleStatus = 'unset' | 'picking' | 'ready' | 'set'
 
 const STATUS_HINTS: Partial<Record<MapScaleStatus, string>> = {
   picking: 'Click two points on the map',

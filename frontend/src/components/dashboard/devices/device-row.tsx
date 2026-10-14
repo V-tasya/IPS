@@ -2,14 +2,14 @@ import type { DeviceResponse } from '@/api/generated/model'
 import { CopyableValue } from '@/components/dashboard/copyable-value'
 import { BatteryIndicator } from '@/components/dashboard/devices/battery-indicator'
 import { DeviceStatusDot } from '@/components/dashboard/devices/device-status-dot'
-import { DetailItem, DetailList, SidebarRow } from '@/components/dashboard/sidebar-row'
+import { DetailItem, DetailList, SidebarRow } from '@/components/dashboard/sidebar/sidebar-row'
 import { Button } from '@/components/ui/button'
-import type { DeviceLatestState } from '@/hooks/data/use-device-states'
+import type { DeviceLatestState } from '@/hooks/api/use-device-states'
 import { deviceLabel, deviceStatusLabel, formatBattery } from '@/lib/devices'
 import { formatMac, formatRelativeTime } from '@/lib/format'
 import { useSelectionStore } from '@/stores/data/selection-store'
-import { useDebugStore } from '@/stores/ui/debug-store'
 import { useDevicePositionStore } from '@/stores/ui/device-position-store'
+import { useSettingsStore } from '@/stores/ui/settings-store'
 
 export function DeviceRow({
   device,
@@ -22,7 +22,7 @@ export function DeviceRow({
 }) {
   const pingDevice = useDevicePositionStore((state) => state.pingDevice)
   const selectDevice = useSelectionStore((state) => state.selectDevice)
-  const showDebugInfo = useDebugStore((state) => state.showDebugInfo)
+  const showDebugInfo = useSettingsStore((state) => state.showDebugInfo)
   const status = latest === undefined ? undefined : (latest.state?.status ?? null)
   const battery = latest?.state?.battery_level ?? null
 

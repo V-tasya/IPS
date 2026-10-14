@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
 import { Layer, Shape } from 'react-konva'
 
-import type { MapSize } from '@/hooks/ui/use-map-viewport'
-import { resolveMarkerFill } from '@/lib/map/device-marker'
-import { buildHeatmapContours, heatmapAlpha, paintHeatmap } from '@/lib/map/heatmap'
-import { toRssiSamples, type HeatmapSamplePoint } from '@/lib/map/heatmap-samples'
-import { useDeviceMarkerStore } from '@/stores/ui/device-marker-store'
+import { buildHeatmapContours, heatmapAlpha, paintHeatmap } from '@/lib/heatmap/heatmap'
+import { toRssiSamples, type HeatmapSamplePoint } from '@/lib/heatmap/heatmap-samples'
+import { mapColorHex } from '@/lib/map/map-colors'
+import type { MapSize } from '@/lib/map/map-geometry'
+import { useSettingsStore } from '@/stores/ui/settings-store'
 
 export function HeatmapLayer({
   world,
@@ -17,12 +17,9 @@ export function HeatmapLayer({
   // Draws a strong signal as the bad end of the scale.
   inverted: boolean
 }) {
-  const opacity = useDeviceMarkerStore((state) => state.heatmapOpacity)
-  const intensity = useDeviceMarkerStore((state) => state.heatmapIntensity)
-  const lowColor = useDeviceMarkerStore((state) => state.heatmapLowColor)
-  const highColor = useDeviceMarkerStore((state) => state.heatmapHighColor)
-  const low = resolveMarkerFill(inverted ? highColor : lowColor)
-  const high = resolveMarkerFill(inverted ? lowColor : highColor)
+  const { opacity, intensity, lowColor, highColor } = useSettingsStore((state) => state.heatmap)
+  const low = mapColorHex(inverted ? highColor : lowColor)
+  const high = mapColorHex(inverted ? lowColor : highColor)
   const worldWidth = world.width
   const worldHeight = world.height
   const result = useMemo(() => {

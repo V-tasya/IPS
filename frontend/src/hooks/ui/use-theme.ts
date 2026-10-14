@@ -1,9 +1,9 @@
-import { useThemeStore } from '@/stores/ui/theme-store'
+import { useSettingsStore } from '@/stores/ui/settings-store'
 
 export function useTheme() {
-  const theme = useThemeStore((state) => state.theme)
-  const setTheme = useThemeStore((state) => state.setTheme)
-  const toggleTheme = useThemeStore((state) => state.toggleTheme)
+  const theme = useSettingsStore((state) => state.theme)
+  const setTheme = useSettingsStore((state) => state.setTheme)
+  const toggleTheme = useSettingsStore((state) => state.toggleTheme)
 
   return { theme, setTheme, toggleTheme }
 }

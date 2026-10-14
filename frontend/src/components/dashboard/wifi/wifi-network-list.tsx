@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
 
-import { SidebarListState } from '@/components/dashboard/sidebar-list-state'
-import { SidebarSection } from '@/components/dashboard/sidebar-section'
+import { SidebarListState } from '@/components/dashboard/sidebar/sidebar-list-state'
+import { SidebarSection } from '@/components/dashboard/sidebar/sidebar-section'
 import { WifiNetworkRow } from '@/components/dashboard/wifi/wifi-network-row'
 import { Accordion } from '@/components/ui/accordion'
-import { useWifiNetworks, useWifiSignals } from '@/hooks/data/use-wifi-networks'
+import { useWifiNetworks, useWifiSignals } from '@/hooks/api/use-wifi-networks'
 import { useSidebarStore } from '@/stores/ui/sidebar-store'
 
 export function WifiNetworkList() {
@@ -18,7 +18,7 @@ export function WifiNetworkList() {
   const setOpenRow = useSidebarStore((state) => state.setOpenRow)
 
   return (
-    <SidebarSection title="Networks">
+    <SidebarSection id="networks" title="Networks">
       <SidebarListState
         items={networks.data}
         error={networks.error}

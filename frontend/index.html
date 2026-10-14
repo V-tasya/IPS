@@ -13,7 +13,7 @@
     <!-- Apply dark theme before JS loads to prevent a flash of light mode. -->
     <script>
       try {
-        var stored = JSON.parse(localStorage.getItem('ips-theme') || 'null')
+        var stored = JSON.parse(localStorage.getItem('ips.settings') || 'null')
         var theme = stored && stored.state && stored.state.theme
         if (theme !== 'light') {
           document.documentElement.classList.add('dark')

@@ -1,4 +1,4 @@
-import { toast } from '@/hooks/ui/use-toast'
+import { toast } from '@/lib/toast'
 
 export function CopyableValue({ value, label }: { value: string; label: string }) {
   const copy = async () => {
@@ -10,7 +10,7 @@ export function CopyableValue({ value, label }: { value: string; label: string }
     }
   }
 
-  // A bottom border instead of an underline: an underline stops before the "…" of cut text.
+  // A bottom border instead of an underline: an underline stops before the '...' of cut text.
   return (
     <button
       type="button"

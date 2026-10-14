@@ -1,4 +1,4 @@
-import type { MapSize } from '@/hooks/ui/use-map-viewport'
+import type { MapSize } from '@/lib/map/map-geometry'
 
 const LIGHT_INK = '#ffffff'
 const DARK_INK = '#111111'

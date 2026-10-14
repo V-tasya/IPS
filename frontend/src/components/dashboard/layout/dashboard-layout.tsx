@@ -2,16 +2,16 @@ import { PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen } from '
 import { useState } from 'react'
 import type { LayoutChangedMeta } from 'react-resizable-panels'
 
-import { ChannelHeatmap } from '@/components/dashboard/channel-heatmap'
 import { DeviceList } from '@/components/dashboard/devices/device-list'
-import { FloorPlanNameDialog } from '@/components/dashboard/floor-plan-name-dialog'
-import { FloorPlanSource } from '@/components/dashboard/floor-plan-source'
+import { FloorPlanNameDialog } from '@/components/dashboard/floor-plan/floor-plan-name-dialog'
+import { FloorPlanSource } from '@/components/dashboard/floor-plan/floor-plan-source'
+import { ChannelHeatmap } from '@/components/dashboard/heatmap/channel-heatmap'
+import { NetworkHeatmap } from '@/components/dashboard/heatmap/network-heatmap'
 import { DashboardSidebar } from '@/components/dashboard/layout/dashboard-sidebar'
 import { MobileSidebarSheet } from '@/components/dashboard/layout/mobile-sidebar-sheet'
-import { MapLayers } from '@/components/dashboard/map-layers'
 import { FloorPlanViewer } from '@/components/dashboard/map/floor-plan-viewer'
-import { MAP_OVERLAY_BUTTON } from '@/components/dashboard/map/map-overlay'
-import { RssiLegend } from '@/components/dashboard/rssi-legend'
+import { MAP_OVERLAY_BUTTON } from '@/components/dashboard/map/map-overlay-styles'
+import { MapLayers } from '@/components/dashboard/sidebar/map-layers'
 import { WifiNetworkList } from '@/components/dashboard/wifi/wifi-network-list'
 import { Button } from '@/components/ui/button'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
@@ -22,7 +22,7 @@ import {
   TooltipProvider,
   TooltipTrigger
 } from '@/components/ui/tooltip'
-import { useRestoreFloorPlan } from '@/hooks/data/use-floor-plan'
+import { useRestoreFloorPlan } from '@/hooks/map/use-floor-plan'
 import {
   SIDEBAR_DEFAULT_SIZE,
   SIDEBAR_MAX_SIZE,
@@ -89,6 +89,26 @@ function SidebarToggleButton({
   )
 }
 
+function LeftSidebarContent() {
+  return (
+    <>
+      <FloorPlanSource />
+      <MapLayers />
+    </>
+  )
+}
+
+function RightSidebarContent() {
+  return (
+    <>
+      <NetworkHeatmap />
+      <ChannelHeatmap />
+      <WifiNetworkList />
+      <DeviceList />
+    </>
+  )
+}
+
 function DesktopDashboard() {
   const leftSidebar = useCollapsibleSidebar()
   const rightSidebar = useCollapsibleSidebar()
@@ -125,8 +145,7 @@ function DesktopDashboard() {
           className="pointer-events-auto overflow-hidden bg-background"
         >
           <DashboardSidebar side="left" contentWidth={leftSidebar.contentWidth}>
-            <FloorPlanSource />
-            <MapLayers />
+            <LeftSidebarContent />
           </DashboardSidebar>
         </ResizablePanel>
         <ResizableHandle className={cn('pointer-events-auto', leftSidebar.collapsed && 'hidden')} />
@@ -158,10 +177,7 @@ function DesktopDashboard() {
           className="pointer-events-auto overflow-hidden bg-background"
         >
           <DashboardSidebar side="right" contentWidth={rightSidebar.contentWidth}>
-            <RssiLegend />
-            <ChannelHeatmap />
-            <WifiNetworkList />
-            <DeviceList />
+            <RightSidebarContent />
           </DashboardSidebar>
         </ResizablePanel>
       </ResizablePanelGroup>
@@ -197,8 +213,7 @@ function MobileDashboard() {
         title="Layers"
         description="Toggle map overlays"
       >
-        <FloorPlanSource />
-        <MapLayers />
+        <LeftSidebarContent />
       </MobileSidebarSheet>
       <MobileSidebarSheet
         side="right"
@@ -207,10 +222,7 @@ function MobileDashboard() {
         title="Devices"
         description="Wi-Fi networks and device status"
       >
-        <RssiLegend />
-        <ChannelHeatmap />
-        <WifiNetworkList />
-        <DeviceList />
+        <RightSidebarContent />
       </MobileSidebarSheet>
     </>
   )

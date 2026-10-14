@@ -4,9 +4,24 @@ import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { Stage } from 'react-konva'
 
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
+import type { MapPoint } from '@/lib/map/map-geometry'
 import { cn } from '@/lib/utils'
 
 const DRAG_THRESHOLD_PX = 4
+
+export type MapStageHandlers = {
+  onWheelZoom: (pointer: MapPoint, direction: 1 | -1) => void
+  onPanBy: (dx: number, dy: number) => void
+  onDevicePointerDown: (id: string) => 'armed' | 'select'
+  onDeviceClick: (id: string) => void
+  onBackgroundClick: () => void
+  onDeviceDragBy: (dx: number, dy: number) => void
+  onDeviceDragEnd: () => void
+  onMapPointer: (point: MapPoint | null) => void
+  onCalibratePointerDown: (point: MapPoint) => void
+  onMeasurePointerDown: (point: MapPoint) => void
+  onContextMenuPoint: (point: MapPoint) => void
+}
 
 type MapStageProps = {
   width: number
@@ -15,19 +30,9 @@ type MapStageProps = {
   x: number
   y: number
   stageRef: RefObject<KonvaStage | null>
-  onWheelZoom: (pointer: { x: number; y: number }, direction: 1 | -1) => void
-  onPanBy: (dx: number, dy: number) => void
-  onDevicePointerDown: (id: string) => 'armed' | 'select'
-  onDeviceClick: (id: string) => void
-  onBackgroundClick: () => void
-  onDeviceDragBy: (dx: number, dy: number) => void
-  onDeviceDragEnd: () => void
-  onMapPointer: (point: { x: number; y: number } | null) => void
+  handlers: MapStageHandlers
   calibrating: boolean
-  onCalibratePointerDown: (point: { x: number; y: number }) => void
   measuring: boolean
-  onMeasurePointerDown: (point: { x: number; y: number }) => void
-  onContextMenuPoint: (point: { x: number; y: number }) => void
   contextMenu: ReactNode
   children: ReactNode
 }
@@ -53,19 +58,9 @@ export function MapStage({
   x,
   y,
   stageRef,
-  onWheelZoom,
-  onPanBy,
-  onDevicePointerDown,
-  onDeviceClick,
-  onBackgroundClick,
-  onDeviceDragBy,
-  onDeviceDragEnd,
-  onMapPointer,
+  handlers,
   calibrating,
-  onCalibratePointerDown,
   measuring,
-  onMeasurePointerDown,
-  onContextMenuPoint,
   contextMenu,
   children
 }: MapStageProps) {
@@ -80,49 +75,12 @@ export function MapStage({
     lastX: 0,
     lastY: 0
   })
-  const onWheelZoomRef = useRef(onWheelZoom)
-  const onPanByRef = useRef(onPanBy)
-  const onDevicePointerDownRef = useRef(onDevicePointerDown)
-  const onDeviceClickRef = useRef(onDeviceClick)
-  const onBackgroundClickRef = useRef(onBackgroundClick)
-  const onDeviceDragByRef = useRef(onDeviceDragBy)
-  const onDeviceDragEndRef = useRef(onDeviceDragEnd)
-  const onMapPointerRef = useRef(onMapPointer)
-  const calibratingRef = useRef(calibrating)
-  const onCalibratePointerDownRef = useRef(onCalibratePointerDown)
-  const measuringRef = useRef(measuring)
-  const onMeasurePointerDownRef = useRef(onMeasurePointerDown)
-  const onContextMenuPointRef = useRef(onContextMenuPoint)
+  // The pointer listeners are attached once and read what the last render passed.
+  const latestRef = useRef({ handlers, calibrating, measuring })
 
   useEffect(() => {
-    onWheelZoomRef.current = onWheelZoom
-    onPanByRef.current = onPanBy
-    onDevicePointerDownRef.current = onDevicePointerDown
-    onDeviceClickRef.current = onDeviceClick
-    onBackgroundClickRef.current = onBackgroundClick
-    onDeviceDragByRef.current = onDeviceDragBy
-    onDeviceDragEndRef.current = onDeviceDragEnd
-    onMapPointerRef.current = onMapPointer
-    calibratingRef.current = calibrating
-    onCalibratePointerDownRef.current = onCalibratePointerDown
-    measuringRef.current = measuring
-    onMeasurePointerDownRef.current = onMeasurePointerDown
-    onContextMenuPointRef.current = onContextMenuPoint
-  }, [
-    calibrating,
-    measuring,
-    onBackgroundClick,
-    onCalibratePointerDown,
-    onContextMenuPoint,
-    onDeviceClick,
-    onDeviceDragBy,
-    onDeviceDragEnd,
-    onDevicePointerDown,
-    onMapPointer,
-    onMeasurePointerDown,
-    onPanBy,
-    onWheelZoom
-  ])
+    latestRef.current = { handlers, calibrating, measuring }
+  })
 
   useEffect(() => {
     const node = containerRef.current
@@ -138,7 +96,7 @@ export function MapStage({
     const onWheel = (event: WheelEvent) => {
       event.preventDefault()
       const point = localPoint(event)
-      onWheelZoomRef.current(point, event.deltaY < 0 ? 1 : -1)
+      latestRef.current.handlers.onWheelZoom(point, event.deltaY < 0 ? 1 : -1)
     }
 
     const capturePointer = (event: PointerEvent) => {
@@ -162,14 +120,14 @@ export function MapStage({
 
       event.preventDefault()
       const point = localPoint(event)
-      if (calibratingRef.current) {
-        onCalibratePointerDownRef.current(point)
+      if (latestRef.current.calibrating) {
+        latestRef.current.handlers.onCalibratePointerDown(point)
         node.style.cursor = 'crosshair'
         return
       }
 
-      if (measuringRef.current) {
-        onMeasurePointerDownRef.current(point)
+      if (latestRef.current.measuring) {
+        latestRef.current.handlers.onMeasurePointerDown(point)
         node.style.cursor = 'crosshair'
         return
       }
@@ -177,7 +135,7 @@ export function MapStage({
       const hit = stageRef.current?.getIntersection(point) ?? null
       const deviceId = findAttr(hit, 'deviceId')
       if (deviceId) {
-        const action = onDevicePointerDownRef.current(deviceId)
+        const action = latestRef.current.handlers.onDevicePointerDown(deviceId)
         if (action === 'armed') {
           dragRef.current = {
             active: true,
@@ -210,9 +168,9 @@ export function MapStage({
 
     const onPointerMove = (event: PointerEvent) => {
       const point = localPoint(event)
-      onMapPointerRef.current(point)
+      latestRef.current.handlers.onMapPointer(point)
 
-      if (calibratingRef.current || measuringRef.current) {
+      if (latestRef.current.calibrating || latestRef.current.measuring) {
         node.style.cursor = 'crosshair'
         return
       }
@@ -232,7 +190,7 @@ export function MapStage({
         const dy = event.clientY - dragRef.current.lastY
         dragRef.current.lastX = event.clientX
         dragRef.current.lastY = event.clientY
-        onDeviceDragByRef.current(dx, dy)
+        latestRef.current.handlers.onDeviceDragBy(dx, dy)
         return
       }
 
@@ -249,7 +207,7 @@ export function MapStage({
         const dy = event.clientY - panRef.current.lastY
         panRef.current.lastX = event.clientX
         panRef.current.lastY = event.clientY
-        onPanByRef.current(dx, dy)
+        latestRef.current.handlers.onPanBy(dx, dy)
         return
       }
 
@@ -262,7 +220,7 @@ export function MapStage({
         return
       }
 
-      onMapPointerRef.current(null)
+      latestRef.current.handlers.onMapPointer(null)
     }
 
     const endGesture = (event: PointerEvent) => {
@@ -272,9 +230,9 @@ export function MapStage({
         dragRef.current.active = false
         node.style.cursor = ''
         releasePointer(event)
-        onDeviceDragEndRef.current()
+        latestRef.current.handlers.onDeviceDragEnd()
         if (clicked) {
-          onDeviceClickRef.current(id)
+          latestRef.current.handlers.onDeviceClick(id)
         }
         return
       }
@@ -287,7 +245,7 @@ export function MapStage({
       node.style.cursor = ''
       releasePointer(event)
       if (!panRef.current.moved && event.type === 'pointerup') {
-        onBackgroundClickRef.current()
+        latestRef.current.handlers.onBackgroundClick()
       }
     }
 
@@ -319,7 +277,7 @@ export function MapStage({
           )}
           onContextMenu={(event) => {
             const rect = event.currentTarget.getBoundingClientRect()
-            onContextMenuPoint({
+            handlers.onContextMenuPoint({
               x: event.clientX - rect.left,
               y: event.clientY - rect.top
             })

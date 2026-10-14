@@ -48,7 +48,7 @@ Run from `frontend/`:
 
 ## REST
 
-Domain data stays in the TanStack Query cache. The hooks in `src/hooks/data` call the Orval hooks and refresh the related queries after a mutation. `useSelectionStore` (`src/stores/data/selection-store.ts`) only remembers which map and which device are selected. `useSelection` reads it. Query parameters stay `snake_case` (`device_id`, `map_id`).
+Domain data stays in the TanStack Query cache. The hooks in `src/hooks/api` call the Orval hooks and refresh the related queries after a mutation. The hooks in `src/hooks/map` join that data with the state of the map. `useSelectionStore` (`src/stores/data/selection-store.ts`) only remembers which map and which device are selected. Query parameters stay `snake_case` (`device_id`, `map_id`).
 
 | Hook                                        | What it does                                                                                      |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -71,7 +71,7 @@ Domain data stays in the TanStack Query cache. The hooks in `src/hooks/data` cal
 
 The Floor plan section lists the maps of the API. Choosing one shows its image (`GET /api/maps/{id}/image`) and sets the scale from the map's `width_m`, so nothing has to be measured by hand. A map without an image shows none. A file picked from disk is only shown in the browser: it is not uploaded and belongs to no map, so its scale has to be marked on the map. It is named in a dialog before it opens. Clicking the name of the open floor plan renames it: a map of the API through `PATCH /api/maps/{id}`, a local file only in the browser.
 
-The open floor plan, the visible layers, the heatmap choices and which sidebar sections and rows are open are kept in the browser, so a reload brings the dashboard back as it was.
+The open floor plan, the visible layers, the heatmap choices and which sidebar sections and rows are open are kept in the browser, so a reload brings the dashboard back as it was (see [Browser storage](#browser-storage)).
 
 A device has no status or battery of its own. Both come from its telemetry, and only some messages carry them, so `useDeviceStates` reads the last 20 messages of each device and takes the newest state. It asks again every 15 s.
 
@@ -79,9 +79,9 @@ The API keeps positions in meters from the top-left corner of the map: `placemen
 
 The heatmap shows one network at a time, chosen in the Network heatmap section. A sample is one Wi-Fi scan: a measurement of the network joined with the tag position that has the same `telemetry_message_id`. With Merge same SSID on, the samples of every access point with that SSID are put together, and each point takes its strongest access point. The measurements of every network are loaded at once, so choosing another network redraws the heatmap without a request, and the values on the map can list all networks. Each list is read with `limit=500`, so older scans are left out for now.
 
-The Channel heatmap section answers which channel to put an access point on. For the chosen channel (1 to 13) each scan adds up the networks it saw, each weakened by how little of its band overlaps the channel. Channels are taken as 20 MHz wide and 5 MHz apart, so a network on the same channel counts in full, the next ones 75%, 50% and 25%, and one four or more channels away not at all (`src/lib/wifi-channels.ts`). The signals are added as power in mW and shown in dBm. The scale is reversed: a strong signal is the busy end. The ranking lists the average over all scans of the map and marks the quietest channel.
+The Channel heatmap section answers which channel to put an access point on. For the chosen channel (1 to 13) each scan adds up the networks it saw, each weakened by how little of its band overlaps the channel. Channels are taken as 20 MHz wide and 5 MHz apart, so a network on the same channel counts in full, the next ones 75%, 50% and 25%, and one four or more channels away not at all (`src/lib/wifi/channels.ts`). The signals are added as power in mW and shown in dBm. The scale is reversed: a strong signal is the busy end. The ranking lists the average over all scans of the map and marks the quietest channel.
 
-It is an estimate. A scan reports how strong a network is, not how much it transmits, and the API does not say whether a network uses 20 or 40 MHz. The map shows one heatmap at a time, so the Channel heatmap and RSSI heatmap layers turn each other off.
+It is an estimate. A scan reports how strong a network is, not how much it transmits, and the API does not say whether a network uses 20 or 40 MHz. The map shows one heatmap at a time, so the Channel heatmap and Network heatmap layers turn each other off.
 
 ## Mocks
 
@@ -96,13 +96,35 @@ The requests still go through Axios and the Orval hooks, and show up in the Netw
 - `src/mocks/fixtures/` holds the data, typed with the generated models, so a change in the API contract breaks the build here too.
 - `src/mocks/handlers.ts` maps the `GET` endpoints of maps, devices, telemetry, tag positions and Wi-Fi networks to the fixtures. Renaming a map (`PATCH /api/maps/{id}`) is mocked too and lasts until the page is reloaded.
 - `src/mocks/assets/floor-plan.png` is the image of the first mock map. The second one has no image.
-- Everything without a handler (writes, map images, the WebSocket) goes to the backend.
+- Everything without a handler (the other writes and the WebSocket) goes to the backend.
 - The browser stops an idle service worker, for example when the tab stays in the background. `src/mocks/browser.ts` registers the tab with the worker again every few seconds, otherwise the restarted worker would pass every request to the backend.
 - `public/mockServiceWorker.js` is generated by `pnpm dlx msw init public/`. Run it again after upgrading `msw`.
 
+## Browser storage
+
+What the app keeps in the browser falls into three kinds, and the kind is part of the key. All keys are listed in `src/lib/storage/keys.ts`.
+
+| Kind      | What belongs there                               | Where it is edited   |
+| --------- | ------------------------------------------------ | -------------------- |
+| settings  | How the app looks and behaves for this user      | The Settings dialog  |
+| view      | Switches and choices of the sidebars and the map | Next to what they do |
+| workspace | What is open                                     | Opening a floor plan |
+
+| `localStorage` key         | Written by                              | Holds                                                                   |
+| -------------------------- | --------------------------------------- | ----------------------------------------------------------------------- |
+| `ips.settings`             | `src/stores/ui/settings-store.ts`       | Theme, debug info, look of the markers, the heatmap and the scan points |
+| `ips.view.layers`          | `src/stores/ui/map-layers-store.ts`     | Which map layers are visible                                            |
+| `ips.view.heatmap`         | `src/stores/ui/heatmap-store.ts`        | Chosen network and channel, and the switches of the heatmap sections    |
+| `ips.view.sidebar`         | `src/stores/ui/sidebar-store.ts`        | Which sections and rows are open                                        |
+| `ips.workspace.floor-plan` | `src/lib/storage/floor-plan-storage.ts` | The open floor plan: a map id, or the name and scale of a local file    |
+
+The bytes of a local floor plan file do not fit into `localStorage`. They are in IndexedDB: database `ips.workspace`, store `floor-plan-files`.
+
+A value added to the Settings dialog goes to `useSettingsStore`. A switch in a sidebar or on the map goes to the store of its feature. Of server data only ids are stored. Every store checks what it reads back, so a value from an older version falls back to its default. `index.html` reads the theme from `ips.settings` before the app loads.
+
 ## WebSocket
 
-There is one native `WebSocket`, owned by `useWsStore` (`src/stores/data/ws-store.ts`). Its URL is `VITE_API_URL` plus `/api/ws`, with `http` replaced by `ws`. Orval generates the message types (`ServerMessage`, `ClientMessage`) but no hooks and no Zod schemas for them. Components use the hooks in `src/hooks/data`, not the store directly.
+There is one native `WebSocket`, owned by `useWsStore` (`src/stores/data/ws-store.ts`). Its URL is `VITE_API_URL` plus `/api/ws`, with `http` replaced by `ws`. Orval generates the message types (`ServerMessage`, `ClientMessage`) but no hooks and no Zod schemas for them. Components use the hooks in `src/hooks/ws`, not the store directly.
 
 | Hook                     | What it does                                                            |
 | ------------------------ | ----------------------------------------------------------------------- |
@@ -157,15 +179,24 @@ frontend/
 ├── src/
 │   ├── api/                # HTTP client
 │   │   ├── client.ts       # Axios + Orval mutator
-│   │   ├── generated/      # generated client
-│   │   └── index.ts
+│   │   ├── query-client.ts # TanStack Query client
+│   │   ├── error.ts        # message of an API error
+│   │   └── generated/      # generated client
 │   ├── components/
-│   │   ├── custom/         # app components
+│   │   ├── dashboard/      # the dashboard: map, sidebars, floor plan, heatmaps
+│   │   ├── layout/         # navbar
+│   │   ├── settings/       # Settings dialog
 │   │   └── ui/             # Shadcn
 │   ├── hooks/
-│   │   ├── data/           # data hooks
-│   │   └── ui/             # UI hooks
-│   ├── lib/                # helpers
+│   │   ├── api/            # backend endpoints (Orval hooks)
+│   │   ├── ws/             # WebSocket
+│   │   ├── map/            # the map: viewport, tools, heatmap, floor plan
+│   │   └── ui/             # generic UI hooks
+│   ├── lib/                # helpers without React state
+│   │   ├── map/            # geometry, scale, colors, markers
+│   │   ├── heatmap/        # contours, samples, inspected values
+│   │   ├── wifi/           # network names, channel interference
+│   │   └── storage/        # browser storage keys, floor plan file
 │   ├── mocks/              # MSW handlers and fixtures
 │   ├── routes/             # file-based routes
 │   │   ├── __root.tsx      # root layout
@@ -174,7 +205,7 @@ frontend/
 │   │   ├── data/           # domain state
 │   │   │   ├── selection-store.ts  # selected map and device
 │   │   │   └── ws-store.ts         # WebSocket for /api/ws
-│   │   └── ui/             # UI state
+│   │   └── ui/             # settings and view state
 │   ├── main.tsx            # app bootstrap
 │   ├── router.tsx          # router instance
 │   ├── routeTree.gen.ts    # generated route tree

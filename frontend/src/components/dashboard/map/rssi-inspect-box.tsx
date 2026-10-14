@@ -1,10 +1,10 @@
-import { WifiNetworkName } from '@/components/dashboard/wifi/wifi-network-name'
-import { resolveMarkerFill } from '@/lib/map/device-marker'
-import { rssiFill } from '@/lib/map/heatmap'
-import type { RssiInspectRow } from '@/lib/map/heatmap-inspect'
-import { formatDbm } from '@/lib/map/heatmap-samples'
+import { NameWithDetail } from '@/components/dashboard/name-with-detail'
+import { formatDbm } from '@/lib/format'
+import { rssiFill } from '@/lib/heatmap/heatmap'
+import type { RssiInspectRow } from '@/lib/heatmap/heatmap-inspect'
+import { mapColorHex } from '@/lib/map/map-colors'
 import { cn } from '@/lib/utils'
-import { useDeviceMarkerStore } from '@/stores/ui/device-marker-store'
+import { useSettingsStore } from '@/stores/ui/settings-store'
 
 export function RssiInspectBox({
   left,
@@ -23,11 +23,9 @@ export function RssiInspectBox({
   inverted: boolean
   align?: 'cursor' | 'left'
 }) {
-  const lowColor = useDeviceMarkerStore((state) => state.heatmapLowColor)
-  const highColor = useDeviceMarkerStore((state) => state.heatmapHighColor)
-  const low = resolveMarkerFill(inverted ? highColor : lowColor)
-  const high = resolveMarkerFill(inverted ? lowColor : highColor)
-  const intensity = useDeviceMarkerStore((state) => state.heatmapIntensity)
+  const { lowColor, highColor, intensity } = useSettingsStore((state) => state.heatmap)
+  const low = mapColorHex(inverted ? highColor : lowColor)
+  const high = mapColorHex(inverted ? lowColor : highColor)
 
   return (
     <ul
@@ -45,7 +43,7 @@ export function RssiInspectBox({
             detailed && (row.selected ? 'font-semibold' : 'text-muted-foreground')
           )}
         >
-          <WifiNetworkName name={row.name} detail={row.detail} />
+          <NameWithDetail name={row.name} detail={row.detail} />
           <span className="flex items-center gap-1.5 tabular-nums">
             <span
               aria-hidden
