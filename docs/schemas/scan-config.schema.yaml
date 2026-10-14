@@ -1,6 +1,6 @@
 $schema: https://json-schema.org/draft/2020-12/schema
-title: ScanSnapshotTelemetry
-description: Event-driven, on-demand payload schema for single-shot wireless and network scan telemetry
+title: ScanConfig
+description: Payload schema for configuring wireless scan parameters and filtering criteria on the device
 type: object
 required:
   - net
