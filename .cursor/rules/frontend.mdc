@@ -44,7 +44,7 @@ Layouts are **mobile-first**. Default styles must work on a narrow phone; then a
 ## API and env
 
 - HTTP goes through the Axios mutator in `src/api/` plus **Orval** React Query hooks and Zod. Do not invent parallel clients or duplicate response types.
-- Components take the Orval models (`DeviceResponse`, `WifiNetworkResponse`, ...). Do not add parallel frontend types or hardcoded data for things the API returns. Mock data goes in `src/mocks/fixtures/`.
+- Components take the Orval models (`DeviceResponse`, `WifiNetworkResponse`, ...). Do not add parallel frontend types or hardcoded data for things the API returns. Mock data goes in `src/mocks/fixtures/`. A new endpoint in the spec gets a handler in `src/mocks/handlers/<domain>.ts` that checks its input with `validate()` and the generated Zod schema and fails with the backend's errors from `src/mocks/http/errors.ts`.
 - API errors are `ApiError` from `@/api/error` (built on the Orval `ErrorResponse`), WebSocket errors are `WsError` from the same module (built on `ErrorMessage`). Do not read `error.response` from Axios; turn an error into text with `errorMessage`, field errors with `fieldErrors` / `zodFieldErrors`. Validate on the client with the Zod schemas Orval generates, not hand-written limits. Do not swallow errors: keep them where the UI can read them (a query's `error`, a store field).
 - After OpenAPI changes: `pnpm generate` (spec: `ORVAL_SPEC` or `../backend/openapi.json`).
 - Client env is `VITE_*` only, read in one place: `src/env.ts` (`env`, `apiUrl()`); nothing else touches `import.meta.env`. **No fallbacks** in code. `VITE_API_URL` is the backend origin, empty for the same origin (Vite proxy / nginx). Add new browser vars to `.env.example`, `src/vite-env.d.ts` and `src/env.ts`. `API_PROXY_TARGET` is Vite-only (dev/preview proxy), never `VITE_`.
@@ -60,7 +60,7 @@ src/hooks/ws/       WebSocket hooks
 src/hooks/map/      map hooks, also ones joining API data with map state
 src/hooks/ui/       generic view hooks
 src/lib/            helpers, grouped by domain: `map/`, `heatmap/`, `wifi/`, `storage/` (`cn` in `lib/utils`)
-src/mocks/          MSW handlers + fixtures, typed with the Orval models (`VITE_API_MOCKS=true`)
+src/mocks/          MSW mock of the whole API and WebSocket, dev only (`VITE_API_MOCKS=true`, `?mock=` scenarios)
 src/routes/         file-based routes (`__root.tsx` = shell)
 src/stores/data/    domain client state (Zustand)
 src/stores/ui/      UI client state (Zustand)

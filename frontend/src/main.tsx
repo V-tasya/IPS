@@ -17,7 +17,8 @@ import '@/index.css'
 applyTheme(useSettingsStore.getState().theme)
 
 async function startMocks() {
-  if (!env.apiMocks) {
+  // Only the dev server has mocks, so a production bundle leaves them out.
+  if (!import.meta.env.DEV || !env.apiMocks) {
     return
   }
 

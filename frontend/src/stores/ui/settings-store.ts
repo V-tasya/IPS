@@ -16,6 +16,7 @@ import {
   type DeviceMarkerStyle
 } from '@/lib/map/device-marker'
 import { readMapColor, type MapColor } from '@/lib/map/map-colors'
+import { isMockScenario, type MockScenario } from '@/lib/mock-scenarios'
 import { readBoolean, readNumberInRange, readRecord, STORAGE_KEYS } from '@/lib/storage/keys'
 import { applyTheme, isTheme, type Theme } from '@/lib/theme'
 
@@ -43,6 +44,7 @@ type ScanPointSettings = {
 type Settings = {
   theme: Theme
   showDebugInfo: boolean
+  mockScenario: MockScenario
   markers: MarkerSettings
   heatmap: HeatmapSettings
   scanPoints: ScanPointSettings
@@ -52,6 +54,7 @@ type SettingsState = Settings & {
   setTheme: (theme: Theme) => void
   toggleTheme: () => void
   setShowDebugInfo: (showDebugInfo: boolean) => void
+  setMockScenario: (mockScenario: MockScenario) => void
   setMarkers: (markers: Partial<MarkerSettings>) => void
   setHeatmap: (heatmap: Partial<HeatmapSettings>) => void
   setScanPoints: (scanPoints: Partial<ScanPointSettings>) => void
@@ -60,6 +63,7 @@ type SettingsState = Settings & {
 const DEFAULTS: Settings = {
   theme: 'dark',
   showDebugInfo: false,
+  mockScenario: 'default',
   markers: {
     style: 'circle',
     size: 32,
@@ -124,6 +128,7 @@ function readSettings(value: unknown): Settings {
   return {
     theme: isTheme(raw.theme) ? raw.theme : DEFAULTS.theme,
     showDebugInfo: readBoolean(raw.showDebugInfo, DEFAULTS.showDebugInfo),
+    mockScenario: isMockScenario(raw.mockScenario) ? raw.mockScenario : DEFAULTS.mockScenario,
     markers: readMarkers(raw.markers),
     heatmap: readHeatmap(raw.heatmap),
     scanPoints: readScanPoints(raw.scanPoints)
@@ -144,6 +149,9 @@ export const useSettingsStore = create<SettingsState>()(
       setShowDebugInfo: (showDebugInfo) => {
         set({ showDebugInfo })
       },
+      setMockScenario: (mockScenario) => {
+        set({ mockScenario })
+      },
       setMarkers: (markers) => {
         set((state) => ({ markers: readMarkers({ ...state.markers, ...markers }) }))
       },
@@ -156,9 +164,17 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: STORAGE_KEYS.settings,
-      partialize: ({ theme, showDebugInfo, markers, heatmap, scanPoints }): Settings => ({
+      partialize: ({
         theme,
         showDebugInfo,
+        mockScenario,
+        markers,
+        heatmap,
+        scanPoints
+      }): Settings => ({
+        theme,
+        showDebugInfo,
+        mockScenario,
         markers,
         heatmap,
         scanPoints

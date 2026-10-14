@@ -34,3 +34,10 @@ export const env = {
 export function apiUrl(path: string) {
   return `${env.apiUrl}${path}`
 }
+
+// The WebSocket of the API, on the API origin or on this one.
+export function websocketUrl() {
+  const url = new URL(apiUrl('/api/ws'), window.location.origin)
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+  return url.toString()
+}

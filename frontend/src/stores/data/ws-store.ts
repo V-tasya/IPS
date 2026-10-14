@@ -7,7 +7,7 @@ import type {
   ServerMessage,
   SubscriptionsMessage
 } from '@/api/generated/model'
-import { apiUrl } from '@/env'
+import { websocketUrl } from '@/env'
 
 export type WsStatus = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'failed'
 export type ServerMessageType = ServerMessage['type']
@@ -73,12 +73,6 @@ const NORMAL_CLOSURE = 1000
 const UNSUPPORTED_DATA = 1003
 // Our own close when a ping goes unanswered.
 const HEARTBEAT_TIMEOUT = 4000
-
-function websocketUrl() {
-  const url = new URL(apiUrl('/api/ws'), window.location.origin)
-  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
-  return url.toString()
-}
 
 function reconnectDelay(retry: number) {
   if (retry >= MAX_RECONNECT_ATTEMPTS) {
