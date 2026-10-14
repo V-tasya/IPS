@@ -29,13 +29,7 @@ export function DeviceList() {
 
     return (
       <SidebarSection key={group.id} id={group.id} title={group.title}>
-        <SidebarListState
-          items={groupDevices}
-          error={devices.error}
-          errorTitle="Could not load devices"
-          empty={group.empty}
-          onRetry={() => void devices.refetch()}
-        >
+        <SidebarListState items={groupDevices} empty={group.empty}>
           <Accordion
             type="single"
             collapsible

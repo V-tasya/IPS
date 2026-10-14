@@ -74,6 +74,22 @@ Domain data stays in the TanStack Query cache. The hooks in `src/hooks/api` call
 | `useHeatmapSamples(enabled)`                | Wi-Fi scans of the chosen network as points on the active map                                     |
 | `useChannelHeatmap(enabled)`                | Interference on the chosen Wi-Fi channel as points on the active map, and the ranking of channels |
 
+Every API call rejects with `ApiError` (`src/api/error.ts`), so the `error` of each generated hook has that type. The mutator in `src/api/client.ts` builds it from the Axios error, and Orval picks it up as `ErrorType`.
+
+- `kind`: `http` (the server answered), `network`, `timeout` (15 s) or `canceled`
+- `status`, plus `body`: the backend's `ErrorResponse` model, or `null` when the answer was something else, such as an HTML page from a proxy
+- `code`, `requestId` and `details` come from that body. `requestId` falls back to the `X-Request-ID` header.
+- `errorMessage(error)` is the one place that turns an error into text for the user.
+
+Queries are retried twice, and only after a network error, a timeout or a 5xx. A 4xx would fail the same way again. Mutations are not retried. Components do not show API errors yet.
+
+Errors of single fields have one shape whoever found them, `FieldErrors` (field → first message):
+
+- `fieldErrors(error)` reads the `details` the server sent with a 422, or with a WebSocket `validation_error`.
+- `zodFieldErrors(zodError)` turns a failed client-side check into the same `FieldError[]`, and `toFieldErrors(details)` makes `FieldErrors` of it. Client-side checks use the Zod schemas Orval generates (`src/api/generated/**/*.zod.ts`), so the rules and limits are the backend's. The longest map name, for example, is `updateMapBodyNameOneMax`.
+
+Errors are not swallowed. What the floor plan actions (open a map or a file, rename, restore after a reload) fail with is kept in `error` in `useFloorPlanStore`, next to `loading`, and cleared when the next action starts.
+
 The Floor plan section lists the maps of the API. Choosing one shows its image (`GET /api/maps/{id}/image`) and sets the scale from the map's `width_m`, so nothing has to be measured by hand. A map without an image shows none. A file picked from disk is only shown in the browser: it is not uploaded and belongs to no map, so its scale has to be marked on the map. It is named in a dialog before it opens. Clicking the name of the open floor plan renames it: a map of the API through `PATCH /api/maps/{id}`, a local file only in the browser.
 
 The open floor plan, the visible layers, the heatmap choices and which sidebar sections and rows are open are kept in the browser, so a reload brings the dashboard back as it was (see [Browser storage](#browser-storage)).
@@ -131,12 +147,12 @@ A value added to the Settings dialog goes to `useSettingsStore`. A switch in a s
 
 There is one native `WebSocket`, owned by `useWsStore` (`src/stores/data/ws-store.ts`). Its URL is `VITE_API_URL` plus `/api/ws`, with `http` replaced by `ws`. Orval generates the message types (`ServerMessage`, `ClientMessage`) but no hooks and no Zod schemas for them. Components use the hooks in `src/hooks/ws`, not the store directly.
 
-| Hook                     | What it does                                                            |
-| ------------------------ | ----------------------------------------------------------------------- |
-| `useWsTopics(topics)`    | Asks the server for events on these topics while mounted                |
-| `useWsMessage(type, fn)` | Calls `fn` for every server message of that `type`                      |
-| `useWsRequest()`         | Returns `request(message)`, a Promise of the server's reply             |
-| `useWsStatus()`          | `status` (`idle`, `connecting`, `open`, `reconnecting`) and `lastError` |
+| Hook                     | What it does                                                                                                                             |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `useWsTopics(topics)`    | Asks the server for events on these topics while mounted                                                                                 |
+| `useWsMessage(type, fn)` | Calls `fn` for every server message of that `type`                                                                                       |
+| `useWsRequest()`         | Returns `request(message)`, a Promise of the server's reply                                                                              |
+| `useWsStatus()`          | `status` (`idle`, `connecting`, `open`, `reconnecting`, `failed`) and `lastError`, the last error message from the server as a `WsError` |
 
 The connection is lazy. It opens on the first topic or request, and closes with code `1000` five seconds after the last topic is released and the last reply has arrived. Nothing is sent until the server says `connected`. Earlier messages wait in a queue. After every reconnect the client subscribes again, because subscriptions belong to a single connection.
 
@@ -152,7 +168,7 @@ const pong = await request({ type: 'ping' })
 
 `useWsTopics` decides what the server sends. `useWsMessage` decides what to do with each `type`. Domain events do not carry the topic name. Frequent events (tag positions) belong in a Zustand store. Data that also comes from REST belongs in the TanStack Query cache, under the keys Orval generates. Do not put high-frequency events in `useState`.
 
-`request` adds an `id` and waits for the reply with the same `request_id`. It rejects with a `WsRequestError` whose `code` is either the server's `ErrorCode`, `timeout` (no reply within 10 s) or `disconnected`. It can serve as a `mutationFn` for `useMutation`. Each client message type has a reply type in `WsReplies` in the store. A new client message type will not compile until it gets an entry there.
+`request` adds an `id` and waits for the reply with the same `request_id`. It rejects with a `WsError` (`src/api/error.ts`), shaped like `ApiError`: `kind` is `server` (the server answered with an `ErrorMessage`, kept in `body`, with `code` and `details`), `timeout` (no reply within 10 s) or `disconnected`. `messageId` is the `id` the client gave the message, not a request id from the backend logs. `errorMessage(error)` turns it into text, as for REST. It can serve as a `mutationFn` for `useMutation`. Each client message type has a reply type in `WsReplies` in the store. A new client message type will not compile until it gets an entry there.
 
 | Close code                                    | Client                                                           |
 | --------------------------------------------- | ---------------------------------------------------------------- |
@@ -160,7 +176,7 @@ const pong = await request({ type: 'ping' })
 | `1003`                                        | The server rejected a frame. A bug on this side, so no reconnect |
 | `1006`, `1011`, `1012`, `1013`, anything else | Reconnect with backoff from 0.5 s up to 30 s, jittered by ±20%   |
 
-A rejected `Origin` looks like `1006` in the browser, so it retries too. A ping goes out every 25 s. If no pong arrives within 10 s, the socket is closed with `4000` and reconnected. Pending requests are rejected on every close. Incoming events only call handlers, so they do not re-render anything.
+A rejected `Origin` looks like `1006` in the browser, so it cannot be told apart by its code. After 5 attempts in a row without a `connected`, `status` becomes `failed` and the client tries once a minute instead, until a connection succeeds or nobody needs one. A ping goes out every 25 s. If no pong arrives within 10 s, the socket is closed with `4000` and reconnected. Pending requests are rejected on every close. Incoming events only call handlers, so they do not re-render anything.
 
 One connection can subscribe to at most 50 topics. With an empty `VITE_API_URL` the WebSocket goes through the same proxy as the REST calls.
 

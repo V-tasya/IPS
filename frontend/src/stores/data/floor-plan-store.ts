@@ -17,9 +17,12 @@ export type MapSource =
 type FloorPlanStore = {
   source: MapSource
   loading: boolean
+  // Why the last floor plan action failed: an ApiError from the API, an Error from reading the image.
+  error: Error | null
   // A file picked from disk that waits for its name.
   pendingFile: File | null
   setLoading: (loading: boolean) => void
+  setError: (error: Error | null) => void
   setPendingFile: (file: File | null) => void
   renameSource: (name: string) => void
   setImageSource: (source: Extract<MapSource, { kind: 'image' }>) => void
@@ -51,9 +54,13 @@ export function getMapSourceKey(source: MapSource) {
 export const useFloorPlanStore = create<FloorPlanStore>((set, get) => ({
   source: { kind: 'none' },
   loading: false,
+  error: null,
   pendingFile: null,
   setLoading: (loading) => {
     set({ loading })
+  },
+  setError: (error) => {
+    set({ error })
   },
   setPendingFile: (pendingFile) => {
     set({ pendingFile })

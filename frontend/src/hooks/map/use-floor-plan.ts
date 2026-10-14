@@ -6,6 +6,7 @@ import {
   getListMapsQueryKey,
   updateMap
 } from '@/api/generated/maps/maps'
+import { updateMapBodyNameOneMax } from '@/api/generated/maps/maps.zod'
 import type { MapResponse } from '@/api/generated/model'
 import { queryClient } from '@/api/query-client'
 import { mapImageUrl } from '@/hooks/api/use-maps'
@@ -16,20 +17,29 @@ import {
   saveFloorPlanFile,
   writeStoredFloorPlan
 } from '@/lib/storage/floor-plan-storage'
-import { toast } from '@/lib/toast'
 import { useFloorPlanStore } from '@/stores/data/floor-plan-store'
 import { useSelectionStore } from '@/stores/data/selection-store'
 import { useMapCalibrationStore } from '@/stores/ui/map-calibration-store'
 
-// The longest map name the API takes.
-export const FLOOR_PLAN_NAME_MAX_LENGTH = 100
+// The longest map name the API takes, from the spec.
+export const FLOOR_PLAN_NAME_MAX_LENGTH = updateMapBodyNameOneMax
 
-async function whileLoading<T>(run: () => Promise<T>) {
-  useFloorPlanStore.getState().setLoading(true)
+// Runs one floor plan action. A failure is kept in the store instead of thrown, so callers stay
+// fire-and-forget and the UI can read why the last action failed.
+async function runAction(run: () => Promise<void>, { loading }: { loading: boolean }) {
+  const store = useFloorPlanStore.getState()
+  store.setError(null)
+  if (loading) {
+    store.setLoading(true)
+  }
   try {
-    return await run()
+    await run()
+  } catch (error) {
+    store.setError(error instanceof Error ? error : new Error(String(error)))
   } finally {
-    useFloorPlanStore.getState().setLoading(false)
+    if (loading) {
+      store.setLoading(false)
+    }
   }
 }
 
@@ -113,11 +123,7 @@ export async function confirmFloorPlanFile(name: string) {
     return
   }
 
-  try {
-    await whileLoading(() => openFloorPlanFile(file, name))
-  } catch {
-    toast.error('Could not load that map file')
-  }
+  await runAction(() => openFloorPlanFile(file, name), { loading: true })
 }
 
 // A map of the API is renamed there. A local file only has a name in the browser.
@@ -136,26 +142,25 @@ export async function renameFloorPlan(name: string) {
     return
   }
 
-  try {
-    await updateMap(source.mapId, { name })
-    renameSource(name)
-    void queryClient.invalidateQueries({ queryKey: getListMapsQueryKey() })
-    void queryClient.invalidateQueries({ queryKey: getGetMapQueryKey(source.mapId) })
-  } catch {
-    toast.error('Could not rename the map')
-  }
+  const { mapId } = source
+  await runAction(
+    async () => {
+      await updateMap(mapId, { name })
+      renameSource(name)
+      void queryClient.invalidateQueries({ queryKey: getListMapsQueryKey() })
+      void queryClient.invalidateQueries({ queryKey: getGetMapQueryKey(mapId) })
+    },
+    { loading: false }
+  )
 }
 
 export async function pickFloorPlanMap(map: MapResponse) {
-  try {
-    await whileLoading(() => openFloorPlanMap(map))
-  } catch {
-    toast.error(`Could not load the floor plan of ${map.name}`)
-  }
+  await runAction(() => openFloorPlanMap(map), { loading: true })
 }
 
 export function closeFloorPlan() {
   useFloorPlanStore.getState().clearSource()
+  useFloorPlanStore.getState().setError(null)
   useSelectionStore.getState().selectMap(null)
   writeStoredFloorPlan(null)
   void clearFloorPlanFile().catch(() => undefined)
@@ -172,8 +177,10 @@ async function restoreFloorPlan() {
         await showFile(file, stored.name, stored.metersPerPixel)
       }
     }
-  } catch {
+  } catch (error) {
+    // A plan that cannot be opened again is forgotten, and the reason kept.
     writeStoredFloorPlan(null)
+    throw error
   }
 }
 
@@ -185,7 +192,7 @@ export function useRestoreFloorPlan() {
   useEffect(() => {
     if (!restored) {
       restored = true
-      void whileLoading(restoreFloorPlan)
+      void runAction(restoreFloorPlan, { loading: true })
     }
 
     return useMapCalibrationStore.subscribe((state, previous) => {

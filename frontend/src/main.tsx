@@ -25,7 +25,7 @@ async function startMocks() {
   await startMockWorker()
 }
 
-void startMocks().then(() => {
+function render() {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
@@ -36,5 +36,11 @@ void startMocks().then(() => {
       </QueryClientProvider>
     </StrictMode>
   )
-  return undefined
-})
+}
+
+// Without the mocks the app still starts, against the real API.
+void startMocks()
+  .catch((error: unknown) => {
+    console.error('Could not start the API mocks', error)
+  })
+  .finally(render)

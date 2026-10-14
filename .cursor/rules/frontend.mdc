@@ -45,6 +45,7 @@ Layouts are **mobile-first**. Default styles must work on a narrow phone; then a
 
 - HTTP goes through the Axios mutator in `src/api/` plus **Orval** React Query hooks and Zod. Do not invent parallel clients or duplicate response types.
 - Components take the Orval models (`DeviceResponse`, `WifiNetworkResponse`, ...). Do not add parallel frontend types or hardcoded data for things the API returns. Mock data goes in `src/mocks/fixtures/`.
+- API errors are `ApiError` from `@/api/error` (built on the Orval `ErrorResponse`), WebSocket errors are `WsError` from the same module (built on `ErrorMessage`). Do not read `error.response` from Axios; turn an error into text with `errorMessage`, field errors with `fieldErrors` / `zodFieldErrors`. Validate on the client with the Zod schemas Orval generates, not hand-written limits. Do not swallow errors: keep them where the UI can read them (a query's `error`, a store field).
 - After OpenAPI changes: `pnpm generate` (spec: `ORVAL_SPEC` or `../backend/openapi.json`).
 - Client env is `VITE_*` only, read in one place: `src/env.ts` (`env`, `apiUrl()`); nothing else touches `import.meta.env`. **No fallbacks** in code. `VITE_API_URL` is the backend origin, empty for the same origin (Vite proxy / nginx). Add new browser vars to `.env.example`, `src/vite-env.d.ts` and `src/env.ts`. `API_PROXY_TARGET` is Vite-only (dev/preview proxy), never `VITE_`.
 

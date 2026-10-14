@@ -1,17 +1,15 @@
 import { create } from 'zustand'
 
+import { WsError } from '@/api/error'
 import type {
   ClientMessage,
-  ErrorCode,
-  ErrorMessage,
-  FieldError,
   PongMessage,
   ServerMessage,
   SubscriptionsMessage
 } from '@/api/generated/model'
 import { apiUrl } from '@/env'
 
-export type WsStatus = 'idle' | 'connecting' | 'open' | 'reconnecting'
+export type WsStatus = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'failed'
 export type ServerMessageType = ServerMessage['type']
 export type ServerMessageOf<T extends ServerMessageType> = Extract<ServerMessage, { type: T }>
 export type ClientMessageType = ClientMessage['type']
@@ -29,22 +27,17 @@ export type WsRequest<T extends ClientMessageType> = Omit<
 > & { type: T }
 export type WsReply<T extends ClientMessageType> = WsReplies[T]
 
-export type WsRequestError = Error & {
-  code: ErrorCode | 'timeout' | 'disconnected'
-  details: FieldError[]
-}
-
 type MessageHandler = (message: ServerMessage) => void
 
 type PendingRequest = {
   resolve: (message: ServerMessage) => void
-  reject: (error: WsRequestError) => void
+  reject: (error: WsError) => void
   timer: number
 }
 
 type WsState = {
   status: WsStatus
-  lastError: ErrorMessage | null
+  lastError: WsError | null
   socket: WebSocket | null
   attempt: number
   nextId: number
@@ -71,6 +64,10 @@ const REQUEST_TIMEOUT_MS = 10_000
 const HEARTBEAT_INTERVAL_MS = 25_000
 const RECONNECT_BASE_MS = 500
 const RECONNECT_MAX_MS = 30_000
+// After this many attempts in a row without a `connected`, the server counts as unreachable (for
+// example it rejects the origin, which the browser reports as 1006) and retries slow down.
+const MAX_RECONNECT_ATTEMPTS = 5
+const FAILED_RETRY_MS = 60_000
 const NORMAL_CLOSURE = 1000
 // Close the browser reports for a binary frame. Retrying would fail the same way.
 const UNSUPPORTED_DATA = 1003
@@ -84,16 +81,19 @@ function websocketUrl() {
 }
 
 function reconnectDelay(retry: number) {
+  if (retry >= MAX_RECONNECT_ATTEMPTS) {
+    return FAILED_RETRY_MS
+  }
+
   const base = Math.min(RECONNECT_MAX_MS, RECONNECT_BASE_MS * 2 ** retry)
   return base * (0.8 + Math.random() * 0.4)
 }
 
-function wsRequestError(
-  code: WsRequestError['code'],
-  message: string,
-  details: FieldError[] = []
-): WsRequestError {
-  return Object.assign(new Error(message), { code, details })
+function connectingStatus(attempt: number): WsStatus {
+  if (attempt >= MAX_RECONNECT_ATTEMPTS) {
+    return 'failed'
+  }
+  return attempt > 0 ? 'reconnecting' : 'connecting'
 }
 
 function countTopics(counts: Record<string, number>, topics: readonly string[], delta: number) {
@@ -131,7 +131,7 @@ export const useWsStore = create<WsState>((set, get) => {
     set((state) => ({
       socket,
       subscribed: [],
-      status: state.attempt > 0 ? 'reconnecting' : 'connecting'
+      status: connectingStatus(state.attempt)
     }))
   }
 
@@ -163,7 +163,7 @@ export const useWsStore = create<WsState>((set, get) => {
     }
 
     if (message.type === 'error') {
-      set({ lastError: message })
+      set({ lastError: new WsError(message.message, { kind: 'server', body: message }) })
       if (!message.request_id) {
         console.warn('WebSocket error', message)
       }
@@ -173,7 +173,7 @@ export const useWsStore = create<WsState>((set, get) => {
       const reply = message
       settle(message.request_id, (pending) => {
         if (reply.type === 'error') {
-          pending.reject(wsRequestError(reply.code, reply.message, reply.details))
+          pending.reject(new WsError(reply.message, { kind: 'server', body: reply }))
         } else {
           pending.resolve(reply)
         }
@@ -193,7 +193,7 @@ export const useWsStore = create<WsState>((set, get) => {
     }
     for (const pending of Object.values(requests)) {
       window.clearTimeout(pending.timer)
-      pending.reject(wsRequestError('disconnected', 'WebSocket closed'))
+      pending.reject(new WsError('WebSocket closed', { kind: 'disconnected' }))
     }
     set({ socket: null, requests: {}, outbox: [], subscribed: [], syncing: false, syncTimer: null })
 
@@ -209,7 +209,11 @@ export const useWsStore = create<WsState>((set, get) => {
       set({ reconnectTimer: null })
       connect()
     }, reconnectDelay(get().attempt))
-    set((state) => ({ status: 'reconnecting', attempt: state.attempt + 1, reconnectTimer }))
+    set((state) => ({
+      status: connectingStatus(state.attempt + 1),
+      attempt: state.attempt + 1,
+      reconnectTimer
+    }))
   }
 
   function transmit(message: ClientMessage) {
@@ -254,7 +258,7 @@ export const useWsStore = create<WsState>((set, get) => {
     return new Promise<WsReply<T>>((resolve, reject) => {
       const timer = window.setTimeout(() => {
         settle(id, (pending) => {
-          pending.reject(wsRequestError('timeout', 'WebSocket request timed out'))
+          pending.reject(new WsError('WebSocket request timed out', { kind: 'timeout' }))
         })
       }, REQUEST_TIMEOUT_MS)
       const pending: PendingRequest = {
@@ -294,7 +298,9 @@ export const useWsStore = create<WsState>((set, get) => {
       scheduleSync()
     } catch (error) {
       set({ syncing: false })
-      if ((error as WsRequestError).code !== 'disconnected') {
+      // A dropped socket subscribes again on reconnect, so only the other failures are kept.
+      if (error instanceof WsError && error.kind !== 'disconnected') {
+        set({ lastError: error })
         console.warn('WebSocket subscription failed', error)
       }
     }
@@ -317,8 +323,8 @@ export const useWsStore = create<WsState>((set, get) => {
     stopHeartbeat()
     const heartbeatTimer = window.setInterval(() => {
       const socket = get().socket
-      request({ type: 'ping' }).catch((error: WsRequestError) => {
-        if (error.code === 'timeout' && get().socket === socket) {
+      request({ type: 'ping' }).catch((error: unknown) => {
+        if (error instanceof WsError && error.kind === 'timeout' && get().socket === socket) {
           socket?.close(HEARTBEAT_TIMEOUT, 'Heartbeat timeout')
         }
       })

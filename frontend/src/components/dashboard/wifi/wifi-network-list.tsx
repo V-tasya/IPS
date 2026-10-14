@@ -19,13 +19,7 @@ export function WifiNetworkList() {
 
   return (
     <SidebarSection id="networks" title="Networks">
-      <SidebarListState
-        items={networks.data}
-        error={networks.error}
-        errorTitle="Could not load Wi-Fi networks"
-        empty="No Wi-Fi networks scanned yet."
-        onRetry={() => void networks.refetch()}
-      >
+      <SidebarListState items={networks.data} empty="No Wi-Fi networks scanned yet.">
         <Accordion
           type="single"
           collapsible

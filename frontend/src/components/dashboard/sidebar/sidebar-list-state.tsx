@@ -1,41 +1,20 @@
 import type { ReactNode } from 'react'
 
-import type { ErrorType } from '@/api/client'
-import { apiErrorMessage } from '@/api/error'
-import type { ErrorResponse } from '@/api/generated/model'
-import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 
 const SKELETON_ROWS = 3
 
 export function SidebarListState({
   items,
-  error,
-  errorTitle,
   empty,
-  onRetry,
   children
 }: {
   items: readonly unknown[] | undefined
-  error: ErrorType<ErrorResponse> | null
-  errorTitle: string
   empty: string
-  onRetry: () => void
   children: ReactNode
 }) {
   if (!items) {
-    return error ? (
-      <Alert variant="destructive">
-        <AlertTitle>{errorTitle}</AlertTitle>
-        <AlertDescription>{apiErrorMessage(error)}</AlertDescription>
-        <AlertAction>
-          <Button type="button" variant="outline" size="xs" onClick={onRetry}>
-            Retry
-          </Button>
-        </AlertAction>
-      </Alert>
-    ) : (
+    return (
       <div aria-busy className="space-y-2">
         <span className="sr-only">Loading</span>
         {Array.from({ length: SKELETON_ROWS }, (_, index) => (
