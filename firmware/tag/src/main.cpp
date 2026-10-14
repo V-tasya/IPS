@@ -2,7 +2,7 @@
 #include "common/include/common.h"
 #include "network/NetworkManager.h"
 
-common::Logger &logger = common::Logger::init();
+Logger &logger = Logger::init();
 tag::NetworkManager &network = tag::NetworkManager::init(logger);
 MacAddress mac = MacAddress(network.getMacAddress());
 common::MQTTManager &mqtt = common::MQTTManager::init(logger, mac);

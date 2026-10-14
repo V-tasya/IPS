@@ -6,12 +6,12 @@ namespace anchor
     class UWBManager : public common::UWBManager
     {
     public:
-        static UWBManager &init(common::Logger &logger, const MacAddress &mac);
+        static UWBManager &init(Logger &logger, const MacAddress &mac);
 
         void transmitDiscoveryResp(const MacAddress &tagMac);
 
         
     private:
-        UWBManager(common::Logger &logger, const MacAddress &mac);
+        UWBManager(Logger &logger, const MacAddress &mac);
     };
 }

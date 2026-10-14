@@ -2,13 +2,13 @@
 
 namespace anchor
 {
-    UWBManager &UWBManager::init(common::Logger &logger, const MacAddress &mac)
+    UWBManager &UWBManager::init(Logger &logger, const MacAddress &mac)
     {
         static UWBManager instance(logger, mac);
         return instance;
     }
 
-    UWBManager::UWBManager(common::Logger &logger, const MacAddress &mac) : common::UWBManager(logger, mac)
+    UWBManager::UWBManager(Logger &logger, const MacAddress &mac) : common::UWBManager(logger, mac)
     {
     }
 

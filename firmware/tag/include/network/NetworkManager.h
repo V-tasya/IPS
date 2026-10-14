@@ -8,7 +8,7 @@ namespace tag
     class NetworkManager : public common::NetworkManager
     {
     public:
-        static NetworkManager &init(common::Logger &logger);
+        static NetworkManager &init(Logger &logger);
 
         bool scanWiFiNetworksAsync() const;
         std::vector<WiFiNetwork> getScanWiFiNetworksAsyncResults() const;
@@ -17,6 +17,6 @@ namespace tag
 
     private:
         NetworkManager() = delete;
-        NetworkManager(common::Logger &logger);
+        NetworkManager(Logger &logger);
     };
 }
