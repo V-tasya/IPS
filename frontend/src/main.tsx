@@ -3,16 +3,22 @@ import { RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
+import { queryClient } from '@/api/query-client'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { env } from '@/env'
+import { applyTheme } from '@/lib/theme'
+import { router } from '@/router'
+import { useSettingsStore } from '@/stores/ui/settings-store'
 
-import { queryClient, router } from './router.tsx'
+import '@/index.css'
 
-import './index.css'
-import './stores/ui/theme-store'
+// The stored settings are read as the store is created, so the theme is set before React mounts.
+applyTheme(useSettingsStore.getState().theme)
 
 async function startMocks() {
-  if (import.meta.env.VITE_API_MOCKS !== 'true') {
+  // Only the dev server has mocks, so a production bundle leaves them out.
+  if (!import.meta.env.DEV || !env.apiMocks) {
     return
   }
 
@@ -20,7 +26,7 @@ async function startMocks() {
   await startMockWorker()
 }
 
-void startMocks().then(() => {
+function render() {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
@@ -31,5 +37,11 @@ void startMocks().then(() => {
       </QueryClientProvider>
     </StrictMode>
   )
-  return undefined
-})
+}
+
+// Without the mocks the app still starts, against the real API.
+void startMocks()
+  .catch((error: unknown) => {
+    console.error('Could not start the API mocks', error)
+  })
+  .finally(render)

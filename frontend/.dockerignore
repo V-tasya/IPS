@@ -2,6 +2,8 @@
 node_modules
 dist
 .vite
+# Generated from the spec during the build
+src/api/generated
 *.tsbuildinfo
 
 # Git / editor

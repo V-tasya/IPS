@@ -1,13 +1,12 @@
 import type { WifiMeasurementResponse, WifiNetworkResponse } from '@/api/generated/model'
 import { CopyableValue } from '@/components/dashboard/copyable-value'
-import { DetailItem, DetailList, SidebarRow } from '@/components/dashboard/sidebar-row'
+import { DetailItem, DetailList, SidebarRow } from '@/components/dashboard/sidebar/sidebar-row'
 import { WifiSignalIcon } from '@/components/dashboard/wifi/wifi-signal-icon'
 import { Skeleton } from '@/components/ui/skeleton'
-import { EMPTY_VALUE, formatMac, formatRelativeTime } from '@/lib/format'
-import { formatDbm } from '@/lib/map/heatmap-samples'
+import { EMPTY_VALUE, formatMac, formatRelativeTime, formatDbm } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { wifiNetworkLabel, wifiSignalLevel } from '@/lib/wifi'
-import { useDebugStore } from '@/stores/ui/debug-store'
+import { wifiNetworkLabel, wifiSignalLevel } from '@/lib/wifi/networks'
+import { useSettingsStore } from '@/stores/ui/settings-store'
 
 export function WifiNetworkRow({
   network,
@@ -16,7 +15,7 @@ export function WifiNetworkRow({
   network: WifiNetworkResponse
   signal: WifiMeasurementResponse | null | undefined
 }) {
-  const showDebugInfo = useDebugStore((state) => state.showDebugInfo)
+  const showDebugInfo = useSettingsStore((state) => state.showDebugInfo)
   const reading = signal ? formatDbm(signal.rssi_dbm) : EMPTY_VALUE
 
   return (

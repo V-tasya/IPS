@@ -1,6 +1,6 @@
 import { Wifi, WifiHigh, WifiLow, WifiOff, WifiZero } from 'lucide-react'
 
-import type { WifiSignalLevel } from '@/lib/wifi'
+import type { WifiSignalLevel } from '@/lib/wifi/networks'
 
 const SIGNAL_ICONS = [WifiOff, WifiZero, WifiLow, WifiHigh, Wifi] as const
 

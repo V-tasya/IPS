@@ -1,6 +1,6 @@
 import { Circle, Layer, Line } from 'react-konva'
 
-import type { MapPoint } from '@/stores/ui/map-calibration-store'
+import type { MapPoint } from '@/lib/map/map-geometry'
 
 export function CalibrationLayer({
   start,

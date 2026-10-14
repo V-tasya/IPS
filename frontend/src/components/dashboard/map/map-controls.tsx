@@ -1,7 +1,7 @@
 import { Focus, Minus, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import { MAP_OVERLAY_BUTTON } from '@/components/dashboard/map/map-overlay'
+import { MAP_OVERLAY_BUTTON } from '@/components/dashboard/map/map-overlay-styles'
 import { Button } from '@/components/ui/button'
 import {
   TOOLTIP_DELAY_MS,

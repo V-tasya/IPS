@@ -1,12 +1,9 @@
 import { createRouter } from '@tanstack/react-router'
 
-import { NotFound } from '@/components/errors/not-found.tsx'
-import { RouteError } from '@/components/errors/route-error.tsx'
-import { queryClient } from '@/lib/query-client'
-
-import { routeTree } from './routeTree.gen.ts'
-
-export { queryClient } from '@/lib/query-client'
+import { queryClient } from '@/api/query-client'
+import { NotFound } from '@/components/errors/not-found'
+import { RouteError } from '@/components/errors/route-error'
+import { routeTree } from '@/routeTree.gen'
 
 export const router = createRouter({
   routeTree,

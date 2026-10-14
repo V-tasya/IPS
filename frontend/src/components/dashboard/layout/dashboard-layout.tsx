@@ -1,28 +1,19 @@
-import { PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen } from 'lucide-react'
 import { useState } from 'react'
 import type { LayoutChangedMeta } from 'react-resizable-panels'
 
-import { ChannelHeatmap } from '@/components/dashboard/channel-heatmap'
 import { DeviceList } from '@/components/dashboard/devices/device-list'
-import { FloorPlanNameDialog } from '@/components/dashboard/floor-plan-name-dialog'
-import { FloorPlanSource } from '@/components/dashboard/floor-plan-source'
+import { FloorPlanNameDialog } from '@/components/dashboard/floor-plan/floor-plan-name-dialog'
+import { FloorPlanSource } from '@/components/dashboard/floor-plan/floor-plan-source'
+import { ChannelHeatmap } from '@/components/dashboard/heatmap/channel-heatmap'
+import { NetworkHeatmap } from '@/components/dashboard/heatmap/network-heatmap'
 import { DashboardSidebar } from '@/components/dashboard/layout/dashboard-sidebar'
 import { MobileSidebarSheet } from '@/components/dashboard/layout/mobile-sidebar-sheet'
-import { MapLayers } from '@/components/dashboard/map-layers'
+import { SidebarToggleButton } from '@/components/dashboard/layout/sidebar-toggle-button'
 import { FloorPlanViewer } from '@/components/dashboard/map/floor-plan-viewer'
-import { MAP_OVERLAY_BUTTON } from '@/components/dashboard/map/map-overlay'
-import { RssiLegend } from '@/components/dashboard/rssi-legend'
+import { MapLayers } from '@/components/dashboard/sidebar/map-layers'
 import { WifiNetworkList } from '@/components/dashboard/wifi/wifi-network-list'
-import { Button } from '@/components/ui/button'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
-import {
-  TOOLTIP_DELAY_MS,
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger
-} from '@/components/ui/tooltip'
-import { useRestoreFloorPlan } from '@/hooks/data/use-floor-plan'
+import { useRestoreFloorPlan } from '@/hooks/map/use-floor-plan'
 import {
   SIDEBAR_DEFAULT_SIZE,
   SIDEBAR_MAX_SIZE,
@@ -34,58 +25,23 @@ import { cn } from '@/lib/utils'
 // Below lg: sidebars become overlay sheets; at lg+: resizable panels.
 const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)'
 
-function SidebarToggleButton({
-  open,
-  side,
-  onOpen,
-  onClose
-}: {
-  open: boolean
-  side: 'left' | 'right'
-  onOpen: () => void
-  onClose: () => void
-}) {
-  const isLeft = side === 'left'
-  const Icon = open
-    ? isLeft
-      ? PanelLeftClose
-      : PanelRightClose
-    : isLeft
-      ? PanelLeftOpen
-      : PanelRightOpen
-  const label = open
-    ? isLeft
-      ? 'Hide layers panel'
-      : 'Hide devices panel'
-    : isLeft
-      ? 'Show layers panel'
-      : 'Show devices panel'
-
+function LeftSidebarContent() {
   return (
-    <TooltipProvider delayDuration={TOOLTIP_DELAY_MS}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className={cn(
-              'pointer-events-auto absolute top-3 z-10 sm:top-4',
-              MAP_OVERLAY_BUTTON,
-              isLeft ? 'left-3 sm:left-4' : 'right-3 sm:right-4'
-            )}
-            onClick={open ? onClose : onOpen}
-            aria-label={label}
-            aria-expanded={open}
-          >
-            <Icon />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side={isLeft ? 'right' : 'left'} sideOffset={8}>
-          {label}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <>
+      <FloorPlanSource />
+      <MapLayers />
+    </>
+  )
+}
+
+function RightSidebarContent() {
+  return (
+    <>
+      <NetworkHeatmap />
+      <ChannelHeatmap />
+      <WifiNetworkList />
+      <DeviceList />
+    </>
   )
 }
 
@@ -125,8 +81,7 @@ function DesktopDashboard() {
           className="pointer-events-auto overflow-hidden bg-background"
         >
           <DashboardSidebar side="left" contentWidth={leftSidebar.contentWidth}>
-            <FloorPlanSource />
-            <MapLayers />
+            <LeftSidebarContent />
           </DashboardSidebar>
         </ResizablePanel>
         <ResizableHandle className={cn('pointer-events-auto', leftSidebar.collapsed && 'hidden')} />
@@ -158,10 +113,7 @@ function DesktopDashboard() {
           className="pointer-events-auto overflow-hidden bg-background"
         >
           <DashboardSidebar side="right" contentWidth={rightSidebar.contentWidth}>
-            <RssiLegend />
-            <ChannelHeatmap />
-            <WifiNetworkList />
-            <DeviceList />
+            <RightSidebarContent />
           </DashboardSidebar>
         </ResizablePanel>
       </ResizablePanelGroup>
@@ -194,23 +146,19 @@ function MobileDashboard() {
         side="left"
         open={leftOpen}
         onOpenChange={setLeftOpen}
-        title="Layers"
-        description="Toggle map overlays"
+        title="Map"
+        description="Floor plan, scale and layers"
       >
-        <FloorPlanSource />
-        <MapLayers />
+        <LeftSidebarContent />
       </MobileSidebarSheet>
       <MobileSidebarSheet
         side="right"
         open={rightOpen}
         onOpenChange={setRightOpen}
-        title="Devices"
-        description="Wi-Fi networks and device status"
+        title="Networks and devices"
+        description="Heatmaps, Wi-Fi networks and device status"
       >
-        <RssiLegend />
-        <ChannelHeatmap />
-        <WifiNetworkList />
-        <DeviceList />
+        <RightSidebarContent />
       </MobileSidebarSheet>
     </>
   )

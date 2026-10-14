@@ -1,7 +1,21 @@
-import type { MapCalibration } from '@/stores/ui/map-calibration-store'
+export type MapLengthUnit = 'm' | 'ft'
 
-const MAX_BAR_PX = 112
+export type MapCalibration = {
+  metersPerPixel: number
+  unit: MapLengthUnit
+  length: number
+}
+
 const METERS_PER_FOOT = 0.3048
+const MAX_BAR_PX = 112
+
+function fromMeters(meters: number, unit: MapLengthUnit) {
+  return unit === 'ft' ? meters / METERS_PER_FOOT : meters
+}
+
+export function toMeters(length: number, unit: MapLengthUnit) {
+  return unit === 'ft' ? length * METERS_PER_FOOT : length
+}
 
 export function mapScaleBar(
   scale: number,
@@ -14,9 +28,9 @@ export function mapScaleBar(
 
   if (calibration && calibration.metersPerPixel > 0) {
     const maxMeters = (maxBarPx / scale) * calibration.metersPerPixel
-    const maxAmount = calibration.unit === 'ft' ? maxMeters / METERS_PER_FOOT : maxMeters
+    const maxAmount = fromMeters(maxMeters, calibration.unit)
     const amount = niceLength(maxAmount)
-    const meters = calibration.unit === 'ft' ? amount * METERS_PER_FOOT : amount
+    const meters = toMeters(amount, calibration.unit)
     return {
       width: (meters / calibration.metersPerPixel) * scale,
       label: formatLength(amount, calibration.unit)
@@ -63,7 +77,7 @@ function formatPixels(value: number) {
   return `${Math.round(value)} px`
 }
 
-function formatLength(value: number, unit: 'm' | 'ft') {
+function formatLength(value: number, unit: MapLengthUnit) {
   if (unit === 'm' && value >= 1000) {
     return `${trimNumber(value / 1000)} km`
   }
@@ -82,7 +96,7 @@ export function formatMapDistance(worldPx: number, calibration?: MapCalibration 
 
   const meters = worldPx * calibration.metersPerPixel
   if (calibration.unit === 'ft') {
-    return formatMeasured(meters / METERS_PER_FOOT, 'ft')
+    return formatMeasured(fromMeters(meters, 'ft'), 'ft')
   }
 
   if (meters >= 1000) {

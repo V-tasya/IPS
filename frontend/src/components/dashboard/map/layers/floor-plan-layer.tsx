@@ -1,6 +1,6 @@
 import { Image as KonvaImage, Layer, Rect } from 'react-konva'
 
-import type { MapSize } from '@/hooks/ui/use-map-viewport'
+import type { MapSize } from '@/lib/map/map-geometry'
 import type { MapTheme } from '@/lib/map/map-theme'
 
 export function FloorPlanLayer({

@@ -16,19 +16,22 @@ Dev server: [http://localhost:5173](http://localhost:5173).
 
 ## Environment variables
 
-`.env` is the source of truth (template: `.env.example`). There are no fallbacks in code.
+`.env` is the source of truth (template: `.env.example`). There are no fallbacks in code: a missing variable stops the app with an error.
 
-| Variable           | Where it runs                | Purpose                                                       |
-| ------------------ | ---------------------------- | ------------------------------------------------------------- |
-| `VITE_API_URL`     | browser (`import.meta.env`)  | Axios client base URL                                         |
-| `API_PROXY_TARGET` | Vite only (`vite.config.ts`) | backend host that the proxy forwards to in `dev` / `preview`  |
-| `VITE_API_MOCKS`   | browser (`import.meta.env`)  | `true` answers API reads with mock data (see [Mocks](#mocks)) |
+| Variable           | Where it runs                | Purpose                                                                            |
+| ------------------ | ---------------------------- | ---------------------------------------------------------------------------------- |
+| `VITE_API_URL`     | browser (`src/env.ts`)       | origin of the backend, e.g. `http://localhost:8000`; empty for the same origin     |
+| `API_PROXY_TARGET` | Vite only (`vite.config.ts`) | backend the dev and preview servers forward `/api` to when `VITE_API_URL` is empty |
+| `VITE_API_MOCKS`   | browser (`src/env.ts`)       | `true` answers API reads with mock data (see [Mocks](#mocks)), otherwise `false`   |
+
+`VITE_API_URL` is an origin, not a path: the generated client already starts every path with `/api`.
+
+- **Empty** (the default in `.env.example`): the app calls `/api` on its own origin. `pnpm dev` and `pnpm preview` forward `/api`, the WebSocket included, to `API_PROXY_TARGET`. In Docker, nginx does the same. No CORS is involved.
+- **An origin**: the app calls the backend directly. The backend must list the app's origin in `CORS_ORIGINS`.
 
 The `VITE_` prefix is required for Vite to inline the value into the bundle. `API_PROXY_TARGET` intentionally has no prefix so it never reaches the client.
 
-When `VITE_API_URL` is a relative path (e.g. `/api`), Vite proxies it to `API_PROXY_TARGET`. A full URL disables the proxy.
-
-Client env types live in `src/vite-env.d.ts`. That file is not the values — it only tells TypeScript about `import.meta.env.VITE_API_URL`. Add new browser-visible variables to both `.env.example` and that file.
+Only `src/env.ts` reads `import.meta.env`. It checks the values when the app loads and exports them as `env`, plus `apiUrl(path)` for addresses the generated client does not build (the map image, the WebSocket). Types live in `src/vite-env.d.ts`. Add a new browser variable to `.env.example`, `src/vite-env.d.ts` and `src/env.ts`.
 
 ## Scripts
 
@@ -48,16 +51,18 @@ Run from `frontend/`:
 
 ## REST
 
-Domain data stays in the TanStack Query cache. The hooks in `src/hooks/data` call the Orval hooks and refresh the related queries after a mutation. `useSelectionStore` (`src/stores/data/selection-store.ts`) only remembers which map and which device are selected. `useSelection` reads it. Query parameters stay `snake_case` (`device_id`, `map_id`).
+Domain data stays in the TanStack Query cache. The hooks in `src/hooks/api` call the Orval hooks and refresh the related queries after a mutation. The hooks in `src/hooks/map` join that data with the state of the map. `useSelectionStore` (`src/stores/data/selection-store.ts`) only remembers which map and which device are selected. Query parameters stay `snake_case` (`device_id`, `map_id`).
 
 | Hook                                        | What it does                                                                                      |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `useMaps()`                                 | List, create, update and delete maps                                                              |
+| `useMapList()`                              | The list of maps                                                                                  |
+| `useMapMutations()`                         | Create, update and delete a map                                                                   |
 | `useMap(id)`                                | One map. Does not request without an id                                                           |
 | `useMapImage(id)`                           | Upload and delete the floor plan. `mapImageUrl(id)` is the address for an `<img>`                 |
 | `useSelectedMap()`                          | The map chosen in the store                                                                       |
 | `useActiveMap()`                            | The map the dashboard works on: the chosen one, or the first until one is chosen                  |
-| `useDevices({ type, mapId })`               | List, create, update, delete, and anchor placement                                                |
+| `useDeviceList({ type, mapId })`            | The list of devices                                                                               |
+| `useDeviceMutations()`                      | Create, update and delete a device, set and delete an anchor placement                            |
 | `useDevice(id)`                             | One device. Does not request without an id                                                        |
 | `useSelectedDevice()`                       | The device chosen in the store                                                                    |
 | `useDeviceStates(deviceIds)`                | Newest status, battery and last message time of each device, by device id                         |
@@ -69,9 +74,25 @@ Domain data stays in the TanStack Query cache. The hooks in `src/hooks/data` cal
 | `useHeatmapSamples(enabled)`                | Wi-Fi scans of the chosen network as points on the active map                                     |
 | `useChannelHeatmap(enabled)`                | Interference on the chosen Wi-Fi channel as points on the active map, and the ranking of channels |
 
+Every API call rejects with `ApiError` (`src/api/error.ts`), so the `error` of each generated hook has that type. The mutator in `src/api/client.ts` builds it from the Axios error, and Orval picks it up as `ErrorType`.
+
+- `kind`: `http` (the server answered), `network`, `timeout` (15 s) or `canceled`
+- `status`, plus `body`: the backend's `ErrorResponse` model, or `null` when the answer was something else, such as an HTML page from a proxy
+- `code`, `requestId` and `details` come from that body. `requestId` falls back to the `X-Request-ID` header.
+- `errorMessage(error)` is the one place that turns an error into text for the user.
+
+Queries are retried twice, and only after a network error, a timeout or a 5xx. A 4xx would fail the same way again. Mutations are not retried. Components do not show API errors yet.
+
+Errors of single fields have one shape whoever found them, `FieldErrors` (field → first message):
+
+- `fieldErrors(error)` reads the `details` the server sent with a 422, or with a WebSocket `validation_error`.
+- `zodFieldErrors(zodError)` turns a failed client-side check into the same `FieldError[]`, and `toFieldErrors(details)` makes `FieldErrors` of it. Client-side checks use the Zod schemas Orval generates (`src/api/generated/**/*.zod.ts`), so the rules and limits are the backend's. The longest map name, for example, is `updateMapBodyNameOneMax`.
+
+Errors are not swallowed. What the floor plan actions (open a map or a file, rename, restore after a reload) fail with is kept in `error` in `useFloorPlanStore`, next to `loading`, and cleared when the next action starts.
+
 The Floor plan section lists the maps of the API. Choosing one shows its image (`GET /api/maps/{id}/image`) and sets the scale from the map's `width_m`, so nothing has to be measured by hand. A map without an image shows none. A file picked from disk is only shown in the browser: it is not uploaded and belongs to no map, so its scale has to be marked on the map. It is named in a dialog before it opens. Clicking the name of the open floor plan renames it: a map of the API through `PATCH /api/maps/{id}`, a local file only in the browser.
 
-The open floor plan, the visible layers, the heatmap choices and which sidebar sections and rows are open are kept in the browser, so a reload brings the dashboard back as it was.
+The open floor plan, the visible layers, the heatmap choices and which sidebar sections and rows are open are kept in the browser, so a reload brings the dashboard back as it was (see [Browser storage](#browser-storage)).
 
 A device has no status or battery of its own. Both come from its telemetry, and only some messages carry them, so `useDeviceStates` reads the last 20 messages of each device and takes the newest state. It asks again every 15 s.
 
@@ -79,37 +100,87 @@ The API keeps positions in meters from the top-left corner of the map: `placemen
 
 The heatmap shows one network at a time, chosen in the Network heatmap section. A sample is one Wi-Fi scan: a measurement of the network joined with the tag position that has the same `telemetry_message_id`. With Merge same SSID on, the samples of every access point with that SSID are put together, and each point takes its strongest access point. The measurements of every network are loaded at once, so choosing another network redraws the heatmap without a request, and the values on the map can list all networks. Each list is read with `limit=500`, so older scans are left out for now.
 
-The Channel heatmap section answers which channel to put an access point on. For the chosen channel (1 to 13) each scan adds up the networks it saw, each weakened by how little of its band overlaps the channel. Channels are taken as 20 MHz wide and 5 MHz apart, so a network on the same channel counts in full, the next ones 75%, 50% and 25%, and one four or more channels away not at all (`src/lib/wifi-channels.ts`). The signals are added as power in mW and shown in dBm. The scale is reversed: a strong signal is the busy end. The ranking lists the average over all scans of the map and marks the quietest channel.
+The Channel heatmap section answers which channel to put an access point on. For the chosen channel (1 to 13) each scan adds up the networks it saw, each weakened by how little of its band overlaps the channel. Channels are taken as 20 MHz wide and 5 MHz apart, so a network on the same channel counts in full, the next ones 75%, 50% and 25%, and one four or more channels away not at all (`src/lib/wifi/channels.ts`). The signals are added as power in mW and shown in dBm. The scale is reversed: a strong signal is the busy end. The ranking lists the average over all scans of the map and marks the quietest channel.
 
-It is an estimate. A scan reports how strong a network is, not how much it transmits, and the API does not say whether a network uses 20 or 40 MHz. The map shows one heatmap at a time, so the Channel heatmap and RSSI heatmap layers turn each other off.
+It is an estimate. A scan reports how strong a network is, not how much it transmits, and the API does not say whether a network uses 20 or 40 MHz. The map shows one heatmap at a time, so the Channel heatmap and Network heatmap layers turn each other off.
 
 ## Mocks
 
-The backend does not store telemetry yet, so device states, tag positions and Wi-Fi networks are empty. With `VITE_API_MOCKS=true` in `.env`, [MSW](https://mswjs.io) answers the API reads in the browser instead:
+With `VITE_API_MOCKS=true` in `.env`, [MSW](https://mswjs.io) answers the whole API in the browser, REST and the WebSocket, so the app runs without a backend:
 
 ```bash
 VITE_API_MOCKS=true pnpm dev
 ```
 
-The requests still go through Axios and the Orval hooks, and show up in the Network tab as served by the service worker. Nothing else in the app knows about the mocks.
+The requests still go through Axios, the Orval hooks and `useWsStore`, and show up in the Network tab as served by the service worker. Nothing else in the app knows about the mocks. They only run on the dev server: a production build leaves them out.
 
-- `src/mocks/fixtures/` holds the data, typed with the generated models, so a change in the API contract breaks the build here too.
-- `src/mocks/handlers.ts` maps the `GET` endpoints of maps, devices, telemetry, tag positions and Wi-Fi networks to the fixtures. Renaming a map (`PATCH /api/maps/{id}`) is mocked too and lasts until the page is reloaded.
-- `src/mocks/assets/floor-plan.png` is the image of the first mock map. The second one has no image.
-- Everything without a handler (writes, map images, the WebSocket) goes to the backend.
+**The backend is the source of truth.** The mocks answer like it does, and a change there is a change here:
+
+- Paths, query parameters and bodies are checked with the Zod schemas Orval generates (`src/api/generated/**/*.zod.ts`). A request the backend would reject gets the same `422` with the same fields in `details`.
+- Domain errors (`src/mocks/http/errors.ts`) repeat the status, `code` and `message` of `backend/src/ips/domains/*/errors.py`.
+- Writes behave like the backend: what `PATCH` leaves alone, a MAC that is already taken, the order of the placement checks, what deleting a map cascades to.
+- The WebSocket handler (`src/mocks/handlers/ws.ts`) follows `backend/src/ips/realtime/ws`: `connected`, `ping`/`pong`, subscriptions and the same validation errors. Orval generates no schemas for WebSocket messages, so its rules are copied from there.
+
+```text
+src/mocks/
+├── browser.ts        starts the worker with the scenario
+├── handlers.ts       every handler, in one list
+├── scenario.ts       ?mock= in the address
+├── handlers/         one file per domain of the API, plus ws.ts
+├── http/             responses, domain errors, request validation, paging, routes
+├── db/               the entities in memory (db.ts), their seed, and the time series
+├── fixtures/         seed data and the generators of time series, typed with the Orval models
+└── assets/           the floor plan of the first mock map
+```
+
+Maps, images, positioning configs, devices and Wi-Fi networks live in `db` and change with writes until the page is reloaded. Telemetry, tag positions and Wi-Fi and UWB measurements are generated when asked for, so they stay relative to now, and only for entities still in `db`.
+
+Scenarios, picked under Settings → Mock API scenario (shown on the dev server with mocks on), or for one page with `?mock=` in the address. The worker reads the scenario when it starts, so a change reloads the page:
+
+| Scenario  | REST                                       | WebSocket                                          |
+| --------- | ------------------------------------------ | -------------------------------------------------- |
+| `default` | seed data, 150 ms latency                  | the protocol of the backend                        |
+| `empty`   | no maps, devices or networks               | as `default`                                       |
+| `slow`    | seed data, 2.5 s latency                   | replies 2.5 s late                                 |
+| `error`   | every call fails with `500 internal_error` | closes with `1011`, so the client ends up `failed` |
+
+A call to `/api` that no handler answers is an error in the console instead of a request to the backend. To mock a new endpoint, add it to the file of its domain in `src/mocks/handlers/`: check the input with `validate()` and the generated schema, and answer failures with the functions of `src/mocks/http/errors.ts`.
+
 - The browser stops an idle service worker, for example when the tab stays in the background. `src/mocks/browser.ts` registers the tab with the worker again every few seconds, otherwise the restarted worker would pass every request to the backend.
 - `public/mockServiceWorker.js` is generated by `pnpm dlx msw init public/`. Run it again after upgrading `msw`.
 
+## Browser storage
+
+What the app keeps in the browser falls into three kinds, and the kind is part of the key. All keys are listed in `src/lib/storage/keys.ts`.
+
+| Kind      | What belongs there                               | Where it is edited   |
+| --------- | ------------------------------------------------ | -------------------- |
+| settings  | How the app looks and behaves for this user      | The Settings dialog  |
+| view      | Switches and choices of the sidebars and the map | Next to what they do |
+| workspace | What is open                                     | Opening a floor plan |
+
+| `localStorage` key         | Written by                              | Holds                                                                   |
+| -------------------------- | --------------------------------------- | ----------------------------------------------------------------------- |
+| `ips.settings`             | `src/stores/ui/settings-store.ts`       | Theme, debug info, look of the markers, the heatmap and the scan points |
+| `ips.view.layers`          | `src/stores/ui/map-layers-store.ts`     | Which map layers are visible                                            |
+| `ips.view.heatmap`         | `src/stores/ui/heatmap-store.ts`        | Chosen network and channel, and the switches of the heatmap sections    |
+| `ips.view.sidebar`         | `src/stores/ui/sidebar-store.ts`        | Which sections and rows are open                                        |
+| `ips.workspace.floor-plan` | `src/lib/storage/floor-plan-storage.ts` | The open floor plan: a map id, or the name and scale of a local file    |
+
+The bytes of a local floor plan file do not fit into `localStorage`. They are in IndexedDB: database `ips.workspace`, store `floor-plan-files`.
+
+A value added to the Settings dialog goes to `useSettingsStore`. A switch in a sidebar or on the map goes to the store of its feature. Of server data only ids are stored. Every store checks what it reads back, so a value from an older version falls back to its default. `index.html` reads the theme from `ips.settings` before the app loads.
+
 ## WebSocket
 
-There is one native `WebSocket`, owned by `useWsStore` (`src/stores/data/ws-store.ts`). Its URL is `VITE_API_URL` plus `/api/ws`, with `http` replaced by `ws`. Orval generates the message types (`ServerMessage`, `ClientMessage`) but no hooks and no Zod schemas for them. Components use the hooks in `src/hooks/data`, not the store directly.
+There is one native `WebSocket`, owned by `useWsStore` (`src/stores/data/ws-store.ts`). Its URL is `VITE_API_URL` plus `/api/ws`, with `http` replaced by `ws`. Orval generates the message types (`ServerMessage`, `ClientMessage`) but no hooks and no Zod schemas for them. Components use the hooks in `src/hooks/ws`, not the store directly.
 
-| Hook                     | What it does                                                            |
-| ------------------------ | ----------------------------------------------------------------------- |
-| `useWsTopics(topics)`    | Asks the server for events on these topics while mounted                |
-| `useWsMessage(type, fn)` | Calls `fn` for every server message of that `type`                      |
-| `useWsRequest()`         | Returns `request(message)`, a Promise of the server's reply             |
-| `useWsStatus()`          | `status` (`idle`, `connecting`, `open`, `reconnecting`) and `lastError` |
+| Hook                     | What it does                                                                                                                             |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `useWsTopics(topics)`    | Asks the server for events on these topics while mounted                                                                                 |
+| `useWsMessage(type, fn)` | Calls `fn` for every server message of that `type`                                                                                       |
+| `useWsRequest()`         | Returns `request(message)`, a Promise of the server's reply                                                                              |
+| `useWsStatus()`          | `status` (`idle`, `connecting`, `open`, `reconnecting`, `failed`) and `lastError`, the last error message from the server as a `WsError` |
 
 The connection is lazy. It opens on the first topic or request, and closes with code `1000` five seconds after the last topic is released and the last reply has arrived. Nothing is sent until the server says `connected`. Earlier messages wait in a queue. After every reconnect the client subscribes again, because subscriptions belong to a single connection.
 
@@ -125,7 +196,7 @@ const pong = await request({ type: 'ping' })
 
 `useWsTopics` decides what the server sends. `useWsMessage` decides what to do with each `type`. Domain events do not carry the topic name. Frequent events (tag positions) belong in a Zustand store. Data that also comes from REST belongs in the TanStack Query cache, under the keys Orval generates. Do not put high-frequency events in `useState`.
 
-`request` adds an `id` and waits for the reply with the same `request_id`. It rejects with a `WsRequestError` whose `code` is either the server's `ErrorCode`, `timeout` (no reply within 10 s) or `disconnected`. It can serve as a `mutationFn` for `useMutation`. Each client message type has a reply type in `WsReplies` in the store. A new client message type will not compile until it gets an entry there.
+`request` adds an `id` and waits for the reply with the same `request_id`. It rejects with a `WsError` (`src/api/error.ts`), shaped like `ApiError`: `kind` is `server` (the server answered with an `ErrorMessage`, kept in `body`, with `code` and `details`), `timeout` (no reply within 10 s) or `disconnected`. `messageId` is the `id` the client gave the message, not a request id from the backend logs. `errorMessage(error)` turns it into text, as for REST. It can serve as a `mutationFn` for `useMutation`. Each client message type has a reply type in `WsReplies` in the store. A new client message type will not compile until it gets an entry there.
 
 | Close code                                    | Client                                                           |
 | --------------------------------------------- | ---------------------------------------------------------------- |
@@ -133,9 +204,9 @@ const pong = await request({ type: 'ping' })
 | `1003`                                        | The server rejected a frame. A bug on this side, so no reconnect |
 | `1006`, `1011`, `1012`, `1013`, anything else | Reconnect with backoff from 0.5 s up to 30 s, jittered by ±20%   |
 
-A rejected `Origin` looks like `1006` in the browser, so it retries too. A ping goes out every 25 s. If no pong arrives within 10 s, the socket is closed with `4000` and reconnected. Pending requests are rejected on every close. Incoming events only call handlers, so they do not re-render anything.
+A rejected `Origin` looks like `1006` in the browser, so it cannot be told apart by its code. After 5 attempts in a row without a `connected`, `status` becomes `failed` and the client tries once a minute instead, until a connection succeeds or nobody needs one. A ping goes out every 25 s. If no pong arrives within 10 s, the socket is closed with `4000` and reconnected. Pending requests are rejected on every close. Incoming events only call handlers, so they do not re-render anything.
 
-One connection can subscribe to at most 50 topics. When `VITE_API_URL` is a relative path, the Vite proxy also needs `ws: true`.
+One connection can subscribe to at most 50 topics. With an empty `VITE_API_URL` the WebSocket goes through the same proxy as the REST calls.
 
 ## Lint and format
 
@@ -157,15 +228,25 @@ frontend/
 ├── src/
 │   ├── api/                # HTTP client
 │   │   ├── client.ts       # Axios + Orval mutator
-│   │   ├── generated/      # generated client
-│   │   └── index.ts
+│   │   ├── query-client.ts # TanStack Query client
+│   │   ├── error.ts        # message of an API error
+│   │   └── generated/      # generated client
 │   ├── components/
-│   │   ├── custom/         # app components
+│   │   ├── common/         # building blocks shared by the features
+│   │   ├── dashboard/      # the dashboard: map, sidebars, floor plan, heatmaps
+│   │   ├── layout/         # navbar
+│   │   ├── settings/       # Settings dialog
 │   │   └── ui/             # Shadcn
 │   ├── hooks/
-│   │   ├── data/           # data hooks
-│   │   └── ui/             # UI hooks
-│   ├── lib/                # helpers
+│   │   ├── api/            # backend endpoints (Orval hooks)
+│   │   ├── ws/             # WebSocket
+│   │   ├── map/            # the map: viewport, tools, heatmap, floor plan
+│   │   └── ui/             # generic UI hooks
+│   ├── lib/                # helpers without React state (color.ts, math.ts, format.ts...)
+│   │   ├── map/            # geometry, scale, colors, markers
+│   │   ├── heatmap/        # contours, samples, inspected values
+│   │   ├── wifi/           # network names, channel interference
+│   │   └── storage/        # browser storage keys, floor plan file
 │   ├── mocks/              # MSW handlers and fixtures
 │   ├── routes/             # file-based routes
 │   │   ├── __root.tsx      # root layout
@@ -174,7 +255,8 @@ frontend/
 │   │   ├── data/           # domain state
 │   │   │   ├── selection-store.ts  # selected map and device
 │   │   │   └── ws-store.ts         # WebSocket for /api/ws
-│   │   └── ui/             # UI state
+│   │   └── ui/             # settings and view state
+│   ├── env.ts              # checked env values
 │   ├── main.tsx            # app bootstrap
 │   ├── router.tsx          # router instance
 │   ├── routeTree.gen.ts    # generated route tree
@@ -183,11 +265,24 @@ frontend/
 ├── orval.config.ts
 ├── vite.config.ts          # Vite config
 ├── Dockerfile              # production image
-└── nginx.conf              # SPA server
+└── nginx.conf.template     # SPA server and /api proxy
 ```
 
 The `@/` alias points at `src/`.
 
 Add new pages as files in `src/routes/` — the Vite plugin updates `routeTree.gen.ts`.
 
-Docker image: `docker build -t ips-frontend .` in this directory. Nginx serves `dist/` as an SPA.
+## Docker
+
+The image builds the app and serves it with nginx, which also forwards `/api` and the WebSocket to the backend. The app and the API share one origin, so the image works on any host.
+
+The build generates the API client, so it needs the spec from `backend/`. From this directory:
+
+```bash
+docker build --build-context spec=../backend -t ips-frontend .
+docker run -p 8080:80 -e API_UPSTREAM=http://host.docker.internal:8000 ips-frontend
+```
+
+- `API_UPSTREAM` is where nginx finds the backend, read when the container starts. In Compose it would be the service, e.g. `http://api:8000`.
+- The backend checks the origin of WebSocket connections against `CORS_ORIGINS`, so that list must include the address the app is opened at (here `http://localhost:8080`). REST calls do not need it.
+- `--build-arg VITE_API_URL=https://api.example.com` builds an image that calls a backend on another origin instead.
