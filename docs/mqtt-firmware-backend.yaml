@@ -1,7 +1,7 @@
 asyncapi: 3.0.0
 info:
   title: IPS Telemetry API
-  version: 1.0.0
+  version: 1.0.1
   description: |
     API specification for the Indoor Positioning System (IPS). 
     It defines the MQTT message structure for data exchange between peripheral 
@@ -34,7 +34,7 @@ channels:
     parameters:
       mac:
         $ref: "#/components/parameters/mac"
-    
+
   uwbSnapshotTelemetryChannel:
     address: ips/v1/tag/{mac}/telemetry/uwb
     title: UWB Telemetry
@@ -45,7 +45,7 @@ channels:
     parameters:
       mac:
         $ref: "#/components/parameters/mac"
-  
+
   serviceTelemetryChannel:
     address: ips/v1/device/{mac}/service
     title: Service Telemetry
@@ -57,27 +57,81 @@ channels:
       mac:
         $ref: "#/components/parameters/mac"
 
+  uwbRealtimeTelemetryChannel:
+    address: ips/v1/tag/{mac}/telemetry/uwb-realtime
+    title: UWB Realtime Telemetry
+    description: Channel for high-frequency, continuous streaming telemetry data from tags
+    messages:
+      UwbRealtimeTelemetryMessage:
+        $ref: "#/components/messages/UwbRealtimeTelemetryMessage"
+    parameters:
+      mac:
+        $ref: "#/components/parameters/mac"
+
+  scanSnapshotTelemetryChannel:
+    address: ips/v1/tag/{mac}/telemetry/scan
+    title: Scan Snapshot Telemetry
+    description: Channel for wireless scan snapshot telemetry data from tags
+    messages:
+      ScanSnapshotTelemetryMessage:
+        $ref: "#/components/messages/ScanSnapshotTelemetryMessage"
+    parameters:
+      mac:
+        $ref: "#/components/parameters/mac"
+
+  scanCmdChannel:
+    address: ips/v1/tag/{mac}/cmd/scan
+    title: Scan Command
+    description: Channel for sending scan command messages to tags
+    messages:
+      ScanCmdMessage:
+        $ref: "#/components/messages/ScanCmdMessage"
+    parameters:
+      mac:
+        $ref: "#/components/parameters/mac"
+
 operations:
-  onUwbScanSnapshotTelemetry:
+  receiveUwbScanSnapshotTelemetry:
     action: receive
     channel:
       $ref: "#/channels/uwbScanSnapshotTelemetryChannel"
     messages:
       - $ref: "#/channels/uwbScanSnapshotTelemetryChannel/messages/UwbScanTelemetryMessage"
 
-  onUwbSnapshotTelemetry:
+  receiveUwbSnapshotTelemetry:
     action: receive
     channel:
       $ref: "#/channels/uwbSnapshotTelemetryChannel"
     messages:
       - $ref: "#/channels/uwbSnapshotTelemetryChannel/messages/UwbTelemetryMessage"
-    
-  onServiceTelemetry:
+
+  receiveServiceTelemetry:
     action: receive
     channel:
       $ref: "#/channels/serviceTelemetryChannel"
     messages:
       - $ref: "#/channels/serviceTelemetryChannel/messages/ServiceTelemetryMessage"
+
+  receiveUwbRealtimeTelemetry:
+    action: receive
+    channel:
+      $ref: "#/channels/uwbRealtimeTelemetryChannel"
+    messages:
+      - $ref: "#/channels/uwbRealtimeTelemetryChannel/messages/UwbRealtimeTelemetryMessage"
+    
+  sendScanCmd:
+    action: send
+    channel:
+      $ref: "#/channels/scanCmdChannel"
+    messages:
+      - $ref: "#/channels/scanCmdChannel/messages/ScanCmdMessage"
+
+  receiveScanSnapshotTelemetry:
+    action: receive
+    channel:
+      $ref: "#/channels/scanSnapshotTelemetryChannel"
+    messages:
+      - $ref: "#/channels/scanSnapshotTelemetryChannel/messages/ScanSnapshotTelemetryMessage"
 
 components:
   parameters:
@@ -100,10 +154,31 @@ components:
       contentType: application/json
       payload:
         $ref: "./schemas/uwb-snapshot-telemetry.schema.yaml"
-    
+
     ServiceTelemetryMessage:
       name: ServiceTelemetry
       title: Service Telemetry Snapshot Message
       contentType: application/json
       payload:
         $ref: "./schemas/service-telemetry.schema.yaml"
+
+    UwbRealtimeTelemetryMessage:
+      name: UwbRealtimeTelemetry
+      title: UWB Realtime Telemetry Message
+      contentType: application/json
+      payload:
+        $ref: "./schemas/uwb-realtime-telemetry.schema.yaml"
+
+    ScanSnapshotTelemetryMessage:
+      name: ScanSnapshotTelemetry
+      title: Scan Snapshot Telemetry Message
+      contentType: application/json
+      payload:
+        $ref: "./schemas/scan-snapshot-telemetry.schema.yaml"
+      
+    ScanCmdMessage:
+      name: ScanCmd
+      title: Scan Command Message
+      contentType: application/json
+      payload:
+        $ref: "./schemas/scan-cmd.schema.yaml"
