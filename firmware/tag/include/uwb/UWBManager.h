@@ -26,7 +26,7 @@ namespace tag
     class UWBManager : public common::UWBManager
     {
     public:
-        static UWBManager &init(common::Logger &logger, const MacAddress &mac);
+        static UWBManager &init(Logger &logger, const MacAddress &mac);
 
         void startRangingAsync();
         UwbMeasurement getRangingAsyncResults() const;
@@ -45,7 +45,7 @@ namespace tag
         std::vector<UwbMeasurement> rangingResults;
         uint8_t currentAnchorIndex;
 
-        UWBManager(common::Logger &logger, const MacAddress &mac);
+        UWBManager(Logger &logger, const MacAddress &mac);
 
         void transmitDiscoveryReq();
         void reset() override;
