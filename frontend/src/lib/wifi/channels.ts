@@ -1,6 +1,7 @@
 import type { WifiNetworkResponse } from '@/api/generated/model'
 import { RSSI_MAX_DBM, RSSI_MIN_DBM } from '@/lib/heatmap/heatmap'
 import type { HeatmapReading, HeatmapSamplePoint } from '@/lib/heatmap/heatmap-samples'
+import { clamp } from '@/lib/math'
 
 export type ChannelSummary = {
   channel: number
@@ -16,7 +17,7 @@ export const WIFI_CHANNELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] as cons
 // spectral mask: swap this table to change the model.
 const OVERLAP_BY_DISTANCE = [1, 0.75, 0.5, 0.25]
 
-export function channelOverlap(channel: number, other: number) {
+function channelOverlap(channel: number, other: number) {
   return OVERLAP_BY_DISTANCE[Math.abs(channel - other)] ?? 0
 }
 
@@ -54,7 +55,7 @@ function totalDbm(contributions: HeatmapReading[]) {
   }
 
   const milliwatts = contributions.reduce((sum, item) => sum + toMilliwatts(item.rssi), 0)
-  return Math.min(RSSI_MAX_DBM, Math.max(RSSI_MIN_DBM, toDbm(milliwatts)))
+  return clamp(toDbm(milliwatts), RSSI_MIN_DBM, RSSI_MAX_DBM)
 }
 
 export function channelReadingId(channel: number) {

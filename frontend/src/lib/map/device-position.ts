@@ -1,12 +1,9 @@
 import type { MapResponse } from '@/api/generated/model'
+import { clamp01 } from '@/lib/math'
 
 export type UnitPoint = {
   nx: number
   ny: number
-}
-
-export function clampUnit(value: number) {
-  return Math.min(1, Math.max(0, value))
 }
 
 export function metersToUnit(
@@ -14,7 +11,7 @@ export function metersToUnit(
   map: Pick<MapResponse, 'width_m' | 'height_m'>
 ): UnitPoint {
   return {
-    nx: clampUnit(point.x_m / map.width_m),
-    ny: clampUnit(point.y_m / map.height_m)
+    nx: clamp01(point.x_m / map.width_m),
+    ny: clamp01(point.y_m / map.height_m)
   }
 }

@@ -1,4 +1,5 @@
 import { RSSI_MIN_DBM, type RssiSample } from '@/lib/heatmap/heatmap'
+import { unitToWorld, type MapSize } from '@/lib/map/map-geometry'
 
 export type HeatmapReading = {
   networkId: string
@@ -12,7 +13,7 @@ export type HeatmapSamplePoint = {
   readings: HeatmapReading[]
 }
 
-export function strongestReading(readings: HeatmapReading[]) {
+function strongestReading(readings: HeatmapReading[]) {
   if (readings.length === 0) {
     return RSSI_MIN_DBM
   }
@@ -36,13 +37,9 @@ export function detectedSamples(samples: HeatmapSamplePoint[]) {
   return samples.filter((sample) => sample.readings.length > 0)
 }
 
-export function toRssiSamples(
-  samples: HeatmapSamplePoint[],
-  world: { width: number; height: number }
-): RssiSample[] {
+export function toRssiSamples(samples: HeatmapSamplePoint[], world: MapSize): RssiSample[] {
   return samples.map((sample) => ({
-    x: sample.nx * world.width,
-    y: sample.ny * world.height,
+    ...unitToWorld(sample, world),
     rssi: strongestReading(sample.readings)
   }))
 }

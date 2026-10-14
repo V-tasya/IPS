@@ -4,7 +4,7 @@ import type { HeatmapReading } from '@/lib/heatmap/heatmap-samples'
 import { channelContributions, channelReadingId } from '@/lib/wifi/channels'
 import { wifiNetworkLabel, wifiNetworkName, type WifiNetworkName } from '@/lib/wifi/networks'
 
-export type RssiInspectRow = WifiNetworkName & {
+export type HeatmapInspectRow = WifiNetworkName & {
   id: string
   rssi: number
   selected: boolean
@@ -20,7 +20,7 @@ function networkRow(
   { networks, selected }: InspectContext,
   network: WifiNetworkResponse,
   rssi: number
-): RssiInspectRow {
+): HeatmapInspectRow {
   return {
     id: network.id,
     ...wifiNetworkName(networks, network),
@@ -31,13 +31,13 @@ function networkRow(
 
 // The interpolated signal under the cursor. Merged access points count as one network, unless
 // every network is listed on its own.
-export function cursorRssiRows(
+export function cursorInspectRows(
   context: InspectContext,
   samplesByNetwork: ReadonlyMap<string, RssiSample[]>,
   mergedSamples: RssiSample[],
   x: number,
   y: number
-): RssiInspectRow[] {
+): HeatmapInspectRow[] {
   const { networks, selected, showAll } = context
   if (!showAll && selected.length > 1) {
     return mergedSamples.length === 0
@@ -59,17 +59,17 @@ export function cursorRssiRows(
   })
 }
 
-export function scanRssiRows(
+export function scanInspectRows(
   context: InspectContext,
   readings: HeatmapReading[]
-): RssiInspectRow[] {
+): HeatmapInspectRow[] {
   return context.networks.flatMap((network) => {
     const reading = readings.find((item) => item.networkId === network.id)
     return reading ? [networkRow(context, network, reading.rssi)] : []
   })
 }
 
-export function channelRssiRow(channel: number, rssi: number): RssiInspectRow {
+export function channelInspectRow(channel: number, rssi: number): HeatmapInspectRow {
   return {
     id: channelReadingId(channel),
     name: `Channel ${channel}`,
@@ -84,7 +84,7 @@ export function channelScanRows(
   networks: WifiNetworkResponse[],
   readings: HeatmapReading[],
   channel: number
-): RssiInspectRow[] {
+): HeatmapInspectRow[] {
   const contributions = channelContributions(readings, networks, channel)
   return networks.flatMap((network) => {
     const contribution = contributions.find((item) => item.networkId === network.id)

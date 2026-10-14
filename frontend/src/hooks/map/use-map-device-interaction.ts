@@ -3,8 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { DeviceType } from '@/api/generated/model'
 import { useMapDevices } from '@/hooks/map/use-map-devices'
 import { useMapLayers } from '@/hooks/map/use-map-layers'
-import { clampUnit } from '@/lib/map/device-position'
 import { unitToWorld, type MapPoint, type MapView } from '@/lib/map/map-geometry'
+import { clamp01 } from '@/lib/math'
 import { useSelectionStore } from '@/stores/data/selection-store'
 import { useDevicePositionStore } from '@/stores/ui/device-position-store'
 
@@ -79,8 +79,8 @@ export function useMapDeviceInteraction(
     const current = positionStore.positions[id] ?? mapDevice
 
     positionStore.setPosition(id, {
-      nx: clampUnit(current.nx + dx / scale / world.width),
-      ny: clampUnit(current.ny + dy / scale / world.height)
+      nx: clamp01(current.nx + dx / scale / world.width),
+      ny: clamp01(current.ny + dy / scale / world.height)
     })
     setDragging(true)
   }, [])
@@ -98,8 +98,8 @@ export function useMapDeviceInteraction(
 
       useSelectionStore.getState().selectDevice(id)
       useDevicePositionStore.getState().setPosition(id, {
-        nx: clampUnit(worldPoint.x / worldWidth),
-        ny: clampUnit(worldPoint.y / worldHeight)
+        nx: clamp01(worldPoint.x / worldWidth),
+        ny: clamp01(worldPoint.y / worldHeight)
       })
     },
     [toWorld, worldHeight, worldWidth]

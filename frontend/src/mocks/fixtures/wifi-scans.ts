@@ -5,7 +5,7 @@ const ROWS = 9
 const FIRST_SCAN_SECONDS_AGO = 30
 const SCAN_INTERVAL_SECONDS = 20
 
-export type MockScan = {
+type MockScan = {
   telemetryMessageId: string
   x_m: number
   y_m: number

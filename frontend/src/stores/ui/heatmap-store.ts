@@ -9,7 +9,7 @@ type HeatmapView = {
   mergeSsid: boolean
   showAllNetworks: boolean
   channel: number
-  showCursorRssi: boolean
+  showCursorValue: boolean
   showScanPoints: boolean
 }
 
@@ -18,7 +18,7 @@ type HeatmapState = HeatmapView & {
   setMergeSsid: (mergeSsid: boolean) => void
   setShowAllNetworks: (showAllNetworks: boolean) => void
   setChannel: (channel: number) => void
-  setShowCursorRssi: (showCursorRssi: boolean) => void
+  setShowCursorValue: (showCursorValue: boolean) => void
   setShowScanPoints: (showScanPoints: boolean) => void
 }
 
@@ -27,7 +27,7 @@ const DEFAULTS: HeatmapView = {
   mergeSsid: false,
   showAllNetworks: false,
   channel: 1,
-  showCursorRssi: false,
+  showCursorValue: false,
   showScanPoints: false
 }
 
@@ -39,7 +39,7 @@ function readView(value: unknown): HeatmapView {
     mergeSsid: readBoolean(raw.mergeSsid, DEFAULTS.mergeSsid),
     showAllNetworks: readBoolean(raw.showAllNetworks, DEFAULTS.showAllNetworks),
     channel: WIFI_CHANNELS.find((channel) => channel === raw.channel) ?? DEFAULTS.channel,
-    showCursorRssi: readBoolean(raw.showCursorRssi, DEFAULTS.showCursorRssi),
+    showCursorValue: readBoolean(raw.showCursorValue, DEFAULTS.showCursorValue),
     showScanPoints: readBoolean(raw.showScanPoints, DEFAULTS.showScanPoints)
   }
 }
@@ -60,8 +60,8 @@ export const useHeatmapStore = create<HeatmapState>()(
       setChannel: (channel) => {
         set({ channel })
       },
-      setShowCursorRssi: (showCursorRssi) => {
-        set({ showCursorRssi })
+      setShowCursorValue: (showCursorValue) => {
+        set({ showCursorValue })
       },
       setShowScanPoints: (showScanPoints) => {
         set({ showScanPoints })
@@ -74,7 +74,7 @@ export const useHeatmapStore = create<HeatmapState>()(
         mergeSsid: state.mergeSsid,
         showAllNetworks: state.showAllNetworks,
         channel: state.channel,
-        showCursorRssi: state.showCursorRssi,
+        showCursorValue: state.showCursorValue,
         showScanPoints: state.showScanPoints
       }),
       merge: (persisted, current) => ({ ...current, ...readView(persisted) })

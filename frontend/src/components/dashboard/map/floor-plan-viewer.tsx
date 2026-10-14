@@ -13,11 +13,11 @@ import {
   SelectedDeviceBox
 } from '@/components/dashboard/map/map-overlays'
 import { MapScale } from '@/components/dashboard/map/map-scale'
-import type { MapStageHandlers } from '@/components/dashboard/map/map-stage'
-import { useDevices } from '@/hooks/api/use-devices'
+import { useDeviceList } from '@/hooks/api/use-devices'
 import { useHeatmapInspect } from '@/hooks/map/use-heatmap-inspect'
 import { useImageSource } from '@/hooks/map/use-image-source'
 import { useMapDeviceInteraction } from '@/hooks/map/use-map-device-interaction'
+import type { MapGestureHandlers } from '@/hooks/map/use-map-gestures'
 import { useMapTools } from '@/hooks/map/use-map-tools'
 import { useMapViewport } from '@/hooks/map/use-map-viewport'
 import { useStartCalibration } from '@/hooks/map/use-start-calibration'
@@ -37,7 +37,7 @@ export function FloorPlanViewer({
   const { image, status: imageStatus } = useImageSource(
     source.kind === 'image' ? source.url : undefined
   )
-  const { devices } = useDevices()
+  const devices = useDeviceList()
   const anchors = useMemo(
     () => (devices.data ?? []).filter((device) => device.type === DeviceType.anchor),
     [devices.data]
@@ -83,7 +83,7 @@ export function FloorPlanViewer({
     )
   }
 
-  const handlers: MapStageHandlers = {
+  const handlers: MapGestureHandlers = {
     onWheelZoom: viewport.zoomAt,
     onPanBy: viewport.panBy,
     onDevicePointerDown: interaction.onDevicePointerDown,

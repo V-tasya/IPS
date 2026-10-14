@@ -2,7 +2,7 @@ import { Circle, Layer } from 'react-konva'
 
 import type { HeatmapSamplePoint } from '@/lib/heatmap/heatmap-samples'
 import { mapColorHex, type MapColor } from '@/lib/map/map-colors'
-import type { MapSize } from '@/lib/map/map-geometry'
+import { unitToWorld, type MapSize } from '@/lib/map/map-geometry'
 
 export function ScanPointsLayer({
   world,
@@ -22,8 +22,7 @@ export function ScanPointsLayer({
       {samples.map((sample) => (
         <Circle
           key={sample.id}
-          x={sample.nx * world.width}
-          y={sample.ny * world.height}
+          {...unitToWorld(sample, world)}
           radius={size}
           fill={fill}
           stroke="#ffffff"

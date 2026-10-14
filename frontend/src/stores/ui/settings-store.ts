@@ -8,7 +8,7 @@ import {
   HEATMAP_OPACITY_MIN,
   SCAN_POINT_SIZE_MAX,
   SCAN_POINT_SIZE_MIN
-} from '@/lib/heatmap/heatmap'
+} from '@/lib/heatmap/heatmap-limits'
 import {
   isDeviceMarkerStyle,
   MARKER_SIZE_MAX,

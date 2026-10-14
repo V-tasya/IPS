@@ -26,7 +26,8 @@ export default defineConfig(({ mode }) => {
     ? {
         [toProxyPath(apiUrl)]: {
           target: requireEnv(env, 'API_PROXY_TARGET'),
-          changeOrigin: true
+          changeOrigin: true,
+          ws: true
         }
       }
     : undefined

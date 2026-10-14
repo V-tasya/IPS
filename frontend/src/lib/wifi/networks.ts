@@ -9,7 +9,7 @@ export type WifiNetworkName = {
   detail: string | null
 }
 
-export type WifiHeatmapOption = WifiNetworkName & {
+type WifiHeatmapOption = WifiNetworkName & {
   network: WifiNetworkResponse
 }
 

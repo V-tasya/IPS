@@ -11,12 +11,12 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { useStartCalibration } from '@/hooks/map/use-start-calibration'
-import { METERS_PER_FOOT, type MapCalibration, type MapLengthUnit } from '@/lib/map/map-scale'
+import { toMeters, type MapCalibration, type MapLengthUnit } from '@/lib/map/map-scale'
 import { cn } from '@/lib/utils'
 import { useMapCalibrationStore } from '@/stores/ui/map-calibration-store'
 
 function pixelsPerUnit({ metersPerPixel, unit }: MapCalibration) {
-  const pixels = (unit === 'ft' ? METERS_PER_FOOT : 1) / metersPerPixel
+  const pixels = toMeters(1, unit) / metersPerPixel
   return `${pixels.toFixed(pixels < 10 ? 2 : 1)} px / ${unit}`
 }
 

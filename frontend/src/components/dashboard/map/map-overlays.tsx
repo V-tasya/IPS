@@ -1,8 +1,8 @@
 import { LoaderCircle } from 'lucide-react'
 
 import { DeviceInfoBox } from '@/components/dashboard/map/device-info-box'
-import { RssiInspectBox } from '@/components/dashboard/map/rssi-inspect-box'
-import type { RssiInspectTarget } from '@/hooks/map/use-heatmap-inspect'
+import { HeatmapInspectBox } from '@/components/dashboard/map/heatmap-inspect-box'
+import type { HeatmapInspectTarget } from '@/hooks/map/use-heatmap-inspect'
 import type { MapDevice } from '@/hooks/map/use-map-devices'
 import {
   measureLength,
@@ -33,15 +33,15 @@ export function HeatmapInspectBoxes({
   detailed,
   inverted
 }: {
-  cursorBox: RssiInspectTarget | null
-  sampleBox: RssiInspectTarget | null
+  cursorBox: HeatmapInspectTarget | null
+  sampleBox: HeatmapInspectTarget | null
   detailed: boolean
   inverted: boolean
 }) {
   return (
     <>
       {cursorBox ? (
-        <RssiInspectBox
+        <HeatmapInspectBox
           left={cursorBox.left + CURSOR_BOX_OFFSET_PX}
           top={cursorBox.top + CURSOR_BOX_OFFSET_PX}
           rows={cursorBox.rows}
@@ -50,7 +50,7 @@ export function HeatmapInspectBoxes({
         />
       ) : null}
       {sampleBox ? (
-        <RssiInspectBox
+        <HeatmapInspectBox
           left={sampleBox.left}
           top={sampleBox.top}
           rows={sampleBox.rows}

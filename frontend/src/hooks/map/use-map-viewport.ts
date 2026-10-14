@@ -2,9 +2,10 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 
 import { animateNumber } from '@/lib/animate'
 import type { MapSize } from '@/lib/map/map-geometry'
+import { clamp } from '@/lib/math'
 
-export const MIN_MAP_SCALE = 0.1
-export const MAX_MAP_SCALE = 8
+const MIN_MAP_SCALE = 0.1
+const MAX_MAP_SCALE = 8
 const FIT_PADDING = 0.92
 const ZOOM_FACTOR = 1.15
 const ZOOM_BUTTON_MS = 160
@@ -12,10 +13,10 @@ const FIT_BUTTON_MS = 230
 const CENTER_MS = 420
 
 function clampScale(scale: number) {
-  return Math.min(MAX_MAP_SCALE, Math.max(MIN_MAP_SCALE, scale))
+  return clamp(scale, MIN_MAP_SCALE, MAX_MAP_SCALE)
 }
 
-export function fitMapViewport(world: MapSize, view: MapSize) {
+function fitMapViewport(world: MapSize, view: MapSize) {
   if (world.width <= 0 || world.height <= 0 || view.width <= 0 || view.height <= 0) {
     return { scale: 1, x: 0, y: 0 }
   }

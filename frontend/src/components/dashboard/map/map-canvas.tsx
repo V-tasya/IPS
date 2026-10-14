@@ -7,8 +7,9 @@ import { HeatmapLayer } from '@/components/dashboard/map/layers/heatmap-layer'
 import { MarkersLayer } from '@/components/dashboard/map/layers/markers-layer'
 import { MeasureLayer } from '@/components/dashboard/map/layers/measure-layer'
 import { ScanPointsLayer } from '@/components/dashboard/map/layers/scan-points-layer'
-import { MapStage, type MapStageHandlers } from '@/components/dashboard/map/map-stage'
+import { MapStage } from '@/components/dashboard/map/map-stage'
 import type { MapDevice } from '@/hooks/map/use-map-devices'
+import type { MapGestureHandlers } from '@/hooks/map/use-map-gestures'
 import { useMapLayers } from '@/hooks/map/use-map-layers'
 import { useMapTheme } from '@/hooks/map/use-map-theme'
 import type { HeatmapSamplePoint } from '@/lib/heatmap/heatmap-samples'
@@ -34,7 +35,7 @@ export function MapCanvas({
   size: MapSize
   view: MapView
   stageRef: RefObject<KonvaStage | null>
-  handlers: MapStageHandlers
+  handlers: MapGestureHandlers
   calibrating: boolean
   measuring: boolean
   contextMenu: ReactNode

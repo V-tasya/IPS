@@ -18,9 +18,12 @@ export function mapImageUrl(mapId: string) {
   return `${apiUrl.replace(/\/$/, '')}/api/maps/${mapId}/image`
 }
 
-export function useMaps() {
+export function useMapList() {
+  return useListMaps()
+}
+
+export function useMapMutations() {
   const queryClient = useQueryClient()
-  const maps = useListMaps()
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: getListMapsQueryKey() })
@@ -38,7 +41,7 @@ export function useMaps() {
     mutation: { onSuccess: (_map, variables) => refreshOne(variables.mapId) }
   })
 
-  return { maps, createMap, updateMap, deleteMap }
+  return { createMap, updateMap, deleteMap }
 }
 
 export function useMap(mapId: string | null) {
@@ -68,7 +71,7 @@ export function useMapImage(mapId: string | null) {
 // The first map stands in until one is chosen.
 export function useActiveMap() {
   const selectedMapId = useSelectionStore((state) => state.selectedMapId)
-  const maps = useListMaps()
+  const maps = useMapList()
   const map = maps.data?.find((item) => item.id === selectedMapId) ?? maps.data?.[0] ?? null
 
   return { map, maps }

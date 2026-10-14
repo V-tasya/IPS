@@ -3,7 +3,7 @@
 // which has room for them unlike localStorage.
 import { STORAGE_KEYS, WORKSPACE_DATABASE } from '@/lib/storage/keys'
 
-export type StoredFloorPlan =
+type StoredFloorPlan =
   | { kind: 'map'; mapId: string }
   | { kind: 'file'; name: string; metersPerPixel: number | null }
 

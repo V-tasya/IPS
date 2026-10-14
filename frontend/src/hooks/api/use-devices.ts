@@ -15,8 +15,7 @@ import type { DeviceType } from '@/api/generated/model/deviceType'
 import type { ListDevicesParams } from '@/api/generated/model/listDevicesParams'
 import { useSelectionStore } from '@/stores/data/selection-store'
 
-export function useDevices(filter?: { type?: DeviceType; mapId?: string }) {
-  const queryClient = useQueryClient()
+export function useDeviceList(filter?: { type?: DeviceType; mapId?: string }) {
   const params: ListDevicesParams = {}
   if (filter?.type) {
     params.type = filter.type
@@ -24,7 +23,12 @@ export function useDevices(filter?: { type?: DeviceType; mapId?: string }) {
   if (filter?.mapId) {
     params.map_id = filter.mapId
   }
-  const devices = useListDevices(Object.keys(params).length > 0 ? params : undefined)
+
+  return useListDevices(Object.keys(params).length > 0 ? params : undefined)
+}
+
+export function useDeviceMutations() {
+  const queryClient = useQueryClient()
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: getListDevicesQueryKey() })
@@ -48,7 +52,7 @@ export function useDevices(filter?: { type?: DeviceType; mapId?: string }) {
     mutation: { onSuccess: (_placement, variables) => refreshOne(variables.deviceId) }
   })
 
-  return { devices, createDevice, updateDevice, deleteDevice, setPlacement, deletePlacement }
+  return { createDevice, updateDevice, deleteDevice, setPlacement, deletePlacement }
 }
 
 export function useDevice(deviceId: string | null) {

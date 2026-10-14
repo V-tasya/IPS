@@ -53,7 +53,7 @@ Layouts are **mobile-first**. Default styles must work on a narrow phone; then a
 ```text
 src/api/            Axios instance + Orval output
 src/components/ui/  Shadcn primitives
-src/components/     app UI (compose primitives; no business API types here)
+src/components/     app UI (compose primitives; props take the Orval models)
 src/hooks/api/      hooks over backend endpoints only (Orval)
 src/hooks/ws/       WebSocket hooks
 src/hooks/map/      map hooks, also ones joining API data with map state

@@ -6,7 +6,7 @@ import { SidebarListState } from '@/components/dashboard/sidebar/sidebar-list-st
 import { SidebarSection } from '@/components/dashboard/sidebar/sidebar-section'
 import { Accordion } from '@/components/ui/accordion'
 import { useDeviceStates } from '@/hooks/api/use-device-states'
-import { useDevices } from '@/hooks/api/use-devices'
+import { useDeviceList } from '@/hooks/api/use-devices'
 import { useMapDevices } from '@/hooks/map/use-map-devices'
 import { useSidebarStore } from '@/stores/ui/sidebar-store'
 
@@ -16,7 +16,7 @@ const GROUPS = [
 ] as const
 
 export function DeviceList() {
-  const { devices } = useDevices()
+  const devices = useDeviceList()
   const openDeviceId = useSidebarStore((state) => state.rows.devices ?? '')
   const setOpenRow = useSidebarStore((state) => state.setOpenRow)
   const deviceIds = useMemo(() => (devices.data ?? []).map((device) => device.id), [devices.data])

@@ -1,3 +1,4 @@
+import { HeatmapLegend } from '@/components/dashboard/heatmap/heatmap-legend'
 import { NameWithDetail } from '@/components/dashboard/name-with-detail'
 import { SidebarSection } from '@/components/dashboard/sidebar/sidebar-section'
 import { Label } from '@/components/ui/label'
@@ -11,8 +12,9 @@ import {
 import { useWifiNetworks } from '@/hooks/api/use-wifi-networks'
 import { useChannelHeatmap } from '@/hooks/map/use-wifi-heatmap'
 import { formatDbm } from '@/lib/format'
-import { RSSI_MAX_DBM, RSSI_MIN_DBM, rssiFill, rssiLegendGradient } from '@/lib/heatmap/heatmap'
+import { RSSI_MAX_DBM, RSSI_MIN_DBM, rssiFill } from '@/lib/heatmap/heatmap'
 import { mapColorHex } from '@/lib/map/map-colors'
+import { clamp } from '@/lib/math'
 import { cn } from '@/lib/utils'
 import { WIFI_CHANNELS, type ChannelSummary } from '@/lib/wifi/channels'
 import { useSettingsStore } from '@/stores/ui/settings-store'
@@ -25,7 +27,7 @@ function networkCountLabel(count: number) {
 
 function barPercent(averageDbm: number) {
   const share = (averageDbm - RSSI_MIN_DBM) / (RSSI_MAX_DBM - RSSI_MIN_DBM)
-  return Math.max(MIN_BAR_PERCENT, Math.min(100, share * 100))
+  return clamp(share * 100, MIN_BAR_PERCENT, 100)
 }
 
 function ChannelRankingRow({
@@ -102,21 +104,7 @@ export function ChannelHeatmap() {
             </SelectContent>
           </Select>
         </div>
-        <div
-          aria-hidden
-          className="h-3 w-full rounded-full"
-          style={{ backgroundImage: rssiLegendGradient(clear, busy, intensity, 'to left') }}
-        />
-        <div className="flex items-start justify-between gap-4 text-xs">
-          <div>
-            <p className="font-medium">Clear</p>
-            <p className="text-muted-foreground">-90 dBm</p>
-          </div>
-          <div className="text-right">
-            <p className="font-medium">Busy</p>
-            <p className="text-muted-foreground">-30 dBm</p>
-          </div>
-        </div>
+        <HeatmapLegend variant="interference" />
         <div className="space-y-1.5">
           <p className="text-sm">Average interference</p>
           {ranking.length === 0 ? (

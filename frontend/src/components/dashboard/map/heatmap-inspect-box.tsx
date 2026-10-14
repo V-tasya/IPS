@@ -1,12 +1,12 @@
 import { NameWithDetail } from '@/components/dashboard/name-with-detail'
 import { formatDbm } from '@/lib/format'
 import { rssiFill } from '@/lib/heatmap/heatmap'
-import type { RssiInspectRow } from '@/lib/heatmap/heatmap-inspect'
+import type { HeatmapInspectRow } from '@/lib/heatmap/heatmap-inspect'
 import { mapColorHex } from '@/lib/map/map-colors'
 import { cn } from '@/lib/utils'
 import { useSettingsStore } from '@/stores/ui/settings-store'
 
-export function RssiInspectBox({
+export function HeatmapInspectBox({
   left,
   top,
   rows,
@@ -16,7 +16,7 @@ export function RssiInspectBox({
 }: {
   left: number
   top: number
-  rows: RssiInspectRow[]
+  rows: HeatmapInspectRow[]
   // Every network is listed, so the chosen one stands out.
   detailed: boolean
   // Colors a strong signal as the bad end of the scale.

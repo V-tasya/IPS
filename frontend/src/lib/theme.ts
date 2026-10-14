@@ -4,11 +4,11 @@ export function isTheme(value: unknown): value is Theme {
   return value === 'light' || value === 'dark'
 }
 
-export function getThemeBackgroundColor(): string {
+function getThemeBackgroundColor(): string {
   return getComputedStyle(document.documentElement).getPropertyValue('--background').trim()
 }
 
-export function updateThemeColorMeta(): void {
+function updateThemeColorMeta(): void {
   const background = getThemeBackgroundColor()
   if (!background) {
     return

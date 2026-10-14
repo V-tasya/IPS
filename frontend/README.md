@@ -52,12 +52,14 @@ Domain data stays in the TanStack Query cache. The hooks in `src/hooks/api` call
 
 | Hook                                        | What it does                                                                                      |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `useMaps()`                                 | List, create, update and delete maps                                                              |
+| `useMapList()`                              | The list of maps                                                                                  |
+| `useMapMutations()`                         | Create, update and delete a map                                                                   |
 | `useMap(id)`                                | One map. Does not request without an id                                                           |
 | `useMapImage(id)`                           | Upload and delete the floor plan. `mapImageUrl(id)` is the address for an `<img>`                 |
 | `useSelectedMap()`                          | The map chosen in the store                                                                       |
 | `useActiveMap()`                            | The map the dashboard works on: the chosen one, or the first until one is chosen                  |
-| `useDevices({ type, mapId })`               | List, create, update, delete, and anchor placement                                                |
+| `useDeviceList({ type, mapId })`            | The list of devices                                                                               |
+| `useDeviceMutations()`                      | Create, update and delete a device, set and delete an anchor placement                            |
 | `useDevice(id)`                             | One device. Does not request without an id                                                        |
 | `useSelectedDevice()`                       | The device chosen in the store                                                                    |
 | `useDeviceStates(deviceIds)`                | Newest status, battery and last message time of each device, by device id                         |
@@ -157,7 +159,7 @@ const pong = await request({ type: 'ping' })
 
 A rejected `Origin` looks like `1006` in the browser, so it retries too. A ping goes out every 25 s. If no pong arrives within 10 s, the socket is closed with `4000` and reconnected. Pending requests are rejected on every close. Incoming events only call handlers, so they do not re-render anything.
 
-One connection can subscribe to at most 50 topics. When `VITE_API_URL` is a relative path, the Vite proxy also needs `ws: true`.
+One connection can subscribe to at most 50 topics. When `VITE_API_URL` is a relative path, the Vite proxy forwards the WebSocket too.
 
 ## Lint and format
 
@@ -183,6 +185,7 @@ frontend/
 │   │   ├── error.ts        # message of an API error
 │   │   └── generated/      # generated client
 │   ├── components/
+│   │   ├── common/         # building blocks shared by the features
 │   │   ├── dashboard/      # the dashboard: map, sidebars, floor plan, heatmaps
 │   │   ├── layout/         # navbar
 │   │   ├── settings/       # Settings dialog
@@ -192,7 +195,7 @@ frontend/
 │   │   ├── ws/             # WebSocket
 │   │   ├── map/            # the map: viewport, tools, heatmap, floor plan
 │   │   └── ui/             # generic UI hooks
-│   ├── lib/                # helpers without React state
+│   ├── lib/                # helpers without React state (color.ts, math.ts, format.ts...)
 │   │   ├── map/            # geometry, scale, colors, markers
 │   │   ├── heatmap/        # contours, samples, inspected values
 │   │   ├── wifi/           # network names, channel interference

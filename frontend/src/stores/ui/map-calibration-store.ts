@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 
 import type { MapPoint } from '@/lib/map/map-geometry'
-import { METERS_PER_FOOT, type MapCalibration, type MapLengthUnit } from '@/lib/map/map-scale'
+import { toMeters, type MapCalibration, type MapLengthUnit } from '@/lib/map/map-scale'
 
 const MIN_SEGMENT_PX = 4
 
@@ -58,7 +58,7 @@ export const useMapCalibrationStore = create<MapCalibrationState>((set, get) => 
       return false
     }
 
-    const meters = unit === 'ft' ? length * METERS_PER_FOOT : length
+    const meters = toMeters(length, unit)
     set({
       calibration: { metersPerPixel: meters / distance, unit, length },
       picking: false,

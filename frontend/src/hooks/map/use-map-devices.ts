@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 
 import { DeviceType, type DeviceResponse, type TagPositionResponse } from '@/api/generated/model'
 import { getListTagPositionsQueryOptions } from '@/api/generated/positioning/positioning'
-import { useDevices } from '@/hooks/api/use-devices'
+import { useDeviceList } from '@/hooks/api/use-devices'
 import { useActiveMap } from '@/hooks/api/use-maps'
 import { metersToUnit, type UnitPoint } from '@/lib/map/device-position'
 import { useDevicePositionStore } from '@/stores/ui/device-position-store'
@@ -19,7 +19,7 @@ function latestPosition(positions: TagPositionResponse[]) {
 }
 
 export function useMapDevices(): MapDevice[] {
-  const { devices } = useDevices()
+  const devices = useDeviceList()
   const { map } = useActiveMap()
   const moved = useDevicePositionStore((state) => state.positions)
   const mapId = map?.id ?? ''

@@ -1,3 +1,5 @@
+import { clamp } from '@/lib/math'
+
 // Everything the app keeps in the browser, by what it is: settings are what the Settings dialog
 // edits, view is what the sidebars and the map remember, workspace is what is open. Of server
 // data only ids are stored.
@@ -30,5 +32,5 @@ export function readNumberInRange(value: unknown, min: number, max: number, fall
     return fallback
   }
 
-  return Math.min(max, Math.max(min, value))
+  return clamp(value, min, max)
 }
