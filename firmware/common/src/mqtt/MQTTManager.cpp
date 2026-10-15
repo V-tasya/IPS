@@ -76,4 +76,24 @@ namespace common
             }
         }
     }
+
+    void MQTTManager::publishServiceTelemetry(const ServiceTelemetryDTO &payload)
+    {
+        gson::Str rawJson;
+        rawJson('{');
+        rawJson[F("mac")] = payload.macAddress.getEUI48Str();
+        rawJson[F("ts")] = payload.timestamp;
+        rawJson[F("type")] = payload.type;
+        rawJson[F("st")] = payload.status;
+        rawJson[F("error")] = payload.errorCode;
+        rawJson[F("bat")] = payload.batteryLevel;
+        rawJson('}');
+
+        StringN<64> topic;
+        topic += F("ips/v1/device/");
+        topic += payload.macAddress.getEUI48Str();
+        topic += F("/service");
+
+        mqttClient.publish(topic.c_str(), rawJson.buf(), false);
+    }
 }
