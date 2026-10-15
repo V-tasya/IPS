@@ -1,0 +1,52 @@
+from typing import Any
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ips.domains.devices.models import AnchorPlacement, Device, DeviceType
+from ips.domains.devices.repository import DeviceRepository
+from ips.domains.maps.models import Map
+from ips.domains.maps.repository import MapRepository
+from ips.domains.mqtt_client.mqtt_listener import message
+from ips.domains.positioning.repository import PositioningRepository
+from ips.domains.positioning.schemas import TagPositionResponse, UwbMeasurementResponse
+from ips.domains.telemetry.repository import TelemetryRepository
+from ips.domains.wifi_networks.repository import WifiNetworkRepository
+
+
+class MqttService:
+  def __init__(self, db_session: AsyncSession) -> None:
+    self.db_session = db_session
+
+    self.devices = DeviceRepository(self.db_session)
+    self.maps = MapRepository(self.db_session)
+    self.positioning = PositioningRepository(self.db_session)
+    self.telemetry = TelemetryRepository(self.db_session)
+    self.wifi_networks = WifiNetworkRepository(self.db_session)
+
+  async def process_incoming_message(self, payload_dict: dict, message_type: str) -> None:
+    if message_type == "service":
+      await self._process_service_telemetry(payload_dict)
+
+    elif message_type == "uwb":
+      await self._process_uwb_telemetry(payload_dict)
+
+    elif message_type == "uwb_scan":
+      await self._process_uwb_scan_telemetry(payload_dict)
+
+    else:
+      raise ValueError(f"Unknown telemetry type: {message_type}")
+
+    # metody dla repo
+    # save data to the database:
+    # await telemetry_repository.save(self.db_session, validated_data)
+
+  async def _process_service_telemetry(self, payload_dict: dict[str, Any]) -> None:
+    device = Device(mac=payload_dict["mac"], name=None, type=DeviceType(payload_dict["type"]))
+    # name = none??
+    await self.devices.add(device)
+
+  async def _process_uwb_telemetry(self, payload_dict: dict[str, Any]) -> None:
+    pass
+
+  async def _process_uwb_scan_telemetry(self, payload_dict: dict[str, Any]) -> None:
+    pass

@@ -5,11 +5,13 @@ from fastapi_mqtt import FastMQTT, MQTTConfig
 from gmqtt import Client as MQTTClient
 
 from ips.core.config import get_settings
+from ips.db.instance import db
 from ips.domains.mqtt_client.income_schemas import (
   ServiceTelemetrySchema,
   UwbScanTelemetrySchema,
   UwbTelemetrySchema,
 )
+from ips.domains.mqtt_client.service import MqttService
 
 settings = get_settings()
 print(
@@ -33,17 +35,34 @@ async def message(client: MQTTClient, topic, payload, qos, properties: Any = Non
     if "st" in data:
       validated_data = ServiceTelemetrySchema(**data)
       print("Telemetry:", validated_data)
-      # await telemetry_service.save_service_telemetry(validated_data)
+
+      payload_dict_st = validated_data.model_dump()
+      async with db.session() as session:
+        service = MqttService(session)
+        await service.process_incoming_message(payload_dict_st, "service")
+        await session.commit()
 
     elif "scans" in data:
-      validated_data = UwbScanTelemetrySchema(**data)
+      validated_data = UwbScanTelemetrySchema(
+        **data
+      )  # добавить или и другой схемат, потому что сканс есть в 2ух файлах!!!
       print("Scans:", validated_data)
-      # await telemetry_service.save_uwb_scan_telemetry(validated_data)
+
+      payload_dict_scans = validated_data.model_dump()
+      async with db.session() as session:
+        service = MqttService(session)
+        await service.process_incoming_message(payload_dict_scans, "scans")
+        await session.commit()
 
     elif "uwb" in data:
       validated_data = UwbTelemetrySchema(**data)
       print("UWB:", validated_data)
-      # await telemetry_service.save_uwb_telemetry(validated_data)
+
+      payload_dict_uwb = validated_data.model_dump()
+      async with db.session() as session:
+        service = MqttService(session)
+        await service.process_incoming_message(payload_dict_uwb, "uwb")
+        await session.commit()
 
     else:
       print("Unrecognise format")
