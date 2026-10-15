@@ -1,6 +1,6 @@
 $schema: https://json-schema.org/draft/2020-12/schema
-title: UwbScanTelemetry
-description: Schema for UWB positioning and Wireless Scan telemetry
+title: UwbScanSnapshotTelemetry
+description: Event-driven, on-demand payload schema for single-shot UWB positioning and wireless scan telemetry. Triggered manually or by an explicit action (non-streaming, point-in-time snapshot)
 type: object
 required:
   - mac # mac_address
@@ -108,6 +108,7 @@ properties:
             required:
               - mac # mac_address of the network
               - ssid # ssid of the network
+              - channel # channel of the network
               - rssi # rssi received signal strength indicator in dBm
             properties:
               mac:
@@ -123,6 +124,13 @@ properties:
                 description: SSID of the network
                 examples:
                   - "MyWiFiNetwork"
+              channel:
+                type: integer
+                description: Channel of the network
+                minimum: 1
+                maximum: 13
+                examples:
+                  - 6
               rssi:
                 type: number
                 description: Received signal strength indicator in dBm
@@ -169,22 +177,28 @@ examples:
         net:
           - mac: "AABBCC112233"
             ssid: Office_Guest
+            сhannel: 6
             rssi: -65
           - mac: "AABBCC112213"
             ssid: Home
+            сhannel: 11
             rssi: -65
           - mac: "AABBCC112234"
             ssid: Office
+            сhannel: 1
             rssi: -65
       - dt: 101
         type: "wifi"
         net:
           - mac: "AABBCC112233"
             ssid: Office_Guest
+            сhannel: 6
             rssi: -65
           - mac: "AABBCC112233"
+          - сhannel: 6
             ssid: Home
             rssi: -65
           - mac: "AABBCC112234"
+          - сhannel: 1
             ssid: Office
             rssi: -65

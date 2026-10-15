@@ -1,6 +1,6 @@
 $schema: https://json-schema.org/draft/2020-12/schema
-title: UwbTelemetry
-description: chema for UWB positioning telemetry
+title: UwbSnapshotTelemetry
+description: On-demand, point-in-time payload schema for discrete UWB positioning telemetry (non-streaming, single-shot snapshot)
 type: object
 required:
   - mac # mac_address
