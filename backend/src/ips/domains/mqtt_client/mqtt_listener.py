@@ -7,9 +7,9 @@ from gmqtt import Client as MQTTClient
 from ips.core.config import get_settings
 from ips.db.instance import db
 from ips.domains.mqtt_client.income_schemas import (
+  ScanSnapshotSchema,
   ServiceTelemetrySchema,
   UwbScanTelemetrySchema,
-  UwbTelemetrySchema,
 )
 from ips.domains.mqtt_client.service import MqttService
 
@@ -42,10 +42,8 @@ async def message(client: MQTTClient, topic, payload, qos, properties: Any = Non
         await service.process_incoming_message(payload_dict_st, "service")
         await session.commit()
 
-    elif "scans" in data:
-      validated_data = UwbScanTelemetrySchema(
-        **data
-      )  # добавить или и другой схемат, потому что сканс есть в 2ух файлах!!!
+    elif "scans" in data and "uwb" not in data:
+      validated_data = ScanSnapshotSchema(**data)
       print("Scans:", validated_data)
 
       payload_dict_scans = validated_data.model_dump()
@@ -55,7 +53,7 @@ async def message(client: MQTTClient, topic, payload, qos, properties: Any = Non
         await session.commit()
 
     elif "uwb" in data:
-      validated_data = UwbTelemetrySchema(**data)
+      validated_data = UwbScanTelemetrySchema(**data)
       print("UWB:", validated_data)
 
       payload_dict_uwb = validated_data.model_dump()

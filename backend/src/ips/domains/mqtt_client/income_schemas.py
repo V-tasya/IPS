@@ -2,8 +2,9 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-
 # service json schema
+
+
 class ServiceTelemetrySchema(BaseModel):
   mac: str = Field(..., pattern="^[0-9A-F]{12}$")
   ts: int
@@ -13,6 +14,8 @@ class ServiceTelemetrySchema(BaseModel):
 
 
 # uwb-scan schema
+
+
 class NetworkScanItemSchema(BaseModel):
   mac: str = Field(..., pattern="^[0-9A-F]{12}$")
   ssid: str
@@ -48,7 +51,38 @@ class UwbScanTelemetrySchema(BaseModel):
 # scan snapshot schema
 
 
-class UwbTelemetrySchema(BaseModel):
+class ScanSnapshotSchema(BaseModel):
+  mac: str = Field(..., pattern="^[0-9A-F]{12}$")
+  ts: int
+  scans: list[NetworkScanItemSchema]
+
+
+# scan-config schema
+
+
+class ScanConfigNet(BaseModel):
+  mac: str = Field(..., pattern="^[0-9A-F]{12}$")
+  ssid: str
+  channel: int = Field(..., ge=1, le=13)
+
+
+class ScanConfigSchema(BaseModel):
+  net: list[ScanConfigNet]
+
+
+# uwb-snapshot.telemetry schema
+
+
+class UwbAnchorSnapshotSchema(BaseModel):
   mac: str = Field(..., pattern="^[0-9A-F]{12}$")
   ts: int
   uwb: list[UwbMeasurementSchema]
+
+
+# uwb realtime schema
+
+
+class UwbRealtimeSchema(BaseModel):
+  mac: str = Field(..., pattern="^[0-9A-F]{12}$")
+  ts: int
+  anc: list[UwbAnchorSchema]
