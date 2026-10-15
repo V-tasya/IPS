@@ -8,13 +8,13 @@ struct WiFiNetworkDTO
     String32 ssid;
     int rssi;
     int channel;
-    MacAddress mac;
+    MacAddress macAddress;
 
-    WiFiNetworkDTO(const char *ssid, int rssi, int channel, const char *mac)
+    WiFiNetworkDTO(const char *ssid, int rssi, int channel, const MacAddress &macAddress)
         : ssid(ssid),
           rssi(rssi),
           channel(channel),
-          mac(mac)
+          macAddress(macAddress)
     {
     }
 
