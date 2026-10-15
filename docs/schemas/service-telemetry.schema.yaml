@@ -6,6 +6,7 @@ required:
   - mac # mac_address
   - ts # timestamp in Unix time (milliseconds since Unix Epoch)
   - type # device_type
+  - bat # battery level
   - st # device_status
 properties:
   mac:
