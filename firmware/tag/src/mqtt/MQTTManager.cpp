@@ -14,6 +14,9 @@ namespace tag
 
     void MQTTManager::publishScanSnapshotTelemetry(const ScanSnapshotTelemetryDTO &payload)
     {
+        logger.log(LOG_DEBUG, []()
+                   { return F("(MQTTManager::publishScanSnapshotTelemetry) Publishing scan-snapshot-telemetry payload to MQTT broker..."); });
+
         gson::Str rawJson;
         rawJson('{');
         rawJson[F("mac")] = payload.macAddress.getEUI48Str();
@@ -26,7 +29,7 @@ namespace tag
             rawJson[F("ssid")] = scan.ssid;
             rawJson[F("rssi")] = scan.rssi;
             rawJson[F("channel")] = scan.channel;
-            rawJson[F("mac")] = scan.mac.getEUI48Str();
+            rawJson[F("mac")] = scan.macAddress.getEUI48Str();
             rawJson('}');
             if (i < payload.scans.size() - 1)
             {
@@ -41,11 +44,23 @@ namespace tag
         topic += mac.getEUI48Str();
         topic += F("/telemetry/scan");
 
+        logger.log(LOG_DEBUG, [&topic, &rawJson]()
+                   { String256 buf;
+            buf += F("(MQTTManager::publishScanSnapshotTelemetry) Publishing to topic: '");
+            buf += topic;
+            buf += F("' Payload: '");
+            buf += rawJson.buf();
+            buf += F("'");
+            return buf; });
+
         mqttClient.publish(topic.c_str(), rawJson.buf(), true);
     }
 
     void MQTTManager::publishUWBRealtimeTelemetry(const UWBRealtimeTelemetryDTO &payload)
     {
+        logger.log(LOG_DEBUG, []()
+                   { return F("(MQTTManager::publishUWBRealtimeTelemetry) Publishing UWB-realtime-telemetry payload to MQTT broker..."); });
+
         gson::Str rawJson;
         rawJson('{');
         rawJson[F("mac")] = payload.macAddress.getEUI48Str();
@@ -77,11 +92,23 @@ namespace tag
         topic += mac.getEUI48Str();
         topic += F("/telemetry/uwb-realtime");
 
+        logger.log(LOG_DEBUG, [&topic, &rawJson]()
+                   { String256 buf;
+            buf += F("(MQTTManager::publishUWBRealtimeTelemetry) Publishing to topic: '");
+            buf += topic;
+            buf += F("' Payload: '");
+            buf += rawJson.buf();
+            buf += F("'");
+            return buf; });
+
         mqttClient.publish(topic.c_str(), rawJson.buf(), true);
     }
 
     void MQTTManager::publishUWBSnapshotTelemetry(const UWBSnapshotTelemetryDTO &payload)
     {
+        logger.log(LOG_DEBUG, []()
+                   { return F("(MQTTManager::publishUWBSnapshotTelemetry) Publishing UWB-snapshot-telemetry payload to MQTT broker..."); });
+
         gson::Str rawJson;
         rawJson('{');
         rawJson[F("mac")] = payload.macAddress.getEUI48Str();
@@ -126,11 +153,23 @@ namespace tag
         topic += mac.getEUI48Str();
         topic += F("/telemetry/uwb");
 
+        logger.log(LOG_DEBUG, [&topic, &rawJson]()
+                   { String256 buf;
+            buf += F("(MQTTManager::publishUWBSnapshotTelemetry) Publishing to topic: '");
+            buf += topic;
+            buf += F("' Payload: '");
+            buf += rawJson.buf();
+            buf += F("'");
+            return buf; });
+
         mqttClient.publish(topic.c_str(), rawJson.buf(), true);
     }
 
     void MQTTManager::publishUWBScanSnapshotTelemetry(const UWBScanSnapshotTelemetryDTO &payload)
     {
+        logger.log(LOG_DEBUG, []()
+                   { return F("(MQTTManager::publishUWBScanSnapshotTelemetry) Publishing UWB-scan-snapshot-telemetry payload to MQTT broker..."); });
+
         gson::Str rawJson;
         rawJson('{');
         rawJson[F("mac")] = payload.macAddress.getEUI48Str();
@@ -181,7 +220,7 @@ namespace tag
             {
                 const WiFiNetworkDTO &network = snapshot.networks[j];
                 rawJson('{');
-                rawJson[F("mac")] = network.mac.getEUI48Str();
+                rawJson[F("mac")] = network.macAddress.getEUI48Str();
                 rawJson[F("ssid")] = network.ssid;
                 rawJson[F("channel")] = network.channel;
                 rawJson[F("rssi")] = network.rssi;
@@ -206,6 +245,15 @@ namespace tag
         topic += F("ips/v1/tag/");
         topic += mac.getEUI48Str();
         topic += F("/telemetry/uwb-scan");
+
+        logger.log(LOG_DEBUG, [&topic, &rawJson]()
+                   { String256 buf;
+            buf += F("(MQTTManager::publishUWBScanSnapshotTelemetry) Publishing to topic: '");
+            buf += topic;
+            buf += F("' Payload: '");
+            buf += rawJson.buf();
+            buf += F("'");
+            return buf; });
 
         mqttClient.publish(topic.c_str(), rawJson.buf(), true);
     }

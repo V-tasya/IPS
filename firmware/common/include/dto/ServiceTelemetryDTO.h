@@ -12,8 +12,8 @@ struct ServiceTelemetryDTO
     int errorCode;
     int batteryLevel;
 
-    ServiceTelemetryDTO(const char *macAddressStr, unsigned long timestamp, const char *type, const char *status, int errorCode, int batteryLevel)
-        : macAddress(macAddressStr), timestamp(timestamp), type(type), status(status), errorCode(errorCode), batteryLevel(batteryLevel) {}
+    ServiceTelemetryDTO(const MacAddress &macAddress, unsigned long timestamp, const char *type, const char *status, int errorCode, int batteryLevel)
+        : macAddress(macAddress), timestamp(timestamp), type(type), status(status), errorCode(errorCode), batteryLevel(batteryLevel) {}
 
     ServiceTelemetryDTO(const ServiceTelemetryDTO &other) = default;
     ServiceTelemetryDTO(ServiceTelemetryDTO &&other) = default;

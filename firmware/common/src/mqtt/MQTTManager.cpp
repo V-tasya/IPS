@@ -14,7 +14,7 @@ namespace common
 
     void MQTTManager::begin()
     {
-        logger.log(LOG_INFO, [this]()
+        logger.log(LOG_INFO, []()
                    { return F("(MQTTManager::begin) Initializing..."); });
 
         mqttClient.setServer(MQTT_SERVER, MQTT_PORT);
@@ -77,15 +77,23 @@ namespace common
         }
     }
 
+    bool MQTTManager::isConnected()
+    {
+        return mqttClient.connected();
+    }
+
     void MQTTManager::publishServiceTelemetry(const ServiceTelemetryDTO &payload)
     {
+        logger.log(LOG_DEBUG, []()
+                   { return F("(MQTTManager::publishServiceTelemetry) Publishing service-telemetry payload to MQTT broker..."); });
+
         gson::Str rawJson;
         rawJson('{');
         rawJson[F("mac")] = payload.macAddress.getEUI48Str();
         rawJson[F("ts")] = payload.timestamp;
         rawJson[F("type")] = payload.type;
         rawJson[F("st")] = payload.status;
-        rawJson[F("error")] = payload.errorCode;
+        // rawJson[F("error")] = payload.errorCode; //TODO: add error code to schema
         rawJson[F("bat")] = payload.batteryLevel;
         rawJson('}');
 
@@ -93,6 +101,15 @@ namespace common
         topic += F("ips/v1/device/");
         topic += payload.macAddress.getEUI48Str();
         topic += F("/service");
+
+        logger.log(LOG_DEBUG, [&topic, &rawJson]()
+                   { String256 buf;
+            buf += F("(MQTTManager::publishServiceTelemetry) Publishing to topic: '");
+            buf += topic;
+            buf += F("' Payload: '");
+            buf += rawJson.buf();
+            buf += F("'");
+            return buf; });
 
         mqttClient.publish(topic.c_str(), rawJson.buf(), false);
     }

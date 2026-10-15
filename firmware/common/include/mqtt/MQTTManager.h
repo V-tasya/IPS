@@ -42,7 +42,8 @@ namespace common
     virtual void tick();
     static MQTTManager &init(Logger &logger, const MacAddress &mac);
     virtual ~MQTTManager() = default;
-
+    
+    bool isConnected();
     void publishServiceTelemetry(const ServiceTelemetryDTO &payload);
     
   protected:
