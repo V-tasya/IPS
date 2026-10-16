@@ -1,17 +1,33 @@
 import type { Node as KonvaNode } from 'konva/lib/Node'
 import type { Stage as KonvaStage } from 'konva/lib/Stage'
-import { useEffect, useRef, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, type RefObject } from 'react'
 
 import type { MapPoint } from '@/lib/map/map-geometry'
 
 const DRAG_THRESHOLD_PX = 4
+// How much the map zooms for a pixel of wheel movement: a notch of a mouse wheel (about 100 px)
+// zooms by about 15%. A touchpad sends many small movements instead, so it zooms smoothly.
+const ZOOM_PER_PIXEL = Math.log(1.15) / 100
+// A pinch on a touchpad arrives as a wheel with Ctrl held, and with much smaller movements.
+const PINCH_BOOST = 8
+// One event zooms by at most this much, for wheels that report big jumps.
+const MAX_ZOOM_STEP = Math.log(1.3)
+
+// Lines and pages of a wheel in pixels, as most mice report them.
+function wheelPixels(event: WheelEvent, pageHeight: number) {
+  if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) {
+    return event.deltaY * 16
+  }
+  return event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? event.deltaY * pageHeight : event.deltaY
+}
+const MENU_CLOSED_SYNC_MS = 120
 
 export type MapGestureHandlers = {
-  onWheelZoom: (pointer: MapPoint, direction: 1 | -1) => void
+  onWheelZoom: (pointer: MapPoint, factor: number) => void
   onPanBy: (dx: number, dy: number) => void
   onDevicePointerDown: (id: string) => 'armed' | 'select'
   onDeviceClick: (id: string) => void
-  onBackgroundClick: () => void
+  onBackgroundClick: (point: MapPoint) => void
   onDeviceDragBy: (dx: number, dy: number) => void
   onDeviceDragEnd: () => void
   onMapPointer: (point: MapPoint | null) => void
@@ -41,6 +57,8 @@ function findAttr(node: KonvaNode | null, name: string) {
 }
 
 // Panning, zooming, clicking and dragging devices on the element the returned ref is put on.
+// `onMenuOpenChange` goes to the context menu: while it is open the map has no pointer, and when it
+// closes the map learns where the pointer is without waiting for it to move.
 export function useMapGestures(
   stageRef: RefObject<KonvaStage | null>,
   { handlers, calibrating, measuring }: MapGestureOptions
@@ -58,6 +76,9 @@ export function useMapGestures(
   })
   // The pointer listeners are attached once and read what the last render passed.
   const latestRef = useRef({ handlers, calibrating, measuring })
+  // Where the pointer last was anywhere on the page, in client pixels.
+  const pointerRef = useRef<MapPoint | null>(null)
+  const syncTimerRef = useRef<number | undefined>(undefined)
 
   useEffect(() => {
     latestRef.current = { handlers, calibrating, measuring }
@@ -77,7 +98,12 @@ export function useMapGestures(
     const onWheel = (event: WheelEvent) => {
       event.preventDefault()
       const point = localPoint(event)
-      latestRef.current.handlers.onWheelZoom(point, event.deltaY < 0 ? 1 : -1)
+      const pixels = wheelPixels(event, node.clientHeight)
+      const step = -pixels * ZOOM_PER_PIXEL * (event.ctrlKey ? PINCH_BOOST : 1)
+      latestRef.current.handlers.onWheelZoom(
+        point,
+        Math.exp(Math.max(-MAX_ZOOM_STEP, Math.min(MAX_ZOOM_STEP, step)))
+      )
     }
 
     const capturePointer = (event: PointerEvent) => {
@@ -226,10 +252,16 @@ export function useMapGestures(
       node.style.cursor = ''
       releasePointer(event)
       if (!panRef.current.moved && event.type === 'pointerup') {
-        latestRef.current.handlers.onBackgroundClick()
+        latestRef.current.handlers.onBackgroundClick(localPoint(event))
       }
     }
 
+    const trackPointer = (event: PointerEvent) => {
+      pointerRef.current = { x: event.clientX, y: event.clientY }
+    }
+
+    window.addEventListener('pointermove', trackPointer, { capture: true, passive: true })
+    window.addEventListener('pointerdown', trackPointer, { capture: true, passive: true })
     node.addEventListener('wheel', onWheel, { passive: false, capture: true })
     node.addEventListener('pointerdown', onPointerDown, { capture: true })
     node.addEventListener('pointermove', onPointerMove, { capture: true })
@@ -238,6 +270,8 @@ export function useMapGestures(
     node.addEventListener('pointerleave', onPointerLeave)
 
     return () => {
+      window.removeEventListener('pointermove', trackPointer, { capture: true })
+      window.removeEventListener('pointerdown', trackPointer, { capture: true })
       node.removeEventListener('wheel', onWheel, { capture: true })
       node.removeEventListener('pointerdown', onPointerDown, { capture: true })
       node.removeEventListener('pointermove', onPointerMove, { capture: true })
@@ -247,5 +281,38 @@ export function useMapGestures(
     }
   }, [stageRef])
 
-  return containerRef
+  useEffect(() => () => window.clearTimeout(syncTimerRef.current), [])
+
+  const syncPointer = useCallback(() => {
+    const node = containerRef.current
+    const pointer = pointerRef.current
+    if (!node || !pointer) {
+      return
+    }
+
+    const rect = node.getBoundingClientRect()
+    const inside =
+      pointer.x >= rect.left &&
+      pointer.x <= rect.right &&
+      pointer.y >= rect.top &&
+      pointer.y <= rect.bottom
+    latestRef.current.handlers.onMapPointer(
+      inside ? { x: pointer.x - rect.left, y: pointer.y - rect.top } : null
+    )
+  }, [])
+
+  const onMenuOpenChange = useCallback(
+    (open: boolean) => {
+      window.clearTimeout(syncTimerRef.current)
+      if (open) {
+        latestRef.current.handlers.onMapPointer(null)
+        return
+      }
+
+      syncTimerRef.current = window.setTimeout(syncPointer, MENU_CLOSED_SYNC_MS)
+    },
+    [syncPointer]
+  )
+
+  return { containerRef, onMenuOpenChange }
 }

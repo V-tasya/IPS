@@ -20,10 +20,8 @@ import {
   useCollapsibleSidebar
 } from '@/hooks/ui/use-collapsible-sidebar'
 import { useMediaQuery } from '@/hooks/ui/use-media-query'
+import { DESKTOP_MEDIA_QUERY } from '@/lib/breakpoints'
 import { cn } from '@/lib/utils'
-
-// Below lg: sidebars become overlay sheets; at lg+: resizable panels.
-const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)'
 
 function LeftSidebarContent() {
   return (

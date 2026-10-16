@@ -33,10 +33,14 @@ export function MapStage({
   contextMenu,
   children
 }: MapStageProps) {
-  const containerRef = useMapGestures(stageRef, { handlers, calibrating, measuring })
+  const { containerRef, onMenuOpenChange } = useMapGestures(stageRef, {
+    handlers,
+    calibrating,
+    measuring
+  })
 
   return (
-    <ContextMenu>
+    <ContextMenu onOpenChange={onMenuOpenChange}>
       <ContextMenuTrigger asChild>
         <div
           ref={containerRef}

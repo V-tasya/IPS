@@ -6,12 +6,7 @@ import { FloorPlanPicker } from '@/components/dashboard/floor-plan/floor-plan-pi
 import { MapCanvas } from '@/components/dashboard/map/map-canvas'
 import { MapContextMenuContent } from '@/components/dashboard/map/map-context-menu'
 import { MapControls } from '@/components/dashboard/map/map-controls'
-import {
-  FloorPlanLoading,
-  HeatmapInspectBoxes,
-  MeasureLabel,
-  SelectedDeviceBox
-} from '@/components/dashboard/map/map-overlays'
+import { FloorPlanLoading, MapPopups } from '@/components/dashboard/map/map-overlays'
 import { MapScale } from '@/components/dashboard/map/map-scale'
 import { useDeviceList } from '@/hooks/api/use-devices'
 import { useHeatmapInspect } from '@/hooks/map/use-heatmap-inspect'
@@ -88,7 +83,10 @@ export function FloorPlanViewer({
     onPanBy: viewport.panBy,
     onDevicePointerDown: interaction.onDevicePointerDown,
     onDeviceClick: interaction.onDeviceClick,
-    onBackgroundClick: interaction.onBackgroundClick,
+    onBackgroundClick: (point) => {
+      interaction.onBackgroundClick()
+      heatmap.tapSample(point)
+    },
     onDeviceDragBy: interaction.onDeviceDragBy,
     onDeviceDragEnd: interaction.onDeviceDragEnd,
     onMapPointer: (point) => {
@@ -136,20 +134,31 @@ export function FloorPlanViewer({
           <FloorPlanLoading />
         </div>
       ) : null}
-      <HeatmapInspectBoxes
-        cursorBox={heatmap.cursorBox}
-        sampleBox={heatmap.sampleBox}
-        detailed={heatmap.detailed}
-        inverted={heatmap.inverted}
-      />
-      {interaction.selectedDevice ? (
-        <SelectedDeviceBox
-          device={interaction.selectedDevice}
+      {/* The sidebars lie over the map, so the boxes are cut off where they begin. */}
+      <div
+        className="pointer-events-none absolute inset-0 z-20"
+        style={{ clipPath: `inset(0 ${controlsOffsetRight}px 0 ${controlsOffsetLeft}px)` }}
+      >
+        <MapPopups
+          bounds={{
+            left: controlsOffsetLeft,
+            top: 0,
+            right: width - controlsOffsetRight,
+            bottom: height
+          }}
           view={view}
+          cursorBox={heatmap.cursorBox}
+          rowsAt={heatmap.rowsAt}
+          sampleBox={heatmap.sampleBox}
+          detailed={heatmap.detailed}
+          inverted={heatmap.inverted}
+          selectedDevice={interaction.selectedDevice}
           dimmed={interaction.dragging}
+          measuring={tools.measuring}
+          measurePoints={tools.measurePoints}
+          calibration={tools.calibration}
         />
-      ) : null}
-      <MeasureLabel points={tools.measurePoints} view={view} calibration={tools.calibration} />
+      </div>
       <MapScale
         scale={viewport.scale}
         status={tools.scaleStatus}

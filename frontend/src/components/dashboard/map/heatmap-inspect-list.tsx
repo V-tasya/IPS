@@ -6,35 +6,23 @@ import { mapColorHex } from '@/lib/map/map-colors'
 import { cn } from '@/lib/utils'
 import { useSettingsStore } from '@/stores/ui/settings-store'
 
-export function HeatmapInspectBox({
-  left,
-  top,
+export function HeatmapInspectList({
   rows,
   detailed,
-  inverted,
-  align = 'cursor'
+  inverted
 }: {
-  left: number
-  top: number
   rows: HeatmapInspectRow[]
   // Every network is listed, so the chosen one stands out.
   detailed: boolean
   // Colors a strong signal as the bad end of the scale.
   inverted: boolean
-  align?: 'cursor' | 'left'
 }) {
   const { lowColor, highColor, intensity } = useSettingsStore((state) => state.heatmap)
   const low = mapColorHex(inverted ? highColor : lowColor)
   const high = mapColorHex(inverted ? lowColor : highColor)
 
   return (
-    <ul
-      className={cn(
-        'pointer-events-none absolute z-20 space-y-0.5 rounded-md border bg-popover px-2 py-1 text-xs whitespace-nowrap text-popover-foreground shadow-md',
-        align === 'left' && '-translate-x-full -translate-y-1/2'
-      )}
-      style={{ left, top }}
-    >
+    <ul className="space-y-0.5 whitespace-nowrap">
       {rows.map((row) => (
         <li
           key={row.id}

@@ -7,37 +7,19 @@ import { DetailItem, DetailList } from '@/components/dashboard/sidebar/sidebar-r
 import { useDeviceStates } from '@/hooks/api/use-device-states'
 import { deviceLabel, deviceStatusLabel, formatBattery } from '@/lib/devices'
 import { formatMac, formatRelativeTime } from '@/lib/format'
-import { cn } from '@/lib/utils'
 
 const TYPE_LABELS: Record<DeviceType, string> = {
   [DeviceType.anchor]: 'Anchor',
   [DeviceType.tag]: 'Tag'
 }
 
-export function DeviceInfoBox({
-  device,
-  left,
-  top,
-  dimmed
-}: {
-  device: DeviceResponse
-  left: number
-  top: number
-  // Fades the box while its device is dragged, so it does not cover where the device goes.
-  dimmed: boolean
-}) {
+export function DeviceInfo({ device }: { device: DeviceResponse }) {
   const deviceIds = useMemo(() => [device.id], [device.id])
   const latest = useDeviceStates(deviceIds)[device.id]
   const status = latest === undefined ? undefined : (latest.state?.status ?? null)
 
   return (
-    <div
-      className={cn(
-        'pointer-events-none absolute z-20 w-max -translate-y-1/2 rounded-md border bg-popover px-2.5 py-2 text-xs text-popover-foreground shadow-md transition-opacity',
-        dimmed && 'opacity-15'
-      )}
-      style={{ left, top }}
-    >
+    <>
       <p className="mb-1.5 flex items-baseline justify-between gap-4 text-sm font-medium">
         <span className="font-mono">{deviceLabel(device)}</span>
         <span className="text-xs font-normal text-muted-foreground">
@@ -59,6 +41,6 @@ export function DeviceInfoBox({
           Drag to move
         </p>
       ) : null}
-    </div>
+    </>
   )
 }
