@@ -37,7 +37,7 @@ export function DeviceRow({
       header={
         <>
           <DeviceStatusDot status={status} />
-          <span className="min-w-0 flex-1 truncate">{deviceLabel(device)}</span>
+          <span className="min-w-0 flex-1 truncate font-mono">{deviceLabel(device)}</span>
           {battery === null ? null : <BatteryIndicator level={battery} />}
         </>
       }

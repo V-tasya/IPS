@@ -46,7 +46,7 @@ export function MapScale({
           style={{ left: width - tick, width: tick, height: cap }}
         />
       </div>
-      <p className="mt-1 text-center text-[11px] leading-none opacity-70">{bar.label}</p>
+      <p className="mt-1 text-center font-mono text-[11px] leading-none opacity-70">{bar.label}</p>
     </>
   )
 

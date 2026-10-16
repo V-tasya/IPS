@@ -34,11 +34,11 @@ export function HeatmapLegend({ variant }: { variant: keyof typeof VARIANTS }) {
       <div className="flex items-start justify-between gap-4 text-xs">
         <div>
           <p className="font-medium">{left.label}</p>
-          <p className="text-muted-foreground">{left.value}</p>
+          <p className="font-mono text-muted-foreground tabular-nums">{left.value}</p>
         </div>
         <div className="text-right">
           <p className="font-medium">{right.label}</p>
-          <p className="text-muted-foreground">{right.value}</p>
+          <p className="font-mono text-muted-foreground tabular-nums">{right.value}</p>
         </div>
       </div>
     </>

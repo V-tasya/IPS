@@ -39,7 +39,9 @@ export function DetailItem({ label, children }: { label: string; children: React
   return (
     <>
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="flex min-w-0 items-center justify-end gap-1.5 text-right">{children}</dd>
+      <dd className="flex min-w-0 items-center justify-end gap-1.5 text-right font-mono tabular-nums">
+        {children}
+      </dd>
     </>
   )
 }

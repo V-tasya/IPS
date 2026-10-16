@@ -40,7 +40,7 @@ export function FloorPlanSource() {
                 maxLength={FLOOR_PLAN_NAME_MAX_LENGTH}
                 onRename={(name) => void renameFloorPlan(name)}
               />
-              <p className="truncate text-xs text-muted-foreground tabular-nums">
+              <p className="truncate font-mono text-xs text-muted-foreground tabular-nums">
                 {calibration
                   ? `${formatMapDistance(source.naturalWidth, calibration)} × ${formatMapDistance(source.naturalHeight, calibration)}`
                   : `${source.naturalWidth} × ${source.naturalHeight} px`}

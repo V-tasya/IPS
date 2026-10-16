@@ -52,14 +52,14 @@ function ChannelRankingRow({
         )}
         onClick={onSelect}
       >
-        <span className="w-4 text-right tabular-nums">{summary.channel}</span>
+        <span className="w-4 text-right font-mono tabular-nums">{summary.channel}</span>
         <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-foreground/10">
           <span
             className="block h-full rounded-full"
             style={{ width: `${barPercent(summary.averageDbm)}%`, backgroundColor: fill }}
           />
         </span>
-        <span className="w-14 text-right font-normal text-muted-foreground tabular-nums">
+        <span className="w-14 text-right font-mono font-normal text-muted-foreground tabular-nums">
           {formatDbm(summary.averageDbm)}
         </span>
         <span className="w-7 text-left font-medium text-emerald-600 dark:text-emerald-400">
@@ -97,6 +97,7 @@ export function ChannelHeatmap() {
                     <NameWithDetail
                       name={String(item)}
                       detail={count > 0 ? networkCountLabel(count) : null}
+                      mono="name"
                     />
                   </SelectItem>
                 )

@@ -3,7 +3,7 @@ import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 
 // An empty value is allowed: an empty VITE_API_URL means the API is on the same origin.
 function requireEnv(env: Record<string, string>, key: string): string {
@@ -12,6 +12,37 @@ function requireEnv(env: Record<string, string>, key: string): string {
     throw new Error(`Missing ${key}. Copy .env.example to .env`)
   }
   return value.trim()
+}
+
+// The browser finds a font only after it parses the CSS. A preload in the HTML fetches the latin
+// files of both fonts together with the CSS, so the first render does not flash a fallback font.
+function preloadFonts(files: RegExp[]): Plugin {
+  let base = '/'
+  return {
+    name: 'preload-fonts',
+    apply: 'build',
+    configResolved(config) {
+      base = config.base
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, context) {
+        return Object.keys(context.bundle ?? {})
+          .filter((file) => files.some((pattern) => pattern.test(file)))
+          .map((file) => ({
+            tag: 'link',
+            attrs: {
+              rel: 'preload',
+              href: `${base}${file}`,
+              as: 'font',
+              type: 'font/woff2',
+              crossorigin: ''
+            },
+            injectTo: 'head'
+          }))
+      }
+    }
+  }
 }
 
 export default defineConfig(({ command, mode }) => {
@@ -38,7 +69,11 @@ export default defineConfig(({ command, mode }) => {
         autoCodeSplitting: true
       }),
       react(),
-      tailwindcss()
+      tailwindcss(),
+      preloadFonts([
+        /\/onest-latin-wght-normal-.+\.woff2$/,
+        /\/martian-mono-latin-wght-normal-.+\.woff2$/
+      ])
     ],
     resolve: {
       alias: {

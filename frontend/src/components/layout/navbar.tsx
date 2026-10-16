@@ -44,7 +44,7 @@ export function Navbar() {
   return (
     <header className="flex h-14 shrink-0 items-center justify-between border-b px-3 sm:px-4">
       <div className="flex min-w-0 items-center gap-4 md:gap-6">
-        <h1 className="shrink-0 text-lg font-semibold tracking-tight">
+        <h1 className="shrink-0 font-mono text-lg font-semibold tracking-tight">
           <Link
             to="/"
             className="rounded-sm outline-none hover:text-foreground/80 focus-visible:ring-3 focus-visible:ring-ring/50"

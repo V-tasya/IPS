@@ -1,7 +1,8 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
-@import '@fontsource-variable/geist-mono';
+@import '@fontsource-variable/onest';
+@import '@fontsource-variable/martian-mono';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -38,9 +39,9 @@
   --sidebar-accent-foreground: oklch(0.3 0.016 62);
   --sidebar-border: oklch(0.868 0.02 78);
   --sidebar-ring: oklch(0.585 0.155 252);
-  --font-sans: 'Geist Mono Variable', ui-monospace, monospace;
-  --font-serif: 'Geist Mono Variable', ui-monospace, monospace;
-  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --font-sans: 'Onest Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Onest Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Martian Mono Variable', ui-monospace, monospace;
   --radius: 0rem;
   --shadow-x: 0px;
   --shadow-y: 1px;
@@ -93,9 +94,9 @@
   --sidebar-accent-foreground: oklch(0.97 0.001 106.424);
   --sidebar-border: oklch(0.374 0.01 67.558);
   --sidebar-ring: oklch(0.473 0.137 246.201);
-  --font-sans: 'Geist Mono Variable', ui-monospace, monospace;
-  --font-serif: 'Geist Mono Variable', ui-monospace, monospace;
-  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --font-sans: 'Onest Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Onest Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Martian Mono Variable', ui-monospace, monospace;
   --radius: 0rem;
   --shadow-x: 0px;
   --shadow-y: 1px;
@@ -179,5 +180,6 @@
   }
   html {
     @apply font-sans;
+    font-size-adjust: from-font;
   }
 }
