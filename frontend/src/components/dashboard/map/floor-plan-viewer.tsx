@@ -1,4 +1,5 @@
 import type { Stage as KonvaStage } from 'konva/lib/Stage'
+import { motion } from 'motion/react'
 import { useCallback, useMemo, useRef, useState } from 'react'
 
 import { DeviceType } from '@/api/generated/model'
@@ -20,6 +21,8 @@ import { useElementSize } from '@/hooks/ui/use-element-size'
 import { screenToWorld, type MapPoint, type MapView } from '@/lib/map/map-geometry'
 import { getMapSourceKey, getMapWorldSize, useFloorPlanStore } from '@/stores/data/floor-plan-store'
 
+const HIDDEN_MAP = { opacity: 0, scale: 0.97 }
+
 export function FloorPlanViewer({
   controlsOffsetRight = 0,
   controlsOffsetLeft = 0
@@ -38,11 +41,14 @@ export function FloorPlanViewer({
     [devices.data]
   )
   const { ref, width, height } = useElementSize<HTMLDivElement>()
+  const sourceKey = getMapSourceKey(source)
+  // A map shows up once its image is there, instead of popping in while it loads.
+  const imageShown = imageStatus === 'loaded' || imageStatus === 'error'
   const { width: worldWidth, height: worldHeight } = getMapWorldSize(source)
   const viewport = useMapViewport(
     { width: worldWidth, height: worldHeight },
     { width, height },
-    getMapSourceKey(source)
+    sourceKey
   )
   const view = useMemo(
     (): MapView => ({
@@ -104,29 +110,37 @@ export function FloorPlanViewer({
     <section aria-label="Floor plan viewer" className="relative h-full min-h-0 min-w-0 bg-muted/30">
       <div ref={ref} className="h-full w-full overflow-hidden">
         {width > 0 && height > 0 ? (
-          <MapCanvas
-            size={{ width, height }}
-            view={view}
-            stageRef={stageRef}
-            handlers={handlers}
-            calibrating={tools.picking}
-            measuring={tools.measuring}
-            contextMenu={
-              <MapContextMenuContent
-                anchors={anchors}
-                measuring={tools.hasMeasurement}
-                onPlace={(id) => interaction.placeDevice(id, contextPointRef.current)}
-                onMeasure={() => tools.beginMeasure(contextPointRef.current)}
-                onClearMeasure={tools.clearMeasure}
-              />
-            }
-            image={image}
-            devices={interaction.devices}
-            heatmapSamples={heatmap.samples}
-            scanPoints={heatmap.scanPoints}
-            calibrationSegment={tools.calibrationSegment}
-            measurePoints={tools.measurePoints}
-          />
+          <motion.div
+            key={sourceKey}
+            className="h-full w-full"
+            initial={HIDDEN_MAP}
+            animate={imageShown ? { opacity: 1, scale: 1 } : HIDDEN_MAP}
+            transition={{ duration: 0.35, ease: 'easeOut' }}
+          >
+            <MapCanvas
+              size={{ width, height }}
+              view={view}
+              stageRef={stageRef}
+              handlers={handlers}
+              calibrating={tools.picking}
+              measuring={tools.measuring}
+              contextMenu={
+                <MapContextMenuContent
+                  anchors={anchors}
+                  measuring={tools.hasMeasurement}
+                  onPlace={(id) => interaction.placeDevice(id, contextPointRef.current)}
+                  onMeasure={() => tools.beginMeasure(contextPointRef.current)}
+                  onClearMeasure={tools.clearMeasure}
+                />
+              }
+              image={image}
+              devices={interaction.devices}
+              heatmapSamples={heatmap.samples}
+              scanPoints={heatmap.scanPoints}
+              calibrationSegment={tools.calibrationSegment}
+              measurePoints={tools.measurePoints}
+            />
+          </motion.div>
         ) : null}
       </div>
       {loadingPlan || imageStatus === 'loading' ? (

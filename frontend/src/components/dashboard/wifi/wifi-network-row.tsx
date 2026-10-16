@@ -10,20 +10,24 @@ import { useSettingsStore } from '@/stores/ui/settings-store'
 
 export function WifiNetworkRow({
   network,
-  signal
+  signal,
+  reachable
 }: {
   network: WifiNetworkResponse
   signal: WifiMeasurementResponse | null | undefined
+  // Seen by the latest scan of the tag.
+  reachable: boolean
 }) {
   const showDebugInfo = useSettingsStore((state) => state.showDebugInfo)
-  const reading = signal ? formatDbm(signal.rssi_dbm) : EMPTY_VALUE
+  const unreachable = Boolean(signal) && !reachable
+  const reading = !signal ? EMPTY_VALUE : unreachable ? 'Unreachable' : formatDbm(signal.rssi_dbm)
 
   return (
     <SidebarRow
       value={network.id}
       header={
         <>
-          <WifiSignalIcon level={wifiSignalLevel(signal?.rssi_dbm)} />
+          <WifiSignalIcon level={reachable ? wifiSignalLevel(signal?.rssi_dbm) : 0} />
           <span
             className={cn(
               'min-w-0 flex-1 truncate',
@@ -35,7 +39,12 @@ export function WifiNetworkRow({
           {signal === undefined ? (
             <Skeleton className="h-3 w-12 shrink-0" />
           ) : (
-            <span className="shrink-0 font-mono text-xs font-normal text-muted-foreground tabular-nums">
+            <span
+              className={cn(
+                'shrink-0 text-xs font-normal text-muted-foreground',
+                !unreachable && 'font-mono tabular-nums'
+              )}
+            >
               {reading}
             </span>
           )}
@@ -47,7 +56,9 @@ export function WifiNetworkRow({
           <CopyableValue value={formatMac(network.mac)} label="BSSID" />
         </DetailItem>
         <DetailItem label="Channel">{network.channel}</DetailItem>
-        <DetailItem label="Signal">{reading}</DetailItem>
+        <DetailItem label="Signal">
+          {unreachable ? <span className="font-sans">{reading}</span> : reading}
+        </DetailItem>
         <DetailItem label="Last measured">{formatRelativeTime(signal?.measured_at)}</DetailItem>
         {showDebugInfo ? (
           <DetailItem label="UUID">

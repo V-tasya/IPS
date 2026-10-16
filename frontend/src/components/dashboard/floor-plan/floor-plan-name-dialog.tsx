@@ -17,6 +17,7 @@ import {
   FLOOR_PLAN_NAME_MAX_LENGTH
 } from '@/hooks/map/use-floor-plan'
 import { fileBaseName } from '@/lib/format'
+import { focusAtEnd } from '@/lib/utils'
 import { useFloorPlanStore } from '@/stores/data/floor-plan-store'
 
 function NameForm({ file }: { file: File }) {
@@ -73,7 +74,16 @@ export function FloorPlanNameDialog() {
         }
       }}
     >
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent
+        className="sm:max-w-sm"
+        onOpenAutoFocus={(event) => {
+          // The dialog would focus the name with all of it selected.
+          event.preventDefault()
+          if (event.currentTarget instanceof HTMLElement) {
+            focusAtEnd(event.currentTarget.querySelector('input'))
+          }
+        }}
+      >
         {pendingFile ? (
           <NameForm key={`${pendingFile.name}-${pendingFile.lastModified}`} file={pendingFile} />
         ) : null}

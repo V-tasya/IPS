@@ -1,5 +1,6 @@
+import { RadioTower } from 'lucide-react'
+
 import { HeatmapLegend } from '@/components/dashboard/heatmap/heatmap-legend'
-import { NameWithDetail } from '@/components/dashboard/name-with-detail'
 import { SidebarSection } from '@/components/dashboard/sidebar/sidebar-section'
 import { Label } from '@/components/ui/label'
 import {
@@ -79,26 +80,36 @@ export function ChannelHeatmap() {
   const { channel, setChannel, ranking } = useChannelHeatmap(true)
 
   return (
-    <SidebarSection id="channelHeatmap" title="Channel heatmap" defaultOpen={false}>
+    <SidebarSection
+      id="channelHeatmap"
+      title="Channel heatmap"
+      icon={RadioTower}
+      defaultOpen={false}
+    >
       <div className="space-y-3">
         <div className="space-y-1.5">
           <Label htmlFor="heatmap-channel" className="font-normal">
             Channel
           </Label>
           <Select value={String(channel)} onValueChange={(value) => setChannel(Number(value))}>
-            <SelectTrigger id="heatmap-channel" size="sm" className="w-full">
+            <SelectTrigger
+              id="heatmap-channel"
+              size="sm"
+              className="w-full *:data-[slot=select-value]:flex-1"
+            >
               <SelectValue className="min-w-0" />
             </SelectTrigger>
             <SelectContent>
               {WIFI_CHANNELS.map((item) => {
                 const count = networks?.filter((network) => network.channel === item).length ?? 0
                 return (
-                  <SelectItem key={item} value={String(item)}>
-                    <NameWithDetail
-                      name={String(item)}
-                      detail={count > 0 ? networkCountLabel(count) : null}
-                      mono="name"
-                    />
+                  <SelectItem key={item} value={String(item)} className="*:[span]:last:flex-1">
+                    <span className="flex w-full items-baseline justify-between gap-4">
+                      <span className="font-mono">{item}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {count > 0 ? networkCountLabel(count) : 'No networks'}
+                      </span>
+                    </span>
                   </SelectItem>
                 )
               })}

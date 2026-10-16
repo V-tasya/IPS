@@ -1,3 +1,5 @@
+import { Signal } from 'lucide-react'
+
 import { LabeledSwitch } from '@/components/common/labeled-switch'
 import { HeatmapLegend } from '@/components/dashboard/heatmap/heatmap-legend'
 import { NameWithDetail } from '@/components/dashboard/name-with-detail'
@@ -27,7 +29,7 @@ export function NetworkHeatmap() {
   const { options, selectedId, mergeSsid, setNetworkId, setMergeSsid } = useHeatmapNetworks()
 
   return (
-    <SidebarSection id="networkHeatmap" title="Network heatmap">
+    <SidebarSection id="networkHeatmap" title="Network heatmap" icon={Signal}>
       <div className="space-y-3">
         <div className="space-y-1.5">
           <Label htmlFor="heatmap-network" className="font-normal">

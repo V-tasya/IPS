@@ -35,7 +35,7 @@ export function DetailList({ children }: { children: ReactNode }) {
   )
 }
 
-export function DetailItem({ label, children }: { label: string; children: ReactNode }) {
+export function DetailItem({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <>
       <dt className="text-muted-foreground">{label}</dt>

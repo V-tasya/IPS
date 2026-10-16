@@ -1,8 +1,7 @@
 import { ImageUp } from 'lucide-react'
-import { useId, useRef, useState, type DragEvent } from 'react'
+import { useRef, useState, type DragEvent } from 'react'
 
 import { FloorPlanFileInput } from '@/components/dashboard/floor-plan/floor-plan-file-input'
-import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -17,7 +16,6 @@ import { useSelectionStore } from '@/stores/data/selection-store'
 
 export function FloorPlanPicker() {
   const inputRef = useRef<HTMLInputElement>(null)
-  const selectId = useId()
   const [dragging, setDragging] = useState(false)
   const selectedMapId = useSelectionStore((state) => state.selectedMapId)
   const { maps } = useActiveMap()
@@ -50,7 +48,7 @@ export function FloorPlanPicker() {
         onDrop={onDrop}
       >
         <ImageUp aria-hidden className="size-5 text-muted-foreground" />
-        <span className="text-sm font-medium">Upload new</span>
+        <span className="text-sm font-medium">Upload new floor plan</span>
         <span className="text-xs text-muted-foreground">PNG, JPG or SVG</span>
       </button>
       {maps.data && maps.data.length > 0 ? (
@@ -61,9 +59,6 @@ export function FloorPlanPicker() {
             <span aria-hidden className="h-px flex-1 bg-border" />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor={selectId} className="font-normal">
-              Choose existing map:
-            </Label>
             <Select
               value={chosenMap?.id ?? ''}
               onValueChange={(mapId) => {
@@ -73,8 +68,12 @@ export function FloorPlanPicker() {
                 }
               }}
             >
-              <SelectTrigger id={selectId} size="sm" className="w-full">
-                <SelectValue className="min-w-0" placeholder="Select a map" />
+              <SelectTrigger
+                size="sm"
+                className="w-full"
+                aria-label="Choose an existing floor plan"
+              >
+                <SelectValue className="min-w-0" placeholder="Choose an existing one" />
               </SelectTrigger>
               <SelectContent>
                 {maps.data.map((map) => (
