@@ -42,4 +42,5 @@ FastAPI, async SQLAlchemy (asyncpg), Postgres 18, structlog, FastMQTT. Python 3.
 - `/api/ws`, protocol in `src/ips/realtime/ws/`. Publish with `hub.publish(topic, message)` only after the commit.
 - Topics match `^[a-z][a-z0-9_]*(:[A-Za-z0-9_-]+)?$`, at most 50 per connection.
 - Never use `SessionDep` in a WebSocket endpoint. Open `async with database.session()` per message.
-- Nothing publishes domain events yet.
+- Two independent events: `uwb` on `uwb:<map_id>` (a tag position, from `PositioningService.record_tag_position`) and `service` on `service` (status and battery, from `TelemetryService.record_service_message`). Do not merge them or publish one from the other. Their payloads are the REST response models; keep them that way, the frontend writes them into its REST cache.
+- A service that publishes takes the hub in its constructor: its dependency passes `WebSocketHubDep`, code outside HTTP (MQTT) the hub from the lifespan.

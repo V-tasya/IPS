@@ -8,6 +8,7 @@ class TagPositionResponse(BaseModel):
   model_config = ConfigDict(from_attributes=True)
 
   id: UUID
+  device_id: UUID
   telemetry_message_id: UUID
   map_id: UUID
   positioning_config_id: UUID

@@ -38,6 +38,7 @@ function position(
 ): TagPositionResponse {
   return {
     id,
+    device_id: MOCK_DEVICE_IDS.tag1,
     telemetry_message_id: telemetryMessageId,
     map_id: MOCK_MAP_ID,
     positioning_config_id: MOCK_CONFIG_ID,
