@@ -77,6 +77,13 @@ export function MarkerSettings() {
         checked={markers.contrastStroke}
         onChange={(contrastStroke) => setMarkers({ contrastStroke })}
       />
+      <LabeledSwitch
+        id="settings-smooth-tag-movement"
+        label="Smooth tag movement"
+        ariaLabel="Toggle smooth tag movement"
+        checked={markers.smoothTagMovement}
+        onChange={(smoothTagMovement) => setMarkers({ smoothTagMovement })}
+      />
     </SettingSection>
   )
 }

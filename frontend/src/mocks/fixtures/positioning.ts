@@ -26,7 +26,7 @@ export const mockPositioningConfigs: PositioningConfigResponse[] = [
   }
 ]
 const TRACK = { x_m: 8, y_m: 8.5, radius_m: 1.2 }
-const LAP_MS = 60_000
+const LAP_MS = 30_000
 const LAST_SEEN_SECONDS = 2
 
 function position(

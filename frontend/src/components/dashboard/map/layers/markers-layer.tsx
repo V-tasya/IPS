@@ -28,13 +28,13 @@ export function MarkersLayer({
   theme: MapTheme
   image: HTMLImageElement | null
 }) {
-  const { style, size, anchorColor, tagColor, contrastStroke } = useSettingsStore(
-    (state) => state.markers
-  )
+  const { style, size, anchorColor, tagColor, contrastStroke, smoothTagMovement } =
+    useSettingsStore((state) => state.markers)
   const selectedId = useSelectionStore((state) => state.selectedDeviceId)
   const ping = useDevicePositionStore((state) => state.ping)
   const worldWidth = world.width
   const worldHeight = world.height
+  const frame = `${worldWidth}x${worldHeight}`
   const markers = useMemo(
     () =>
       devices.filter(({ device }) => (device.type === DeviceType.anchor ? showAnchors : showTags)),
@@ -70,6 +70,8 @@ export function MarkersLayer({
             ring={theme.ring}
             selected={device.id === selectedId}
             pingToken={ping?.id === device.id ? ping.token : 0}
+            smooth={smoothTagMovement && device.type === DeviceType.tag}
+            frame={frame}
           />
         )
       })}
