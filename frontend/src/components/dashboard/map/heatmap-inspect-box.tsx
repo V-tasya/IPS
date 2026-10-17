@@ -44,7 +44,7 @@ export function HeatmapInspectBox({
           )}
         >
           <NameWithDetail name={row.name} detail={row.detail} />
-          <span className="flex items-center gap-1.5 tabular-nums">
+          <span className="flex items-center gap-1.5 font-mono tabular-nums">
             <span
               aria-hidden
               className="size-2 rounded-full"

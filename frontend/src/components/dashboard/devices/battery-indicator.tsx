@@ -26,7 +26,7 @@ export function BatteryIndicator({ level }: { level: number }) {
   return (
     <span
       className={cn(
-        'flex shrink-0 items-center gap-1 text-xs font-normal text-muted-foreground tabular-nums',
+        'flex shrink-0 items-center gap-1 font-mono text-xs font-normal text-muted-foreground tabular-nums',
         level <= LOW_BATTERY && 'text-destructive'
       )}
     >

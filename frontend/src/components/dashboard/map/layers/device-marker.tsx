@@ -1,10 +1,9 @@
-import { Circle, Group, Rect, Text } from 'react-konva'
+import { Circle, Group, Rect } from 'react-konva'
 
+import { MarkerLabel } from '@/components/dashboard/map/layers/marker-label'
 import { PingRing } from '@/components/dashboard/map/layers/ping-ring'
 import { darkenHex, inkOnFill } from '@/lib/color'
 import type { DeviceMarkerStyle } from '@/lib/map/device-marker'
-
-const MARKER_FONT = 'Geist Mono Variable, ui-monospace, monospace'
 
 export function DeviceMarker({
   id,
@@ -77,18 +76,7 @@ export function DeviceMarker({
           strokeWidth={strokeWidth}
         />
       )}
-      <Text
-        x={x}
-        y={y}
-        offsetX={size}
-        offsetY={fontSize / 2}
-        width={size * 2}
-        text={name}
-        align="center"
-        fontSize={fontSize}
-        fontFamily={MARKER_FONT}
-        fill={ink}
-      />
+      <MarkerLabel x={x} y={y} text={name} fontSize={fontSize} fill={ink} />
     </Group>
   )
 }

@@ -37,7 +37,7 @@ export function MapContextMenuContent({
                 className={itemClass}
                 onSelect={() => onPlace(anchor.id)}
               >
-                {deviceLabel(anchor)}
+                <span className="font-mono">{deviceLabel(anchor)}</span>
               </ContextMenuItem>
             ))
           )}

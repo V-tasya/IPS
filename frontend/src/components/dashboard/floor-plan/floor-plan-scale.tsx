@@ -64,7 +64,9 @@ export function FloorPlanScale() {
           </p>
         ) : null}
         {idle && calibration ? (
-          <p className="text-xs text-muted-foreground tabular-nums">{pixelsPerUnit(calibration)}</p>
+          <p className="font-mono text-xs text-muted-foreground tabular-nums">
+            {pixelsPerUnit(calibration)}
+          </p>
         ) : null}
       </div>
       {unset ? <p className="text-xs text-muted-foreground">Mark known distance on map.</p> : null}
@@ -83,7 +85,7 @@ export function FloorPlanScale() {
           <div className="flex items-center gap-2">
             <Input
               id="floor-plan-scale-length"
-              className="appearance-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              className="appearance-none font-mono tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               type="number"
               min={0}
               step="any"

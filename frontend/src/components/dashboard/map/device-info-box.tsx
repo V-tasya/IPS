@@ -39,7 +39,7 @@ export function DeviceInfoBox({
       style={{ left, top }}
     >
       <p className="mb-1.5 flex items-baseline justify-between gap-4 text-sm font-medium">
-        {deviceLabel(device)}
+        <span className="font-mono">{deviceLabel(device)}</span>
         <span className="text-xs font-normal text-muted-foreground">
           {TYPE_LABELS[device.type]}
         </span>
@@ -51,9 +51,7 @@ export function DeviceInfoBox({
         </DetailItem>
         <DetailItem label="Battery">{formatBattery(latest?.state?.battery_level)}</DetailItem>
         <DetailItem label="Last seen">{formatRelativeTime(latest?.lastSeen)}</DetailItem>
-        <DetailItem label="MAC">
-          <span className="font-mono">{formatMac(device.mac)}</span>
-        </DetailItem>
+        <DetailItem label="MAC">{formatMac(device.mac)}</DetailItem>
       </DetailList>
       {device.type === DeviceType.anchor ? (
         <p className="mt-1.5 flex items-center gap-1 border-t pt-1.5 text-muted-foreground">

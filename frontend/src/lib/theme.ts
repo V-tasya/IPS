@@ -1,3 +1,5 @@
+import { flushSync } from 'react-dom'
+
 export type Theme = 'light' | 'dark'
 
 export function isTheme(value: unknown): value is Theme {
@@ -15,6 +17,18 @@ function updateThemeColorMeta(): void {
   }
 
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background)
+}
+
+export function withThemeTransition(update: () => void) {
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (!('startViewTransition' in document) || reduceMotion) {
+    update()
+    return
+  }
+
+  document.startViewTransition(() => {
+    flushSync(update)
+  })
 }
 
 export function applyTheme(theme: Theme) {

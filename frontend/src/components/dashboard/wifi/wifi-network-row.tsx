@@ -35,7 +35,7 @@ export function WifiNetworkRow({
           {signal === undefined ? (
             <Skeleton className="h-3 w-12 shrink-0" />
           ) : (
-            <span className="shrink-0 text-xs font-normal text-muted-foreground tabular-nums">
+            <span className="shrink-0 font-mono text-xs font-normal text-muted-foreground tabular-nums">
               {reading}
             </span>
           )}

@@ -18,7 +18,7 @@ import {
 import { readMapColor, type MapColor } from '@/lib/map/map-colors'
 import { isMockScenario, type MockScenario } from '@/lib/mock-scenarios'
 import { readBoolean, readNumberInRange, readRecord, STORAGE_KEYS } from '@/lib/storage/keys'
-import { applyTheme, isTheme, type Theme } from '@/lib/theme'
+import { applyTheme, isTheme, type Theme, withThemeTransition } from '@/lib/theme'
 
 type MarkerSettings = {
   style: DeviceMarkerStyle
@@ -140,8 +140,10 @@ export const useSettingsStore = create<SettingsState>()(
     (set, get) => ({
       ...DEFAULTS,
       setTheme: (theme) => {
-        applyTheme(theme)
-        set({ theme })
+        withThemeTransition(() => {
+          applyTheme(theme)
+          set({ theme })
+        })
       },
       toggleTheme: () => {
         get().setTheme(get().theme === 'dark' ? 'light' : 'dark')
