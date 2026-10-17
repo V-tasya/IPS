@@ -1,4 +1,9 @@
-import { DeviceStatus, type DeviceResponse } from '@/api/generated/model'
+import {
+  DeviceStatus,
+  TelemetryMessageType,
+  type DeviceResponse,
+  type ListTelemetryParams
+} from '@/api/generated/model'
 import { EMPTY_VALUE, formatMac } from '@/lib/format'
 
 const MARKER_LABEL_MAX_LENGTH = 4
@@ -29,4 +34,10 @@ export function deviceStatusLabel(status: DeviceStatus | null) {
 
 export function formatBattery(level: number | null | undefined) {
   return level === null || level === undefined ? EMPTY_VALUE : `${level}%`
+}
+
+// The query of a device's newest service message. Its REST answer and the WebSocket events share
+// the key.
+export function latestServiceParams(deviceId: string): ListTelemetryParams {
+  return { device_id: deviceId, type: TelemetryMessageType.service, limit: 1 }
 }

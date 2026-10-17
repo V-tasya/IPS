@@ -19,10 +19,11 @@ export const telemetryHandlers = [
       return input.response
     }
 
-    const { device_id: deviceId, limit, before } = input.query
+    const { device_id: deviceId, type, limit, before } = input.query
     if (!db.devices.has(deviceId)) {
       return deviceNotFound()
     }
-    return json(page(telemetryOf(deviceId), { limit, before }, (message) => message.reported_at))
+    const messages = telemetryOf(deviceId).filter((message) => !type || message.type === type)
+    return json(page(messages, { limit, before }, (message) => message.reported_at))
   })
 ]

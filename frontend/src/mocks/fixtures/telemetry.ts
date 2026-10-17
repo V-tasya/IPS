@@ -63,3 +63,21 @@ export function mockTelemetry(deviceId: string): TelemetryMessageResponse[] {
     }
   })
 }
+
+// A service message sent now, with the same state as the history, so the REST answers agree.
+export function mockServiceMessage(deviceId: string): TelemetryMessageResponse | null {
+  const profile = PROFILES[deviceId]
+  if (!profile) {
+    return null
+  }
+
+  const reportedAt = new Date().toISOString()
+  return {
+    id: crypto.randomUUID(),
+    device_id: deviceId,
+    type: TelemetryMessageType.service,
+    reported_at: reportedAt,
+    state: profile.state,
+    created_at: reportedAt
+  }
+}
