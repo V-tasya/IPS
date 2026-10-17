@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { Input } from '@/components/ui/input'
+import { focusAtEnd } from '@/lib/utils'
 
 function NameInput({
   initial,
@@ -18,7 +19,7 @@ function NameInput({
   const [draft, setDraft] = useState(initial)
 
   useEffect(() => {
-    inputRef.current?.select()
+    focusAtEnd(inputRef.current)
   }, [])
 
   // Escape removes the input, which also blurs it. Only the first of the two counts.

@@ -1,27 +1,10 @@
-import { cn } from '@/lib/utils'
-
-// `mono` picks the part that is a value, like the end of a BSSID or a channel number.
-export function NameWithDetail({
-  name,
-  detail,
-  mono = 'detail'
-}: {
-  name: string
-  detail: string | null
-  mono?: 'name' | 'detail'
-}) {
+// `detail` is a value that tells apart things of the same name, like the end of a BSSID.
+export function NameWithDetail({ name, detail }: { name: string; detail: string | null }) {
   return (
     <span className="flex min-w-0 items-baseline gap-1.5">
-      <span className={cn('truncate', mono === 'name' && 'font-mono')}>{name}</span>
+      <span className="truncate">{name}</span>
       {detail ? (
-        <span
-          className={cn(
-            'shrink-0 font-normal text-muted-foreground',
-            mono === 'detail' && 'font-mono'
-          )}
-        >
-          {detail}
-        </span>
+        <span className="shrink-0 font-mono font-normal text-muted-foreground">{detail}</span>
       ) : null}
     </span>
   )

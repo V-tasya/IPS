@@ -1,4 +1,3 @@
-import { Ruler } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -10,16 +9,10 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import { useStartCalibration } from '@/hooks/map/use-start-calibration'
-import { toMeters, type MapCalibration, type MapLengthUnit } from '@/lib/map/map-scale'
-import { cn } from '@/lib/utils'
+import type { MapLengthUnit } from '@/lib/map/map-scale'
 import { useMapCalibrationStore } from '@/stores/ui/map-calibration-store'
 
-function pixelsPerUnit({ metersPerPixel, unit }: MapCalibration) {
-  const pixels = toMeters(1, unit) / metersPerPixel
-  return `${pixels.toFixed(pixels < 10 ? 2 : 1)} px / ${unit}`
-}
-
+// The steps of setting the scale, once it was started from the details above.
 export function FloorPlanScale() {
   const picking = useMapCalibrationStore((state) => state.picking)
   const start = useMapCalibrationStore((state) => state.start)
@@ -27,13 +20,9 @@ export function FloorPlanScale() {
   const calibration = useMapCalibrationStore((state) => state.calibration)
   const cancel = useMapCalibrationStore((state) => state.cancel)
   const apply = useMapCalibrationStore((state) => state.apply)
-  const clearScale = useMapCalibrationStore((state) => state.clearScale)
-  const startCalibration = useStartCalibration()
   const [length, setLength] = useState('')
   const [unit, setUnit] = useState<MapLengthUnit>(calibration?.unit ?? 'm')
   const ready = Boolean(start && end && !picking)
-  const idle = !picking && !ready
-  const unset = idle && !calibration
 
   const onApply = () => {
     const value = Number(length)
@@ -46,30 +35,12 @@ export function FloorPlanScale() {
     }
   }
 
+  if (!picking && !ready) {
+    return null
+  }
+
   return (
-    <div
-      className={cn(
-        'space-y-2.5 rounded-lg border px-2.5 py-2',
-        unset && 'border-destructive/60 bg-destructive/5'
-      )}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-sm font-medium">
-          <Ruler aria-hidden className="size-4 text-muted-foreground" />
-          Scale
-        </p>
-        {unset ? (
-          <p className="text-xs font-semibold text-destructive underline underline-offset-2">
-            Not set
-          </p>
-        ) : null}
-        {idle && calibration ? (
-          <p className="font-mono text-xs text-muted-foreground tabular-nums">
-            {pixelsPerUnit(calibration)}
-          </p>
-        ) : null}
-      </div>
-      {unset ? <p className="text-xs text-muted-foreground">Mark known distance on map.</p> : null}
+    <div className="space-y-2.5">
       {picking ? (
         <p className="text-xs text-muted-foreground">
           {start
@@ -129,33 +100,15 @@ export function FloorPlanScale() {
             Apply
           </Button>
         ) : null}
-        {idle ? (
-          <Button
-            type="button"
-            size="sm"
-            variant={calibration ? 'outline' : 'destructive'}
-            className="flex-1"
-            onClick={startCalibration}
-          >
-            {calibration ? 'Change' : 'Set scale'}
-          </Button>
-        ) : null}
-        {idle ? null : (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className={ready ? undefined : 'flex-1'}
-            onClick={cancel}
-          >
-            Cancel
-          </Button>
-        )}
-        {idle && calibration ? (
-          <Button type="button" size="sm" variant="ghost" onClick={clearScale}>
-            Clear
-          </Button>
-        ) : null}
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className={ready ? undefined : 'flex-1'}
+          onClick={cancel}
+        >
+          Cancel
+        </Button>
       </div>
     </div>
   )

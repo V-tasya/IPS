@@ -1,3 +1,5 @@
+import { Signal } from 'lucide-react'
+
 import { LabeledSwitch } from '@/components/common/labeled-switch'
 import { HeatmapLegend } from '@/components/dashboard/heatmap/heatmap-legend'
 import { NameWithDetail } from '@/components/dashboard/name-with-detail'
@@ -11,10 +13,14 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { useHeatmapNetworks } from '@/hooks/map/use-wifi-heatmap'
+import { useMediaQuery } from '@/hooks/ui/use-media-query'
+import { PHONE_MEDIA_QUERY } from '@/lib/breakpoints'
 import { useHeatmapStore } from '@/stores/ui/heatmap-store'
 
 export function NetworkHeatmap() {
-  const showCursorValue = useHeatmapStore((state) => state.showCursorValue)
+  // A phone has no cursor to show values under.
+  const phone = useMediaQuery(PHONE_MEDIA_QUERY)
+  const showCursorValue = useHeatmapStore((state) => state.showCursorValue) && !phone
   const showScanPoints = useHeatmapStore((state) => state.showScanPoints)
   const showAllNetworks = useHeatmapStore((state) => state.showAllNetworks)
   const setShowCursorValue = useHeatmapStore((state) => state.setShowCursorValue)
@@ -23,7 +29,7 @@ export function NetworkHeatmap() {
   const { options, selectedId, mergeSsid, setNetworkId, setMergeSsid } = useHeatmapNetworks()
 
   return (
-    <SidebarSection id="networkHeatmap" title="Network heatmap">
+    <SidebarSection id="networkHeatmap" title="Network heatmap" icon={Signal}>
       <div className="space-y-3">
         <div className="space-y-1.5">
           <Label htmlFor="heatmap-network" className="font-normal">
@@ -55,14 +61,16 @@ export function NetworkHeatmap() {
           checked={mergeSsid}
           onChange={setMergeSsid}
         />
-        <LabeledSwitch
-          size="sm"
-          id="heatmap-cursor-value"
-          label="Cursor value"
-          ariaLabel="Toggle cursor value"
-          checked={showCursorValue}
-          onChange={setShowCursorValue}
-        />
+        {phone ? null : (
+          <LabeledSwitch
+            size="sm"
+            id="heatmap-cursor-value"
+            label="Cursor value"
+            ariaLabel="Toggle cursor value"
+            checked={showCursorValue}
+            onChange={setShowCursorValue}
+          />
+        )}
         <LabeledSwitch
           size="sm"
           id="heatmap-scanned-points"

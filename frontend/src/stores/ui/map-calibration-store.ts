@@ -16,7 +16,6 @@ type MapCalibrationState = {
   placePoint: (point: MapPoint) => void
   setHover: (point: MapPoint | null) => void
   apply: (length: number, unit: MapLengthUnit) => boolean
-  clearScale: () => void
   setScale: (metersPerPixel: number) => void
   reset: () => void
 }
@@ -68,7 +67,6 @@ export const useMapCalibrationStore = create<MapCalibrationState>((set, get) => 
     })
     return true
   },
-  clearScale: () => set({ calibration: null }),
   setScale: (metersPerPixel) => set({ calibration: { metersPerPixel, unit: 'm', length: 1 } }),
   reset: () =>
     set({

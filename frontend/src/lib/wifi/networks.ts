@@ -1,4 +1,4 @@
-import type { WifiNetworkResponse } from '@/api/generated/model'
+import type { WifiMeasurementResponse, WifiNetworkResponse } from '@/api/generated/model'
 import { formatMac } from '@/lib/format'
 
 export type WifiSignalLevel = 0 | 1 | 2 | 3 | 4
@@ -79,4 +79,17 @@ export function wifiHeatmapOptions(
           detail: `${accessPoints.length} APs`
         }
   })
+}
+
+export function latestScanId(
+  measurements: Iterable<WifiMeasurementResponse | null | undefined>
+): string | null {
+  let latest: WifiMeasurementResponse | null = null
+  for (const measurement of measurements) {
+    if (measurement && (!latest || measurement.measured_at > latest.measured_at)) {
+      latest = measurement
+    }
+  }
+
+  return latest?.telemetry_message_id ?? null
 }

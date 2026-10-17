@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 
+import { getListDevicesQueryKey } from '@/api/generated/devices/devices'
 import {
+  deleteMap,
   getGetMapQueryKey,
   getGetMapQueryOptions,
   getListMapsQueryKey,
@@ -8,6 +10,7 @@ import {
 } from '@/api/generated/maps/maps'
 import { updateMapBodyNameOneMax } from '@/api/generated/maps/maps.zod'
 import type { MapResponse } from '@/api/generated/model'
+import { getListTagPositionsQueryKey } from '@/api/generated/positioning/positioning'
 import { queryClient } from '@/api/query-client'
 import { mapImageUrl } from '@/hooks/api/use-maps'
 import {
@@ -164,6 +167,17 @@ export function closeFloorPlan() {
   useSelectionStore.getState().selectMap(null)
   writeStoredFloorPlan(null)
   void clearFloorPlanFile().catch(() => undefined)
+}
+
+// Deletes a map of the API and closes it. The API deletes with it the anchors placed on it and the
+// tag positions measured on it. Throws, so the dialog that asked can tell why it failed.
+export async function deleteFloorPlan(mapId: string) {
+  await deleteMap(mapId)
+  closeFloorPlan()
+  queryClient.removeQueries({ queryKey: getGetMapQueryKey(mapId) })
+  void queryClient.invalidateQueries({ queryKey: getListMapsQueryKey() })
+  void queryClient.invalidateQueries({ queryKey: getListDevicesQueryKey() })
+  void queryClient.invalidateQueries({ queryKey: getListTagPositionsQueryKey() })
 }
 
 async function restoreFloorPlan() {

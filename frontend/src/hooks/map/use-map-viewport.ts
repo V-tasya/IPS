@@ -92,13 +92,13 @@ export function useMapViewport(world: MapSize, view: MapSize, sourceKey: string)
     }
   }, [applyFit, sourceKey])
 
+  // `factor` above 1 zooms in, below 1 out.
   const zoomAt = useCallback(
-    (pointer: { x: number; y: number }, direction: 1 | -1) => {
+    (pointer: { x: number; y: number }, factor: number) => {
       userMovedRef.current = true
       stopMotion()
       const currentScale = scaleRef.current
       const current = positionRef.current
-      const factor = direction > 0 ? ZOOM_FACTOR : 1 / ZOOM_FACTOR
       const nextScale = clampScale(currentScale * factor)
       const worldPoint = {
         x: (pointer.x - current.x) / currentScale,

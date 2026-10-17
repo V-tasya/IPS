@@ -125,3 +125,9 @@ function trimNumber(value: number) {
 
   return value.toFixed(1).replace(/\.0$/, '')
 }
+
+// How many pixels of the floor plan make a meter or a foot, like "150.9 px / m".
+export function formatPixelsPerUnit({ metersPerPixel, unit }: MapCalibration) {
+  const pixels = toMeters(1, unit) / metersPerPixel
+  return `${pixels.toFixed(pixels < 10 ? 2 : 1)} px / ${unit}`
+}
