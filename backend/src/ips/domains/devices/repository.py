@@ -44,3 +44,7 @@ class DeviceRepository:
   async def delete(self, device: Device) -> None:
     await self.session.delete(device)
     await self.session.flush()
+
+  async def find_by_mac(self, mac: str) -> Device | None:
+    query = select(Device).where(Device.mac == mac).options(selectinload(Device.placement))
+    return await self.session.scalar(query)

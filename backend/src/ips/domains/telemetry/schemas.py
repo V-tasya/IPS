@@ -22,3 +22,15 @@ class TelemetryMessageResponse(BaseModel):
   reported_at: datetime
   state: DeviceStateResponse | None
   created_at: datetime
+
+
+class DeviceStateCreate(BaseModel):
+  status: DeviceStatus
+  battery_level: int | None = None
+
+
+class TelemetryCreate(BaseModel):
+  device_id: UUID
+  type: TelemetryMessageType
+  reported_at: datetime
+  state: DeviceStateCreate

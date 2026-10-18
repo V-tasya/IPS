@@ -30,11 +30,11 @@ async def message(client: MQTTClient, topic, payload, qos, properties: Any = Non
   print(f"RAW MQTT PACKET RECEIVED -> Topic: {topic} | Payload: {payload}", flush=True)
   try:
     data = json.loads(payload.decode())
-    print(f"Got the data {topic}: {data}")
+    print(f"Got the data {topic}: {data}", flush=True)
 
     if "st" in data:
       validated_data = ServiceTelemetrySchema(**data)
-      print("Telemetry:", validated_data)
+      print("Telemetry:", validated_data, flush=True)
 
       payload_dict_st = validated_data.model_dump()
       async with db.session() as session:
@@ -76,7 +76,7 @@ def connect(client: MQTTClient, flags: int, rc: int, properties: Any):
   print(f"=== MQTT CONNECT RESULT -> rc: {rc}, flags: {flags} ===")
   if rc == 0:
     print("Backend is successfully connected to broker!")
-    client.subscribe("ips/coordinates/#")
+    client.subscribe("ips/#")
   else:
     print(f"Connection failed with return code: {rc}")
 

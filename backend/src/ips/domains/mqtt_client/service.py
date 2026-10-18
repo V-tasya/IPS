@@ -6,10 +6,12 @@ from ips.domains.devices.models import AnchorPlacement, Device, DeviceType
 from ips.domains.devices.repository import DeviceRepository
 from ips.domains.maps.models import Map
 from ips.domains.maps.repository import MapRepository
-from ips.domains.mqtt_client.mqtt_listener import message
 from ips.domains.positioning.repository import PositioningRepository
 from ips.domains.positioning.schemas import TagPositionResponse, UwbMeasurementResponse
+from ips.domains.telemetry.models import DeviceState
 from ips.domains.telemetry.repository import TelemetryRepository
+from ips.domains.telemetry.schemas import DeviceStateCreate, TelemetryCreate
+from ips.domains.telemetry.service import TelemetryService
 from ips.domains.wifi_networks.repository import WifiNetworkRepository
 
 
@@ -41,9 +43,21 @@ class MqttService:
     # await telemetry_repository.save(self.db_session, validated_data)
 
   async def _process_service_telemetry(self, payload_dict: dict[str, Any]) -> None:
-    device = Device(mac=payload_dict["mac"], name=None, type=DeviceType(payload_dict["type"]))
-    # name = none??
-    await self.devices.add(device)
+    mac = payload_dict["mac"]
+    device = await self.devices.find_by_mac(mac)
+    if device is None:
+      device = Device(mac=mac, name=None, type=DeviceType(payload_dict["type"]))
+      # name = none??
+      await self.devices.add(device)
+      await self.db_session.flush()
+    telemetry_data = TelemetryCreate(
+      device_id=device.id,
+      type=payload_dict["type"],
+      reported_at=payload_dict["ts"],
+      state=DeviceStateCreate(status=payload_dict["st"], battery_level=payload_dict.get("bat")),
+    )
+    telemetry_service = TelemetryService(self.db_session)
+    await telemetry_service.create_telemetry(device_id=device.id, data=telemetry_data)
 
   async def _process_uwb_telemetry(self, payload_dict: dict[str, Any]) -> None:
     pass
