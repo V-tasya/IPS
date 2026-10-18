@@ -39,21 +39,23 @@ namespace tag
         rawJson(']');
         rawJson('}');
 
+        const Text rawJsonStr = rawJson;
+
         StringN<64> topic;
         topic += F("ips/v1/tag/");
         topic += mac.getEUI48Str();
         topic += F("/telemetry/scan");
 
-        logger.log(LOG_DEBUG, [&topic, &rawJson]()
+        logger.log(LOG_DEBUG, [&topic, &rawJsonStr]()
                    { String256 buf;
             buf += F("(MQTTManager::publishScanSnapshotTelemetry) Publishing to topic: '");
             buf += topic;
             buf += F("' Payload: '");
-            buf += rawJson.buf();
+            buf += rawJsonStr.c_str();
             buf += F("'");
             return buf; });
 
-        mqttClient.publish(topic.c_str(), rawJson.buf(), true);
+        mqttClient.publish(topic.c_str(), rawJsonStr.c_str(), true);
     }
 
     void MQTTManager::publishUWBRealtimeTelemetry(const UWBRealtimeTelemetryDTO &payload)
@@ -87,21 +89,23 @@ namespace tag
         rawJson('}');
         rawJson('}');
 
+        const Text rawJsonStr = rawJson;
+
         StringN<64> topic;
         topic += F("ips/v1/tag/");
         topic += mac.getEUI48Str();
         topic += F("/telemetry/uwb-realtime");
 
-        logger.log(LOG_DEBUG, [&topic, &rawJson]()
+        logger.log(LOG_DEBUG, [&topic, &rawJsonStr]()
                    { String256 buf;
             buf += F("(MQTTManager::publishUWBRealtimeTelemetry) Publishing to topic: '");
             buf += topic;
             buf += F("' Payload: '");
-            buf += rawJson.buf();
+            buf += rawJsonStr.c_str();
             buf += F("'");
             return buf; });
 
-        mqttClient.publish(topic.c_str(), rawJson.buf(), true);
+        mqttClient.publish(topic.c_str(), rawJsonStr.c_str(), true);
     }
 
     void MQTTManager::publishUWBSnapshotTelemetry(const UWBSnapshotTelemetryDTO &payload)
@@ -148,21 +152,23 @@ namespace tag
         rawJson(']');
         rawJson('}');
 
+        const Text rawJsonStr = rawJson;
+
         StringN<64> topic;
         topic += F("ips/v1/tag/");
         topic += mac.getEUI48Str();
         topic += F("/telemetry/uwb");
 
-        logger.log(LOG_DEBUG, [&topic, &rawJson]()
+        logger.log(LOG_DEBUG, [&topic, &rawJsonStr]()
                    { String256 buf;
             buf += F("(MQTTManager::publishUWBSnapshotTelemetry) Publishing to topic: '");
             buf += topic;
             buf += F("' Payload: '");
-            buf += rawJson.buf();
+            buf += rawJsonStr.c_str();
             buf += F("'");
             return buf; });
 
-        mqttClient.publish(topic.c_str(), rawJson.buf(), true);
+        mqttClient.publish(topic.c_str(), rawJsonStr.c_str(), true);
     }
 
     void MQTTManager::publishUWBScanSnapshotTelemetry(const UWBScanSnapshotTelemetryDTO &payload)
@@ -241,21 +247,23 @@ namespace tag
         rawJson(']');
         rawJson('}');
 
+        const Text rawJsonStr = rawJson;
+
         StringN<64> topic;
         topic += F("ips/v1/tag/");
         topic += mac.getEUI48Str();
         topic += F("/telemetry/uwb-scan");
 
-        logger.log(LOG_DEBUG, [&topic, &rawJson]()
+        logger.log(LOG_DEBUG, [&topic, &rawJsonStr]()
                    { String256 buf;
             buf += F("(MQTTManager::publishUWBScanSnapshotTelemetry) Publishing to topic: '");
             buf += topic;
             buf += F("' Payload: '");
-            buf += rawJson.buf();
+            buf += rawJsonStr.c_str();
             buf += F("'");
             return buf; });
 
-        mqttClient.publish(topic.c_str(), rawJson.buf(), true);
+        mqttClient.publish(topic.c_str(), rawJsonStr.c_str(), true);
     }
 
 }

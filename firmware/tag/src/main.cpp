@@ -8,7 +8,7 @@ Logger &logger = Logger::init();
 tag::NetworkManager &network = tag::NetworkManager::init(logger);
 MacAddress mac = MacAddress(network.getMacAddress());
 tag::MQTTManager &mqtt = tag::MQTTManager::init(logger, mac);
-GTimer<millis> telemetryTimer(1000, true, GTMode::Interval);
+GTimer<millis> telemetryTimer(5000, true, GTMode::Interval);
 
 void setup()
 {
