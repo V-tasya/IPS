@@ -78,8 +78,8 @@ jobs:
         with:
           path: |
             ~/.platformio
-            .pio
-          key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+            firmware/.pio
+          key: pio-${{ runner.os }}-${{ hashFiles('firmware/platformio.ini') }}
           restore-keys: |
             pio-${{ runner.os }}-
 
