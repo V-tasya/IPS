@@ -13,12 +13,17 @@ namespace tag
   public:
     static MQTTManager &init(Logger &logger, const MacAddress &mac);
 
+    void begin() override;
+  
     void publishScanSnapshotTelemetry(const ScanSnapshotTelemetryDTO &payload);
     void publishUWBRealtimeTelemetry(const UWBRealtimeTelemetryDTO &payload);
     void publishUWBSnapshotTelemetry(const UWBSnapshotTelemetryDTO &payload);
     void publishUWBScanSnapshotTelemetry(const UWBScanSnapshotTelemetryDTO &payload);
 
   private:
+
+    void receiveCallback(char *topic, byte *payload, unsigned int length);
+
     MQTTManager() = delete;
     MQTTManager(Logger &logger, const MacAddress &mac);
   };

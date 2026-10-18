@@ -50,8 +50,7 @@ namespace common
                 if (mqttClient.connect(mac.getEUI48Str()))
                 {
                     mqttReconnectTimer.stop();
-
-                    // mqttClient.subscribe(mac.getMacStr());
+                    mqttClient.subscribe(mac.getEUI48Str());
 
                     logger.log(LOG_INFO, [this]()
                                { String256 buf;

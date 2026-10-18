@@ -12,6 +12,27 @@ namespace tag
     {
     }
 
+    void MQTTManager::begin()
+    {
+        common::MQTTManager::begin();
+        
+        mqttClient.setCallback([this](char *topic, uint8_t *payload, unsigned int length)
+                               { receiveCallback(topic, payload, length); });
+    }
+
+    void MQTTManager::receiveCallback(char *topic, uint8_t *payload, unsigned int length)
+    {
+        Text rawJson = Text(payload, length);
+
+        logger.log(LOG_DEBUG, [topic, &rawJson]()
+                   { String256 buf;
+            buf += F("(MQTTManager::receiveCallback) Received message on topic: '");
+            buf += topic;
+            buf += F("' Payload: ");
+            buf += rawJson.c_str();
+            return buf; });
+    }
+
     void MQTTManager::publishScanSnapshotTelemetry(const ScanSnapshotTelemetryDTO &payload)
     {
         logger.log(LOG_DEBUG, []()
