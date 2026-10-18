@@ -7,6 +7,20 @@ from pydantic import BaseModel, ConfigDict, Field
 WifiChannel = Annotated[int, Field(ge=1, le=13)]
 
 
+class WifiMeasurementCreate(BaseModel):
+  telemetry_message_id: UUID | None = None
+  wifi_network_id: UUID | None = None
+  measured_at: datetime
+  rssi_dbm: float
+
+
+class WifiNetworkCreate(BaseModel):
+  mac: str
+  ssid: str | None = None
+  channel: WifiChannel
+  measurements: list[WifiMeasurementCreate]
+
+
 class WifiNetworkResponse(BaseModel):
   model_config = ConfigDict(from_attributes=True)
 

@@ -1,7 +1,9 @@
+import datetime
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ips.domains.devices.errors import DeviceNotFoundError
 from ips.domains.devices.models import AnchorPlacement, Device, DeviceType
 from ips.domains.devices.repository import DeviceRepository
 from ips.domains.maps.models import Map
@@ -13,6 +15,12 @@ from ips.domains.telemetry.repository import TelemetryRepository
 from ips.domains.telemetry.schemas import DeviceStateCreate, TelemetryCreate
 from ips.domains.telemetry.service import TelemetryService
 from ips.domains.wifi_networks.repository import WifiNetworkRepository
+from ips.domains.wifi_networks.schemas import (
+  WifiMeasurementCreate,
+  WifiMeasurementResponse,
+  WifiNetworkCreate,
+)
+from ips.domains.wifi_networks.service import WifiNetworkService
 
 
 class MqttService:
@@ -32,8 +40,8 @@ class MqttService:
     elif message_type == "uwb":
       await self._process_uwb_telemetry(payload_dict)
 
-    elif message_type == "uwb_scan":
-      await self._process_uwb_scan_telemetry(payload_dict)
+    elif message_type == "scans":
+      await self._process_scans_telemetry(payload_dict)
 
     else:
       raise ValueError(f"Unknown telemetry type: {message_type}")
@@ -62,5 +70,22 @@ class MqttService:
   async def _process_uwb_telemetry(self, payload_dict: dict[str, Any]) -> None:
     pass
 
-  async def _process_uwb_scan_telemetry(self, payload_dict: dict[str, Any]) -> None:
-    pass
+  async def _process_scans_telemetry(self, payload_dict: dict[str, Any]) -> None:
+    mac = payload_dict["mac"]
+    device = await self.devices.find_by_mac(mac)
+    if device is None:
+      raise DeviceNotFoundError(mac)
+    wifi_service = WifiNetworkService(self.db_session)
+    for measurement in payload_dict["scans"]:
+      scan_data = WifiNetworkCreate(
+        mac=measurement["mac"],
+        ssid=measurement["ssid"],
+        channel=measurement["channel"],
+        measurements=[
+          WifiMeasurementCreate(
+            measured_at=payload_dict["ts"],
+            rssi_dbm=measurement["rssi"],
+          )
+        ],
+      )
+      await wifi_service.create_wifi_scan(device_id=device.id, data=scan_data)
