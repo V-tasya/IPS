@@ -81,7 +81,7 @@ jobs:
         run: pio check
 
       - name: Run PlatformIO Build on firmware
-        run: pio build
+        run: pio run
 
   lint-backend:
     name: Check Backend (Ruff / Pyright)
