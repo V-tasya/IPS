@@ -45,6 +45,7 @@ uv run ips
 | `uv sync`                                         | Install dependencies from `uv.lock`             |
 | `uv run ips`                                      | API on `0.0.0.0:8000` with reload               |
 | `uv run export-openapi`                           | Write `openapi.json` without starting the API   |
+| `uv run python -m ips.run_seeds`                  | Create missing tables and seed test map/devices |
 | `uv run alembic revision --autogenerate -m "..."` | New migration from model changes (not used yet) |
 | `uv run alembic upgrade head`                     | Apply migrations                                |
 | `uv run ruff check` / `uv run ruff format`        | Lint / format (config in `pyproject.toml`)      |
