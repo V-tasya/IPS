@@ -68,24 +68,32 @@ class MqttService:
     await telemetry_service.create_telemetry(device_id=device.id, data=telemetry_data)
 
   async def _process_uwb_telemetry(self, payload_dict: dict[str, Any]) -> None:
-    pass
+    # mac = payload_dict["mac"]
+    # device = await self.devices.find_by_mac(mac)
+    # if device is None:
+    # raise DeviceNotFoundError(mac)
 
-  async def _process_scans_telemetry(self, payload_dict: dict[str, Any]) -> None:
-    mac = payload_dict["mac"]
-    device = await self.devices.find_by_mac(mac)
-    if device is None:
-      raise DeviceNotFoundError(mac)
-    wifi_service = WifiNetworkService(self.db_session)
-    for measurement in payload_dict["scans"]:
-      scan_data = WifiNetworkCreate(
-        mac=measurement["mac"],
-        ssid=measurement["ssid"],
-        channel=measurement["channel"],
-        measurements=[
-          WifiMeasurementCreate(
-            measured_at=payload_dict["ts"],
-            rssi_dbm=measurement["rssi"],
-          )
-        ],
-      )
-      await wifi_service.create_wifi_scan(device_id=device.id, data=scan_data)
+    # service = UwbScanTelemetryService(self.db_session)
+
+    # Передаем словарь напрямую в сервис, как вы любите
+    # await service.create_uwb_scan_telemetry(device_id=device.id, payload_dict=payload_dict)
+
+    async def _process_scans_telemetry(self, payload_dict: dict[str, Any]) -> None:
+      mac = payload_dict["mac"]
+      device = await self.devices.find_by_mac(mac)
+      if device is None:
+        raise DeviceNotFoundError(mac)
+      wifi_service = WifiNetworkService(self.db_session)
+      for measurement in payload_dict["scans"]:
+        scan_data = WifiNetworkCreate(
+          mac=measurement["mac"],
+          ssid=measurement["ssid"],
+          channel=measurement["channel"],
+          measurements=[
+            WifiMeasurementCreate(
+              measured_at=payload_dict["ts"],
+              rssi_dbm=measurement["rssi"],
+            )
+          ],
+        )
+        await wifi_service.create_wifi_scan(device_id=device.id, data=scan_data)

@@ -35,3 +35,7 @@ class TelemetryRepository:
       await self.session.flush()
     except IntegrityError as exc:
       raise exc
+
+  async def delete(self, message: TelemetryMessage) -> None:
+    await self.session.delete(message)
+    await self.session.flush()

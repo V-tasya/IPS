@@ -43,3 +43,7 @@ class WifiNetworkRepository:
       await self.session.flush()
     except IntegrityError as exc:
       raise exc
+
+  async def delete(self, network: WifiNetwork) -> None:
+    await self.session.delete(network)
+    await self.session.flush()

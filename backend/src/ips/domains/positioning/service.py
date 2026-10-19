@@ -8,14 +8,24 @@ from ips.domains.devices.repository import DeviceRepository
 from ips.domains.maps.errors import MapNotFoundError
 from ips.domains.maps.repository import MapRepository
 from ips.domains.positioning.repository import PositioningRepository
-from ips.domains.positioning.schemas import TagPositionResponse, UwbMeasurementResponse
+from ips.domains.positioning.schemas import (
+  TagPositionResponse,
+  UwbMeasurementCreate,
+  UwbMeasurementResponse,
+)
+from ips.domains.telemetry.models import TelemetryMessage, TelemetryMessageType
+from ips.domains.telemetry.repository import TelemetryRepository
+from ips.domains.wifi_networks.repository import WifiNetworkRepository
 
 
 class PositioningService:
   def __init__(self, session: AsyncSession) -> None:
+    self.session = session
     self.positions = PositioningRepository(session)
     self.maps = MapRepository(session)
     self.devices = DeviceRepository(session)
+    self.networks = WifiNetworkRepository(session)
+    self.telemetry = TelemetryRepository(session)
 
   async def list_tag_positions(
     self,
@@ -44,3 +54,17 @@ class PositioningService:
       anchor_device_id, telemetry_message_id, limit, before
     )
     return [UwbMeasurementResponse.model_validate(item) for item in measurements]
+
+  async def create_uwb_scan_telemetry(self, device_id: UUID, data: UwbMeasurementCreate) -> None:
+    if not await self.devices.exists(device_id):
+      raise DeviceNotFoundError(device_id)
+
+    base_ts = data.measured_at
+
+    message = TelemetryMessage(
+      device_id=device_id,
+      type=TelemetryMessageType.UWB,
+      reported_at=base_ts,
+    )
+    await self.telemetry.add(message)
+    await self.session.commit()
