@@ -74,7 +74,6 @@ class MqttService:
       raise DeviceNotFoundError(mac)
 
     base_ts = payload_dict["ts"]
-    base_measured_at = datetime.datetime.fromtimestamp(base_ts / 1000, tz=datetime.timezone.utc)
 
     uwb_service = PositioningService(self.db_session)
     wifi_service = WifiNetworkService(self.db_session)
