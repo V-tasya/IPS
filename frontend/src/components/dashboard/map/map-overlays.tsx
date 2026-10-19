@@ -23,6 +23,7 @@ import {
   placeUnder,
   type PopupBounds
 } from '@/lib/map/popup-placement'
+import { useDrawnMarkerStore } from '@/stores/ui/drawn-marker-store'
 import { useSettingsStore } from '@/stores/ui/settings-store'
 
 const CURSOR_OFFSET_PX = 14
@@ -100,7 +101,11 @@ export function MapPopups({
   } = useElementSize<HTMLDivElement>('border')
 
   const device = measuring ? null : selectedDevice
-  const deviceCenter = device ? unitToWorld(device, view.world) : null
+  // Where the marker is drawn, so the box moves with a tag gliding to its new position.
+  const drawnDevice = useDrawnMarkerStore((state) =>
+    device ? state.positions[device.device.id] : undefined
+  )
+  const deviceCenter = device ? (drawnDevice ?? unitToWorld(device, view.world)) : null
   const deviceTarget = deviceCenter
     ? besideTarget(worldToScreen(deviceCenter, view), markerSize * view.scale)
     : null

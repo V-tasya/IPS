@@ -124,22 +124,35 @@ Any other exception becomes a `500` with `code: internal_error`. The traceback g
 { "type": "error", "request_id": "7", "code": "validation_error", "message": "Message validation failed", "details": [...] }
 ```
 
-Topics are matched exactly: a lowercase name with an optional id, such as `tag:5`, `floor:1` or `anchors`. A connection can have at most 50.
+Topics are matched exactly: a lowercase name with an optional id, such as `uwb:<map_id>` or `service`. A connection can have at most 50.
 
-An event is a `ServerMessageBase` subclass with a unique `type`, in `src/ips/domains/<name>/messages.py`. Nothing else has to be registered: the OpenAPI export imports every `messages.py` (like Alembic imports `models.py`), adds the event to `ServerMessage`, and the frontend gets its type. Two messages with the same `type` make the export fail.
+The server sends two independent events, one for each kind of data a device reports:
+
+| Topic          | `type`    | Fields                                   | Sent after                                                                              |
+| -------------- | --------- | ---------------------------------------- | --------------------------------------------------------------------------------------- |
+| `uwb:<map_id>` | `uwb`     | `position` (`TagPositionResponse`)       | `PositioningService.record_tag_position` saves a tag position computed from UWB ranging |
+| `service`      | `service` | `telemetry` (`TelemetryMessageResponse`) | `TelemetryService.record_service_message` saves a device's status and battery           |
+
+The payloads are the REST response models, so the frontend puts them into the same cache as the REST answers (`GET /api/positioning/tag-positions` and `GET /api/telemetry?type=service`). An event does not repeat its topic. Nothing is replayed: after a reconnect the client reads the current state over REST. A UWB telemetry message itself is not published (`record_uwb_message`), only the position computed from it. These use cases are what MQTT ingestion and positioning call once they exist.
+
+An event is a `ServerMessageBase` subclass with a unique `type`, in `src/ips/domains/<name>/messages.py`, next to a function or constant for its topic. Nothing else has to be registered: the OpenAPI export imports every `messages.py` (like Alembic imports `models.py`), adds the event to `ServerMessage`, and the frontend gets its type. Two messages with the same `type` make the export fail.
 
 ```python
-class TagPositionMessage(ServerMessageBase):
-  type: Literal["tag_position"] = "tag_position"
-  tag_id: UUID
-  x_m: float
-  y_m: float
+def uwb_topic(map_id: UUID) -> str:
+  return f"uwb:{map_id}"
+
+
+class UwbMessage(ServerMessageBase):
+  type: Literal["uwb"] = "uwb"
+  position: TagPositionResponse
 ```
 
-To push it, get the hub with `WebSocketHubDep` (code outside HTTP gets it from the lifespan) and publish after the commit. `publish` never waits for clients:
+To push it, a service takes the hub in its constructor (its dependency passes `WebSocketHubDep`, code outside HTTP passes the one from the lifespan) and publishes after the commit. `publish` never waits for clients:
 
 ```python
-hub.publish(f"tag:{tag.id}", TagPositionMessage(tag_id=tag.id, x_m=x_m, y_m=y_m))
+await self.session.commit()
+response = TagPositionResponse.model_validate(position)
+self.hub.publish(uwb_topic(map_id), UwbMessage(position=response))
 ```
 
 Every close sent by the server has a short reason, which the browser exposes as `CloseEvent.reason`:
@@ -161,7 +174,7 @@ To try it, open the frontend (an allowed origin) and run in the browser console:
 const ws = new WebSocket('ws://localhost:8000/api/ws')
 ws.onmessage = (event) => console.log(JSON.parse(event.data))
 ws.onclose = (event) => console.log('closed', event.code, event.reason)
-ws.onopen = () => ws.send(JSON.stringify({ type: 'subscribe', id: '1', topics: ['tag:1'] }))
+ws.onopen = () => ws.send(JSON.stringify({ type: 'subscribe', id: '1', topics: ['service'] }))
 ```
 
 ## Logging

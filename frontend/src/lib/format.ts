@@ -1,6 +1,7 @@
 import { formatDistanceToNowStrict } from 'date-fns'
 
 export const EMPTY_VALUE = '—'
+const NOW_THRESHOLD_MS = 3_000
 
 // "plan.final.png" becomes "plan.final". A name without an extension is kept whole.
 export function fileBaseName(fileName: string) {
@@ -21,5 +22,10 @@ export function formatRelativeTime(timestamp: string | null | undefined) {
     return 'Never'
   }
 
-  return formatDistanceToNowStrict(new Date(timestamp), { addSuffix: true })
+  const date = new Date(timestamp)
+  if (Math.abs(Date.now() - date.getTime()) < NOW_THRESHOLD_MS) {
+    return 'Now'
+  }
+
+  return formatDistanceToNowStrict(date, { addSuffix: true })
 }

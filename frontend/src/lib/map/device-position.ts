@@ -1,5 +1,10 @@
-import type { MapResponse } from '@/api/generated/model'
+import type { ListTagPositionsParams, MapResponse } from '@/api/generated/model'
 import { clamp01 } from '@/lib/math'
+
+// The query of a tag's newest position. Its REST answer and the WebSocket events share the key.
+export function latestTagPositionParams(mapId: string, tagId: string): ListTagPositionsParams {
+  return { map_id: mapId, device_id: tagId, limit: 1 }
+}
 
 export type UnitPoint = {
   nx: number

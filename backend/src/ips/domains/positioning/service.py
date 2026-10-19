@@ -5,25 +5,31 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ips.domains.devices.errors import DeviceNotFoundError
 from ips.domains.devices.repository import DeviceRepository
-from ips.domains.maps.errors import MapNotFoundError
-from ips.domains.maps.repository import MapRepository
-from ips.domains.positioning.models import UwbMeasurement
+from ips.domains.maps.errors import MapNotFoundError, PositioningConfigNotFoundError
+from ips.domains.maps.repository import MapRepository, PositioningConfigRepository
+from ips.domains.positioning.messages import UwbMessage, uwb_topic
+from ips.domains.positioning.models import TagPosition, UwbMeasurement
 from ips.domains.positioning.repository import PositioningRepository
 from ips.domains.positioning.schemas import (
   TagPositionResponse,
   UwbMeasurementCreate,
   UwbMeasurementResponse,
 )
+from ips.domains.telemetry.errors import TelemetryMessageNotFoundError
 from ips.domains.telemetry.models import TelemetryMessage, TelemetryMessageType
 from ips.domains.telemetry.repository import TelemetryRepository
 from ips.domains.wifi_networks.repository import WifiNetworkRepository
+from ips.realtime.ws.hub import WebSocketHub
 
 
 class PositioningService:
-  def __init__(self, session: AsyncSession) -> None:
+  # MQTT ingestion creates the service without a hub, so it publishes nothing.
+  def __init__(self, session: AsyncSession, hub: WebSocketHub | None = None) -> None:
     self.session = session
+    self.hub = hub
     self.positions = PositioningRepository(session)
     self.maps = MapRepository(session)
+    self.configs = PositioningConfigRepository(session)
     self.devices = DeviceRepository(session)
     self.networks = WifiNetworkRepository(session)
     self.telemetry = TelemetryRepository(session)
@@ -41,6 +47,40 @@ class PositioningService:
       raise DeviceNotFoundError(device_id)
     positions = await self.positions.list_tag_positions(map_id, device_id, limit, before)
     return [TagPositionResponse.model_validate(position) for position in positions]
+
+  async def record_tag_position(
+    self,
+    telemetry_message_id: UUID,
+    map_id: UUID,
+    positioning_config_id: UUID,
+    measured_at: datetime,
+    x_m: float,
+    y_m: float,
+  ) -> TagPositionResponse:
+    if await self.maps.get(map_id) is None:
+      raise MapNotFoundError(map_id)
+    config = await self.configs.get(positioning_config_id)
+    if config is None or config.map_id != map_id:
+      raise PositioningConfigNotFoundError(map_id, positioning_config_id)
+    telemetry_message = await self.telemetry.get(telemetry_message_id)
+    if telemetry_message is None:
+      raise TelemetryMessageNotFoundError(telemetry_message_id)
+
+    position = TagPosition(
+      telemetry_message=telemetry_message,
+      map_id=map_id,
+      positioning_config_id=positioning_config_id,
+      measured_at=measured_at,
+      x_m=x_m,
+      y_m=y_m,
+    )
+    await self.positions.add_tag_position(position)
+    await self.session.commit()
+
+    response = TagPositionResponse.model_validate(position)
+    if self.hub is not None:
+      self.hub.publish(uwb_topic(map_id), UwbMessage(position=response))
+    return response
 
   async def list_uwb_measurements(
     self,

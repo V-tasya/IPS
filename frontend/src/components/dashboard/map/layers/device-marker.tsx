@@ -1,7 +1,10 @@
+import type { Group as KonvaGroup } from 'konva/lib/Group'
+import { useRef } from 'react'
 import { Circle, Group, Rect } from 'react-konva'
 
 import { MarkerLabel } from '@/components/dashboard/map/layers/marker-label'
 import { PingRing } from '@/components/dashboard/map/layers/ping-ring'
+import { useMarkerMotion } from '@/hooks/map/use-marker-motion'
 import { darkenHex, inkOnFill } from '@/lib/color'
 import type { DeviceMarkerStyle } from '@/lib/map/device-marker'
 
@@ -16,7 +19,9 @@ export function DeviceMarker({
   stroke,
   ring,
   selected,
-  pingToken
+  pingToken,
+  smooth,
+  frame
 }: {
   id: string
   x: number
@@ -29,7 +34,11 @@ export function DeviceMarker({
   ring: string
   selected: boolean
   pingToken: number
+  smooth: boolean
+  frame: string
 }) {
+  const group = useRef<KonvaGroup>(null)
+  useMarkerMotion(group, id, x, y, smooth, frame)
   const strokeWidth = Math.max(2, Math.round(size / 8))
   const markerFill = selected ? darkenHex(fill) : fill
   const ink = inkOnFill(markerFill)
@@ -39,23 +48,14 @@ export function DeviceMarker({
   )
 
   return (
-    <Group deviceId={id}>
-      <PingRing key={pingToken} x={x} y={y} size={size} token={pingToken} color={ring} />
+    <Group ref={group} deviceId={id}>
+      <PingRing key={pingToken} x={0} y={0} size={size} token={pingToken} color={ring} />
       {selected ? (
-        <SelectionRing
-          x={x}
-          y={y}
-          size={size}
-          style={style}
-          color={fill}
-          strokeWidth={strokeWidth}
-        />
+        <SelectionRing size={size} style={style} color={fill} strokeWidth={strokeWidth} />
       ) : null}
       {style === 'square' ? (
         <Rect
           key={`square-${size}`}
-          x={x}
-          y={y}
           offsetX={size}
           offsetY={size}
           width={size * 2}
@@ -68,29 +68,23 @@ export function DeviceMarker({
       ) : (
         <Circle
           key={`circle-${size}`}
-          x={x}
-          y={y}
           radius={size}
           fill={markerFill}
           stroke={stroke}
           strokeWidth={strokeWidth}
         />
       )}
-      <MarkerLabel x={x} y={y} text={name} fontSize={fontSize} fill={ink} />
+      <MarkerLabel x={0} y={0} text={name} fontSize={fontSize} fill={ink} />
     </Group>
   )
 }
 
 function SelectionRing({
-  x,
-  y,
   size,
   style,
   color,
   strokeWidth
 }: {
-  x: number
-  y: number
   size: number
   style: DeviceMarkerStyle
   color: string
@@ -103,8 +97,6 @@ function SelectionRing({
     const side = size * 2 + pad
     return (
       <Rect
-        x={x}
-        y={y}
         offsetX={side / 2}
         offsetY={side / 2}
         width={side}
@@ -116,5 +108,5 @@ function SelectionRing({
     )
   }
 
-  return <Circle x={x} y={y} radius={size + pad / 2} stroke={color} strokeWidth={width} />
+  return <Circle radius={size + pad / 2} stroke={color} strokeWidth={width} />
 }

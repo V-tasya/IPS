@@ -94,9 +94,9 @@ The Floor plan section lists the maps of the API. Choosing one shows its image (
 
 The open floor plan, the visible layers, the heatmap choices and which sidebar sections and rows are open are kept in the browser, so a reload brings the dashboard back as it was (see [Browser storage](#browser-storage)).
 
-A device has no status or battery of its own. Both come from its telemetry, and only some messages carry them, so `useDeviceStates` reads the last 20 messages of each device and takes the newest state. It asks again every 15 s.
+A device has no status or battery of its own. Both come from its service messages, so `useDeviceStates` reads the newest service message of each device (`GET /api/telemetry?type=service&limit=1`): its state is the status and battery, its `reported_at` is Last seen. UWB messages do not change either. A new service message arrives over the WebSocket (`service`, see [WebSocket](#websocket)) and replaces the cached one when it is newer. It is also read again after 60 s without an update while the WebSocket is open, and after 15 s while it is not.
 
-The API keeps positions in meters from the top-left corner of the map: `placement` for an anchor, the newest tag position for a tag. `useMapDevices` turns them into fractions of the map's `width_m` and `height_m`, which the map multiplies by the size of the floor plan image. Only anchors can be dragged or placed on the map. A moved anchor is drawn where it was left. That position stays in `useDevicePositionStore` and is not saved yet.
+The API keeps positions in meters from the top-left corner of the map: `placement` for an anchor, the newest tag position for a tag. A tag's position arrives over the WebSocket (`uwb:<map_id>`) and replaces the newest one in the cache when it is newer. It is also read again after 60 s without an update while the WebSocket is open, and after 15 s while it is not. TanStack Query restarts `refetchInterval` whenever the data of a query changes, so while events arrive no request is sent. `useMapDevices` turns the positions into fractions of the map's `width_m` and `height_m`, which the map multiplies by the size of the floor plan image. With Smooth tag movement on (Settings, off by default), a tag's marker glides to each new position over about the average time between its last positions (`src/lib/map/marker-motion.ts`), so it arrives as the next one comes in. After a gap of more than 2 s, or when the map changes size, it jumps. Each marker keeps where it is drawn in `useDrawnMarkerStore`, so the box with the selected device's details moves along with it. Only anchors can be dragged or placed on the map. A moved anchor is drawn where it was left. That position stays in `useDevicePositionStore` and is not saved yet.
 
 The heatmap shows one network at a time, chosen in the Network heatmap section. A sample is one Wi-Fi scan: a measurement of the network joined with the tag position that has the same `telemetry_message_id`. With Merge same SSID on, the samples of every access point with that SSID are put together, and each point takes its strongest access point. The measurements of every network are loaded at once, so choosing another network redraws the heatmap without a request, and the values on the map can list all networks. Each list is read with `limit=500`, so older scans are left out for now.
 
@@ -119,7 +119,7 @@ The requests still go through Axios, the Orval hooks and `useWsStore`, and show 
 - Paths, query parameters and bodies are checked with the Zod schemas Orval generates (`src/api/generated/**/*.zod.ts`). A request the backend would reject gets the same `422` with the same fields in `details`.
 - Domain errors (`src/mocks/http/errors.ts`) repeat the status, `code` and `message` of `backend/src/ips/domains/*/errors.py`.
 - Writes behave like the backend: what `PATCH` leaves alone, a MAC that is already taken, the order of the placement checks, what deleting a map cascades to.
-- The WebSocket handler (`src/mocks/handlers/ws.ts`) follows `backend/src/ips/realtime/ws`: `connected`, `ping`/`pong`, subscriptions and the same validation errors. Orval generates no schemas for WebSocket messages, so its rules are copied from there.
+- The WebSocket handler (`src/mocks/handlers/ws.ts`) follows `backend/src/ips/realtime/ws`: `connected`, `ping`/`pong`, subscriptions and the same validation errors. Orval generates no schemas for WebSocket messages, so its rules are copied from there. While a topic is subscribed it sends its events: every 250 ms, the newest position of every tag on `uwb:<map_id>`, from the same generator as the REST answers, and a service message of every device on `service`.
 
 ```text
 src/mocks/
@@ -185,16 +185,25 @@ There is one native `WebSocket`, owned by `useWsStore` (`src/stores/data/ws-stor
 The connection is lazy. It opens on the first topic or request, and closes with code `1000` five seconds after the last topic is released and the last reply has arrived. Nothing is sent until the server says `connected`. Earlier messages wait in a queue. After every reconnect the client subscribes again, because subscriptions belong to a single connection.
 
 ```tsx
-useWsTopics(['tag:1'])
-useWsMessage('tag_position', (message) => {
-  // write a Zustand store, or queryClient.setQueryData / invalidateQueries
+useWsTopics([uwbTopic(mapId)])
+useWsMessage('uwb', ({ position }) => {
+  queryClient.setQueryData(getListTagPositionsQueryKey(params), [position])
 })
 
 const request = useWsRequest()
 const pong = await request({ type: 'ping' })
 ```
 
-`useWsTopics` decides what the server sends. `useWsMessage` decides what to do with each `type`. Domain events do not carry the topic name. Frequent events (tag positions) belong in a Zustand store. Data that also comes from REST belongs in the TanStack Query cache, under the keys Orval generates. Do not put high-frequency events in `useState`.
+`useWsTopics` decides what the server sends. `useWsMessage` decides what to do with each `type`. Domain events do not carry the topic name. Topic names are built in `src/lib/ws-topics.ts`, like on the backend.
+
+The server sends two independent events, handled separately:
+
+| Topic          | Event     | Hook               | Written to                                                       |
+| -------------- | --------- | ------------------ | ---------------------------------------------------------------- |
+| `uwb:<map_id>` | `uwb`     | `useUwbEvents`     | the newest position of the tag (`latestTagPositionParams`)       |
+| `service`      | `service` | `useServiceEvents` | the newest service message of the device (`latestServiceParams`) |
+
+An event carries the same model as the REST answer, so it goes into the TanStack Query cache under the key of that query, and the components read it as if it came from REST. The query parameters are built in one function in `src/lib/` that the query and the event hook share, so the keys cannot drift apart. The server does not replay events: the queries keep a refetch from `useFallbackRefetchInterval`, 60 s while the WebSocket is open and 15 s while it is not. Do not put high-frequency events in `useState`.
 
 `request` adds an `id` and waits for the reply with the same `request_id`. It rejects with a `WsError` (`src/api/error.ts`), shaped like `ApiError`: `kind` is `server` (the server answered with an `ErrorMessage`, kept in `body`, with `code` and `details`), `timeout` (no reply within 10 s) or `disconnected`. `messageId` is the `id` the client gave the message, not a request id from the backend logs. `errorMessage(error)` turns it into text, as for REST. It can serve as a `mutationFn` for `useMutation`. Each client message type has a reply type in `WsReplies` in the store. A new client message type will not compile until it gets an entry there.
 

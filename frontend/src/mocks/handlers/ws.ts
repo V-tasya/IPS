@@ -7,6 +7,9 @@ import {
   type ServerMessage
 } from '@/api/generated/model'
 import { websocketUrl } from '@/env'
+import { SERVICE_TOPIC, mapIdOfUwbTopic } from '@/lib/ws-topics'
+import { db } from '@/mocks/db/db'
+import { latestTagPositionsOf, serviceMessageOf } from '@/mocks/db/series'
 import { MOCK_API_VERSION } from '@/mocks/handlers/health'
 import { LATENCY_MS, scenario } from '@/mocks/scenario'
 
@@ -19,8 +22,29 @@ const MAX_TOPICS = 50
 const MESSAGE_TYPES = ['subscribe', 'unsubscribe', 'ping']
 const UNSUPPORTED_DATA = 1003
 const INTERNAL_ERROR = 1011
+const EVENTS_EVERY_MS = 250
 
 type ClientFrame = { id: string | null; type: string; topics: string[] }
+
+// What the backend publishes on a topic: the newest position of every tag on the map (`uwb`), and
+// a service message of every device (`service`). Other topics get no events, as on the backend.
+function topicEvents(topic: string): (() => ServerMessage[]) | null {
+  const mapId = mapIdOfUwbTopic(topic)
+  if (mapId !== null) {
+    return () =>
+      latestTagPositionsOf(mapId).map((position): ServerMessage => ({ type: 'uwb', position }))
+  }
+
+  if (topic === SERVICE_TOPIC) {
+    return () =>
+      [...db.devices.keys()].flatMap((deviceId): ServerMessage[] => {
+        const telemetry = serviceMessageOf(deviceId)
+        return telemetry ? [{ type: 'service', telemetry }] : []
+      })
+  }
+
+  return null
+}
 
 function readId(value: unknown) {
   return typeof value === 'string' && value.length >= 1 && value.length <= REQUEST_ID_MAX_LENGTH
@@ -164,9 +188,31 @@ export const wsHandlers = [
     }
 
     const topics = new Set<string>()
+    const timers = new Map<string, number>()
     const reply = (message: ServerMessage) => {
       window.setTimeout(() => client.send(JSON.stringify(message)), LATENCY_MS)
     }
+    const startEvents = (topic: string) => {
+      const events = topicEvents(topic)
+      if (events && !timers.has(topic)) {
+        const timer = window.setInterval(() => {
+          for (const message of events()) {
+            reply(message)
+          }
+        }, EVENTS_EVERY_MS)
+        timers.set(topic, timer)
+      }
+    }
+    const stopEvents = (topic: string) => {
+      window.clearInterval(timers.get(topic))
+      timers.delete(topic)
+    }
+
+    client.addEventListener('close', () => {
+      for (const topic of timers.keys()) {
+        stopEvents(topic)
+      }
+    })
 
     reply({
       type: 'connected',
@@ -206,10 +252,12 @@ export const wsHandlers = [
         }
         for (const topic of added) {
           topics.add(topic)
+          startEvents(topic)
         }
       } else {
         for (const topic of frame.topics) {
           topics.delete(topic)
+          stopEvents(topic)
         }
       }
       reply({ type: 'subscriptions', request_id: frame.id, topics: [...topics].toSorted() })
