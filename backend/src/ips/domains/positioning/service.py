@@ -7,6 +7,7 @@ from ips.domains.devices.errors import DeviceNotFoundError
 from ips.domains.devices.repository import DeviceRepository
 from ips.domains.maps.errors import MapNotFoundError
 from ips.domains.maps.repository import MapRepository
+from ips.domains.positioning.models import UwbMeasurement
 from ips.domains.positioning.repository import PositioningRepository
 from ips.domains.positioning.schemas import (
   TagPositionResponse,
@@ -55,7 +56,9 @@ class PositioningService:
     )
     return [UwbMeasurementResponse.model_validate(item) for item in measurements]
 
-  async def create_uwb_scan_telemetry(self, device_id: UUID, data: UwbMeasurementCreate) -> None:
+  async def create_uwb_scan_telemetry(
+    self, device_id: UUID, data: UwbMeasurementCreate
+  ) -> UwbMeasurementResponse:
     if not await self.devices.exists(device_id):
       raise DeviceNotFoundError(device_id)
 
@@ -68,3 +71,15 @@ class PositioningService:
     )
     await self.telemetry.add(message)
     await self.session.commit()
+
+    uwb_measurement = UwbMeasurement(
+      telemetry_message_id=message.id,
+      anchor_device_id=device_id,
+      distance=data.distance_m,
+      measured_at=base_ts,
+      rssi=data.rssi_dbm,
+      fpp=data.fpp_dbm,
+    )
+    await self.positions.add(uwb_measurement)
+    await self.session.commit()
+    return UwbMeasurementResponse.model_validate(uwb_measurement)

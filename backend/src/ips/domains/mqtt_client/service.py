@@ -8,8 +8,14 @@ from ips.domains.devices.models import AnchorPlacement, Device, DeviceType
 from ips.domains.devices.repository import DeviceRepository
 from ips.domains.maps.models import Map
 from ips.domains.maps.repository import MapRepository
+from ips.domains.positioning.models import UwbMeasurement
 from ips.domains.positioning.repository import PositioningRepository
-from ips.domains.positioning.schemas import TagPositionResponse, UwbMeasurementResponse
+from ips.domains.positioning.schemas import (
+  TagPositionResponse,
+  UwbMeasurementCreate,
+  UwbMeasurementResponse,
+)
+from ips.domains.positioning.service import PositioningService
 from ips.domains.telemetry.models import DeviceState
 from ips.domains.telemetry.repository import TelemetryRepository
 from ips.domains.telemetry.schemas import DeviceStateCreate, TelemetryCreate
@@ -68,32 +74,71 @@ class MqttService:
     await telemetry_service.create_telemetry(device_id=device.id, data=telemetry_data)
 
   async def _process_uwb_telemetry(self, payload_dict: dict[str, Any]) -> None:
-    # mac = payload_dict["mac"]
-    # device = await self.devices.find_by_mac(mac)
-    # if device is None:
-    # raise DeviceNotFoundError(mac)
+    mac = payload_dict["mac"]
+    device = await self.devices.find_by_mac(mac)
+    if device is None:
+      raise DeviceNotFoundError(mac)
 
-    # service = UwbScanTelemetryService(self.db_session)
+    base_ts = payload_dict["ts"]
+    base_measured_at = datetime.datetime.fromtimestamp(base_ts / 1000, tz=datetime.timezone.utc)
 
-    # Передаем словарь напрямую в сервис, как вы любите
-    # await service.create_uwb_scan_telemetry(device_id=device.id, payload_dict=payload_dict)
+    uwb_service = PositioningService(self.db_session)
+    wifi_service = WifiNetworkService(self.db_session)
 
-    async def _process_scans_telemetry(self, payload_dict: dict[str, Any]) -> None:
-      mac = payload_dict["mac"]
-      device = await self.devices.find_by_mac(mac)
-      if device is None:
-        raise DeviceNotFoundError(mac)
-      wifi_service = WifiNetworkService(self.db_session)
-      for measurement in payload_dict["scans"]:
-        scan_data = WifiNetworkCreate(
-          mac=measurement["mac"],
-          ssid=measurement["ssid"],
-          channel=measurement["channel"],
-          measurements=[
-            WifiMeasurementCreate(
-              measured_at=payload_dict["ts"],
-              rssi_dbm=measurement["rssi"],
-            )
-          ],
+    for uwb_block in payload_dict.get("uwb", []):
+      dt = uwb_block.get("dt", 0)
+      measured_at = datetime.datetime.fromtimestamp((base_ts + dt) / 1000, tz=datetime.timezone.utc)
+
+      for anchor in uwb_block.get("anc", []):
+        anchor_device = await self.devices.find_by_mac(anchor["mac"])
+        if anchor_device is None:
+          continue
+
+        uwb_data = UwbMeasurementCreate(
+          anchor_device_id=anchor_device.id,
+          measured_at=measured_at,
+          distance_m=anchor["dist"],
+          rssi_dbm=anchor["rssi"],
+          fpp_dbm=anchor["fpp"],
         )
-        await wifi_service.create_wifi_scan(device_id=device.id, data=scan_data)
+
+        await uwb_service.create_uwb_scan_telemetry(device_id=anchor_device.id, data=uwb_data)
+
+    for scan_group in payload_dict.get("scans", []):
+      dt = scan_group.get("dt", 0)
+      measured_at = datetime.datetime.fromtimestamp((base_ts + dt) / 1000, tz=datetime.timezone.utc)
+
+      if scan_group.get("type") == "wifi":
+        for item in scan_group.get("net", []):
+          scan_data = WifiNetworkCreate(
+            mac=item["mac"],
+            ssid=item["ssid"],
+            channel=item["channel"],
+            measurements=[
+              WifiMeasurementCreate(
+                measured_at=measured_at,
+                rssi_dbm=item["rssi"],
+              )
+            ],
+          )
+          await wifi_service.create_wifi_scan(device_id=device.id, data=scan_data)
+
+  async def _process_scans_telemetry(self, payload_dict: dict[str, Any]) -> None:
+    mac = payload_dict["mac"]
+    device = await self.devices.find_by_mac(mac)
+    if device is None:
+      raise DeviceNotFoundError(mac)
+    wifi_service = WifiNetworkService(self.db_session)
+    for measurement in payload_dict["scans"]:
+      scan_data = WifiNetworkCreate(
+        mac=measurement["mac"],
+        ssid=measurement["ssid"],
+        channel=measurement["channel"],
+        measurements=[
+          WifiMeasurementCreate(
+            measured_at=payload_dict["ts"],
+            rssi_dbm=measurement["rssi"],
+          )
+        ],
+      )
+      await wifi_service.create_wifi_scan(device_id=device.id, data=scan_data)
