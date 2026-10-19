@@ -10,9 +10,8 @@ async def main() -> None:
   try:
     await database.connect()
     await database.create_tables()
-    async with database.session() as session:
-      async with session.begin():
-        await run_seeds(session)
+    async with database.session() as session, session.begin():
+      await run_seeds(session)
   finally:
     await database.dispose()
 
