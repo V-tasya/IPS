@@ -30,3 +30,13 @@ class UwbMeasurementResponse(BaseModel):
   fpp_dbm: float
   created_at: datetime
   updated_at: datetime
+
+
+class UwbMeasurementCreate(BaseModel):
+  model_config = ConfigDict(from_attributes=True)
+
+  anchor_device_id: UUID
+  measured_at: datetime
+  distance_m: float
+  rssi_dbm: float
+  fpp_dbm: float

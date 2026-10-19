@@ -3,6 +3,7 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ips.domains.wifi_networks.models import WifiMeasurement, WifiNetwork
@@ -31,3 +32,18 @@ class WifiNetworkRepository:
     )
     result = await self.session.scalars(query)
     return result.all()
+
+  async def find_by_mac(self, mac: str) -> WifiNetwork | None:
+    query = select(WifiNetwork).where(WifiNetwork.mac == mac)
+    return await self.session.scalar(query)
+
+  async def add_network(self, network: WifiNetwork) -> None:
+    self.session.add(network)
+    try:
+      await self.session.flush()
+    except IntegrityError as exc:
+      raise exc
+
+  async def delete(self, network: WifiNetwork) -> None:
+    await self.session.delete(network)
+    await self.session.flush()

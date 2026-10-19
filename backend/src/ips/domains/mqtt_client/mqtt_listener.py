@@ -5,11 +5,13 @@ from fastapi_mqtt import FastMQTT, MQTTConfig
 from gmqtt import Client as MQTTClient
 
 from ips.core.config import get_settings
+from ips.db.instance import db
 from ips.domains.mqtt_client.income_schemas import (
+  ScanSnapshotSchema,
   ServiceTelemetrySchema,
   UwbScanTelemetrySchema,
-  UwbTelemetrySchema,
 )
+from ips.domains.mqtt_client.service import MqttService
 
 settings = get_settings()
 print(
@@ -28,22 +30,37 @@ async def message(client: MQTTClient, topic, payload, qos, properties: Any = Non
   print(f"RAW MQTT PACKET RECEIVED -> Topic: {topic} | Payload: {payload}", flush=True)
   try:
     data = json.loads(payload.decode())
-    print(f"Got the data {topic}: {data}")
+    print(f"Got the data {topic}: {data}", flush=True)
 
     if "st" in data:
       validated_data = ServiceTelemetrySchema(**data)
-      print("Telemetry:", validated_data)
-      # await telemetry_service.save_service_telemetry(validated_data)
+      print("Telemetry:", validated_data, flush=True)
 
-    elif "scans" in data:
-      validated_data = UwbScanTelemetrySchema(**data)
+      payload_dict_st = validated_data.model_dump()
+      async with db.session() as session:
+        service = MqttService(session)
+        await service.process_incoming_message(payload_dict_st, "service")
+        await session.commit()
+
+    elif "scans" in data and "uwb" not in data:
+      validated_data = ScanSnapshotSchema(**data)
       print("Scans:", validated_data)
-      # await telemetry_service.save_uwb_scan_telemetry(validated_data)
+
+      payload_dict_scans = validated_data.model_dump()
+      async with db.session() as session:
+        service = MqttService(session)
+        await service.process_incoming_message(payload_dict_scans, "scans")
+        await session.commit()
 
     elif "uwb" in data:
-      validated_data = UwbTelemetrySchema(**data)
+      validated_data = UwbScanTelemetrySchema(**data)
       print("UWB:", validated_data)
-      # await telemetry_service.save_uwb_telemetry(validated_data)
+
+      payload_dict_uwb = validated_data.model_dump()
+      async with db.session() as session:
+        service = MqttService(session)
+        await service.process_incoming_message(payload_dict_uwb, "uwb")
+        await session.commit()
 
     else:
       print("Unrecognise format")
@@ -59,7 +76,7 @@ def connect(client: MQTTClient, flags: int, rc: int, properties: Any):
   print(f"=== MQTT CONNECT RESULT -> rc: {rc}, flags: {flags} ===")
   if rc == 0:
     print("Backend is successfully connected to broker!")
-    client.subscribe("ips/coordinates/#")
+    client.subscribe("ips/#")
   else:
     print(f"Connection failed with return code: {rc}")
 
