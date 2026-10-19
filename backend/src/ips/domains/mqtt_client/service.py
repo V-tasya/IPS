@@ -80,7 +80,7 @@ class MqttService:
 
     for uwb_block in payload_dict.get("uwb", []):
       dt = uwb_block.get("dt", 0)
-      measured_at = datetime.datetime.fromtimestamp((base_ts + dt) / 1000, tz=datetime.timezone.utc)
+      measured_at = datetime.datetime.fromtimestamp((base_ts + dt) / 1000, tz=datetime.UTC)
 
       for anchor in uwb_block.get("anc", []):
         anchor_device = await self.devices.find_by_mac(anchor["mac"])
@@ -99,7 +99,7 @@ class MqttService:
 
     for scan_group in payload_dict.get("scans", []):
       dt = scan_group.get("dt", 0)
-      measured_at = datetime.datetime.fromtimestamp((base_ts + dt) / 1000, tz=datetime.timezone.utc)
+      measured_at = datetime.datetime.fromtimestamp((base_ts + dt) / 1000, tz=datetime.UTC)
 
       if scan_group.get("type") == "wifi":
         for item in scan_group.get("net", []):
