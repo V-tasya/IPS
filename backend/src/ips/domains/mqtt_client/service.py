@@ -4,16 +4,12 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ips.domains.devices.errors import DeviceNotFoundError
-from ips.domains.devices.models import AnchorPlacement, Device, DeviceType
+from ips.domains.devices.models import Device, DeviceType
 from ips.domains.devices.repository import DeviceRepository
-from ips.domains.maps.models import Map
 from ips.domains.maps.repository import MapRepository
-from ips.domains.positioning.models import UwbMeasurement
 from ips.domains.positioning.repository import PositioningRepository
 from ips.domains.positioning.schemas import (
-  TagPositionResponse,
   UwbMeasurementCreate,
-  UwbMeasurementResponse,
 )
 from ips.domains.positioning.service import PositioningService
 from ips.domains.telemetry.models import DeviceState
@@ -23,7 +19,6 @@ from ips.domains.telemetry.service import TelemetryService
 from ips.domains.wifi_networks.repository import WifiNetworkRepository
 from ips.domains.wifi_networks.schemas import (
   WifiMeasurementCreate,
-  WifiMeasurementResponse,
   WifiNetworkCreate,
 )
 from ips.domains.wifi_networks.service import WifiNetworkService
