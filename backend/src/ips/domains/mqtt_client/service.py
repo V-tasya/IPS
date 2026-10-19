@@ -12,7 +12,6 @@ from ips.domains.positioning.schemas import (
   UwbMeasurementCreate,
 )
 from ips.domains.positioning.service import PositioningService
-from ips.domains.telemetry.models import DeviceState
 from ips.domains.telemetry.repository import TelemetryRepository
 from ips.domains.telemetry.schemas import DeviceStateCreate, TelemetryCreate
 from ips.domains.telemetry.service import TelemetryService
