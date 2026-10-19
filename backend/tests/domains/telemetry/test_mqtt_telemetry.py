@@ -1,8 +1,8 @@
-from datetime import datetime, timezone
+import uuid
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import event, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import selectinload
@@ -24,10 +24,6 @@ from ips.domains.telemetry.models import DeviceStatus, TelemetryMessage, Telemet
 
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 engine = create_async_engine(TEST_DATABASE_URL, echo=False, future=True)
-
-import uuid
-
-from sqlalchemy import event
 
 
 @event.listens_for(engine.sync_engine, "connect")

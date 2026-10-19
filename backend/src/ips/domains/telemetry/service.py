@@ -8,8 +8,6 @@ from ips.domains.devices.repository import DeviceRepository
 from ips.domains.telemetry.models import DeviceState, TelemetryMessage
 from ips.domains.telemetry.repository import TelemetryRepository
 from ips.domains.telemetry.schemas import (
-  DeviceStateCreate,
-  DeviceStateResponse,
   TelemetryCreate,
   TelemetryMessageResponse,
 )
