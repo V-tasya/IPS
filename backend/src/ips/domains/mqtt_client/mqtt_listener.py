@@ -6,7 +6,7 @@ from fastapi_mqtt import FastMQTT, MQTTConfig
 from gmqtt import Client as MQTTClient
 
 from ips.core.config import get_settings
-from ips.db.instance import db
+from ips.db.database import Database
 from ips.domains.mqtt_client.income_schemas import (
   ScanSnapshotSchema,
   ServiceTelemetrySchema,
@@ -24,6 +24,22 @@ mqtt_config = MQTTConfig(
 )
 mqtt = FastMQTT(config=mqtt_config)
 
+# The app's database from the lifespan. Messages arrive outside HTTP, so each one opens its own
+# session on it.
+_database: Database | None = None
+
+
+async def connect_mqtt(database: Database) -> None:
+  global _database
+  _database = database
+  await mqtt.connection()
+
+
+def app_database() -> Database:
+  if _database is None:
+    raise RuntimeError("MQTT message received before connect_mqtt gave the listener a database")
+  return _database
+
 
 @mqtt.on_message()
 async def message(client: MQTTClient, topic, payload, qos, properties: Any = None):
@@ -36,7 +52,7 @@ async def message(client: MQTTClient, topic, payload, qos, properties: Any = Non
       log.debug("mqtt_service_message", topic=topic, mac=validated_data.mac)
 
       payload_dict_st = validated_data.model_dump()
-      async with db.session() as session:
+      async with app_database().session() as session:
         service = MqttService(session)
         await service.process_incoming_message(payload_dict_st, "service")
         await session.commit()
@@ -46,7 +62,7 @@ async def message(client: MQTTClient, topic, payload, qos, properties: Any = Non
       log.debug("mqtt_scans_message", topic=topic, mac=validated_data.mac)
 
       payload_dict_scans = validated_data.model_dump()
-      async with db.session() as session:
+      async with app_database().session() as session:
         service = MqttService(session)
         await service.process_incoming_message(payload_dict_scans, "scans")
         await session.commit()
@@ -56,7 +72,7 @@ async def message(client: MQTTClient, topic, payload, qos, properties: Any = Non
       log.debug("mqtt_uwb_message", topic=topic, mac=validated_data.mac)
 
       payload_dict_uwb = validated_data.model_dump()
-      async with db.session() as session:
+      async with app_database().session() as session:
         service = MqttService(session)
         await service.process_incoming_message(payload_dict_uwb, "uwb")
         await session.commit()

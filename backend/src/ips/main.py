@@ -11,7 +11,7 @@ from ips.core.config import APP_VERSION, Settings, get_settings
 from ips.core.logging import configure_logging
 from ips.core.middleware import REQUEST_ID_HEADER, RequestContextMiddleware
 from ips.db.database import Database
-from ips.domains.mqtt_client.mqtt_listener import mqtt
+from ips.domains.mqtt_client.mqtt_listener import connect_mqtt
 from ips.errors.handlers import register_exception_handlers
 from ips.openapi import export_openapi, generate_operation_id
 from ips.realtime.ws.hub import WebSocketHub
@@ -40,7 +40,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[AppState]:
     # Raises when the database is unreachable, so the app does not start half-working.
     await database.connect()
 
-    await mqtt.connection()
+    await connect_mqtt(database)
 
     await database.create_tables()
 
