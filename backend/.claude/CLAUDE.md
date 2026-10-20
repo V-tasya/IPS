@@ -39,6 +39,7 @@ FastAPI, async SQLAlchemy (asyncpg), Postgres 18, structlog, FastMQTT. Python 3.
 
 ## WebSocket
 
+- MQTT lives in `src/ips/realtime/mqtt/` (client and listener, payload schemas, saving messages), not in `domains/`: it is a transport, like `realtime/ws/`.
 - `/api/ws`, protocol in `src/ips/realtime/ws/`. Publish with `hub.publish(topic, message)` only after the commit.
 - Topics match `^[a-z][a-z0-9_]*(:[A-Za-z0-9_-]+)?$`, at most 50 per connection.
 - Never use `SessionDep` in a WebSocket endpoint. Open `async with database.session()` per message.

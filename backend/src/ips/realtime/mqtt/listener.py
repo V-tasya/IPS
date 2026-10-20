@@ -7,12 +7,12 @@ from gmqtt import Client as MQTTClient
 
 from ips.core.config import get_settings
 from ips.db.database import Database
-from ips.domains.mqtt_client.income_schemas import (
+from ips.realtime.mqtt.schemas import (
   ScanSnapshotSchema,
   ServiceTelemetrySchema,
   UwbScanTelemetrySchema,
 )
-from ips.domains.mqtt_client.service import MqttService
+from ips.realtime.mqtt.service import MqttService
 
 log = structlog.get_logger(__name__)
 

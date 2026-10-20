@@ -19,8 +19,8 @@ except Exception:
   pass
 
 from ips.db.base import Base
-from ips.domains.mqtt_client.service import MqttService
 from ips.domains.telemetry.models import DeviceStatus, TelemetryMessage, TelemetryMessageType
+from ips.realtime.mqtt.service import MqttService
 
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 engine = create_async_engine(TEST_DATABASE_URL, echo=False, future=True)
