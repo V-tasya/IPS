@@ -1,10 +1,12 @@
 #pragma once
 #include <Arduino.h>
 #include <PubSubClient.h>
+#include <GSON.h>
 #include <GTimer.h>
 #include <WiFi.h>
 #include "common/include/logger/Logger.h"
 #include "common/include/types/MacAddress.h"
+#include "common/include/dto/ServiceTelemetryDTO.h"
 
 #ifndef MQTT_SERVER
 #define MQTT_SERVER "broker.mqtt-dashboard.com"
@@ -39,15 +41,17 @@ namespace common
     virtual void begin();
     virtual void tick();
     static MQTTManager &init(Logger &logger, const MacAddress &mac);
-
     virtual ~MQTTManager() = default;
+    
+    bool isConnected();
+    void publishServiceTelemetry(const ServiceTelemetryDTO &payload);
     
   protected:
     Logger &logger;
     const MacAddress &mac;
 
     WiFiClient wifiClient;
-    PubSubClient mqttClient;
+    PubSubClient mqttClient;  
 
     GTimer<millis> mqttReconnectTimer;
 

@@ -5,22 +5,32 @@
 class MacAddress
 {
 public:
-    bool isBroadcast() const;
-    bool equals(const char *mac) const;
+    bool equals(const char *eui48Str) const;
     bool equals(const MacAddress &other) const;
-    const char *getMac() const;
+    const char *getEUI48Str() const;
+    const byte *getEUI48Bytes() const;
+    void getEUI64Str() const;
+    void getEUI64Bytes(byte *bytes) const;
+    void getShortMacAddress(byte *bytes) const;
+    uint16_t getShortMacAddress() const;
+    void getShortBroadcast(byte *bytes) const;
 
     bool operator==(const MacAddress &other) const;
     bool operator!=(const MacAddress &other) const;
-    bool operator==(const char *mac) const;
-    bool operator!=(const char *mac) const;
-    MacAddress &operator=(const char *macStr);
+    bool operator==(const char *eui48Str) const;
+    bool operator!=(const char *eui48Str) const;
+    MacAddress &operator=(const char *eui48Str);
+    MacAddress &operator=(const MacAddress &other);
 
-    MacAddress(const char *mac);
+    MacAddress(const char *eui48Str);
     MacAddress(const MacAddress &other) = default;
     MacAddress(MacAddress &&other) = default;
 
 private:
-    StringN<13> address;
-    StringN<13> normalize(const char *mac) const;
+    StringN<13> addressStr;
+    byte addressBytes[6];
+
+    StringN<13> normalizeStr(const char *eui48Str) const;
+    uint8_t toNibble(char c) const;
+    bool convertToByte(const char *eui48Str, byte *bytes);
 };

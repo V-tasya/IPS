@@ -1,4 +1,4 @@
-#include "network/NetworkManager.h"
+#include "common/include/network/NetworkManager.h"
 
 namespace common
 {
