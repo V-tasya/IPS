@@ -46,9 +46,6 @@ namespace common
     bool isConnected();
     void publishServiceTelemetry(const ServiceTelemetryDTO &payload);
     
-    bool isConnected();
-    void publishServiceTelemetry(const ServiceTelemetryDTO &payload);
-    
   protected:
     Logger &logger;
     const MacAddress &mac;
