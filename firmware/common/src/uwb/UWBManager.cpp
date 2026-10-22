@@ -2,11 +2,25 @@
 
 namespace common
 {
-    volatile boolean sentAck = false;
-    volatile boolean receivedAck = false;
-
-    UWBManager::UWBManager(Logger &logger, const MacAddress &mac) : logger(logger), mac(mac), uwbReconnectTimer(UWB_RECONNECT_INTERVAL_MS, false, GTMode::Timeout), uwbState(UwbState::Idle)
+    UWBManager::UWBManager(Logger &logger, const MacAddress &mac) : logger(logger),
+                                                                    mac(mac),
+                                                                    uwbReconnectTimer(UWB_RECONNECT_INTERVAL_MS, false, GTMode::Timeout),
+                                                                    uwbState(UWBState::Idle)
     {
+    }
+
+    bool UWBManager::isBusy() const
+    {
+        return uwbState != UWBState::Idle && uwbState != UWBState::Error;
+    }
+
+    void UWBManager::reset()
+    {
+        sentAck = false;
+        receivedAck = false;
+        uwbReconnectTimer.stop();
+        uwbState = UWBState::Idle;
+        DW1000Ng::forceTRxOff();
     }
 
     void UWBManager::begin()
@@ -22,7 +36,7 @@ namespace common
         byte eui[8];
         mac.getEUI64Bytes(eui);
         DW1000Ng::setEUI(eui);
-        
+
         DW1000Ng::setDeviceAddress(mac.getShortMacAddress());
         DW1000Ng::setNetworkId(NET_ID);
         DW1000Ng::setAntennaDelay(ANTEN_DELAY);
@@ -32,24 +46,28 @@ namespace common
                                         { receivedAck = true; });
     }
 
-    void UWBManager::reset()
-    {
-        sentAck = false;
-        receivedAck = false;
-        uwbState = UwbState::Idle;
-    }
-
     void UWBManager::tick()
     {
-        if (uwbState == UwbState::Idle && !sentAck && !receivedAck)
+
+        if (uwbState != UWBState::Idle && uwbState != UWBState::Error && !sentAck && !receivedAck)
         {
+            if (!uwbReconnectTimer.running())
+            {
+                uwbReconnectTimer.start();
+            }
+
             if (uwbReconnectTimer.tick())
             {
-                uwbState = UwbState::Error;
-                // uwbReconnectTimer.stop();
+                uwbState = UWBState::Error;
                 reset();
             }
-            return;
+        }
+        else
+        {
+            if (uwbReconnectTimer.running())
+            {
+                uwbReconnectTimer.stop();
+            }
         }
     }
 

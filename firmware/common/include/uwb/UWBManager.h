@@ -34,47 +34,36 @@
 #define UWB_RECONNECT_INTERVAL_MS 4000
 #endif
 
-/* Function code */
-constexpr byte DISCOVERY_TAG_REQ = 0x30;
-
-// Activity codes
-constexpr byte DISCOVERY_FINISHED = 0x03;
-
-enum class UwbState : byte
-{
-    Idle,
-    TransmittingPoll,         
-    WaitingPollAck,           
-    TransmittingRange,        
-    WaitingRangeReport,       
-    TransmittingDiscoveryReq, 
-    WaitingDiscoveryResp,     
-    Error                     
-};
-
-
-
 namespace common
 {
     class UWBManager
     {
     public:
-        virtual void begin();
-        virtual void tick();
         virtual ~UWBManager() = default;
 
+        virtual void begin();
+        virtual void tick();
+        virtual bool isBusy() const;
+
     protected:
-        Logger &logger;
-        const MacAddress &mac;
-        GTimer<millis> uwbReconnectTimer;
+        enum class UWBState : uint8_t
+        {
+            Idle,
+            TransmittingPoll,
+            WaitingPollAck,
+            TransmittingRange,
+            WaitingRangeReport,
+            TransmittingDiscoveryReq,
+            WaitingDiscoveryResp,
+            Error
+        };
 
-        static volatile boolean sentAck;
-        static volatile boolean receivedAck;
+        /* Function code */
+        inline constexpr static byte DISCOVERY_TAG_REQ = 0x30;
+        // Activity codes
+        inline constexpr static byte DISCOVERY_FINISHED = 0x03;
 
-        UwbState uwbState;
-
-
-        constexpr static device_configuration_t DEFAULT_CONFIG = {
+        inline constexpr static device_configuration_t DEFAULT_CONFIG = {
             false,
             true,
             true,
@@ -87,22 +76,30 @@ namespace common
             PreambleLength::LEN_256,
             PreambleCode::CODE_3};
 
-        constexpr static interrupt_configuration_t DEFAULT_INTERRUPT_CONFIG = {
+        inline constexpr static interrupt_configuration_t DEFAULT_INTERRUPT_CONFIG = {
             true,
             true,
             true,
             false,
             true};
 
-        constexpr static frame_filtering_configuration_t FRAME_FILTER_CONFIG = {
+        inline constexpr static frame_filtering_configuration_t FRAME_FILTER_CONFIG = {
             false,
             false,
             true,
-            false, //? ASK
+            false,
             false,
             false,
             false,
             false};
+
+        inline static volatile boolean sentAck = false;
+        inline static volatile boolean receivedAck = false;
+
+        Logger &logger;
+        const MacAddress &mac;
+        GTimer<millis> uwbReconnectTimer;
+        UWBState uwbState;
 
         UWBManager(Logger &logger, const MacAddress &mac);
 
@@ -110,7 +107,6 @@ namespace common
         virtual interrupt_configuration_t getDefaultInterruptConfig() const;
         virtual frame_filtering_configuration_t getDefaultFrameFilteringConfig() const;
 
-        
         virtual void reset();
     };
 }
