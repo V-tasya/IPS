@@ -1,31 +1,31 @@
-#include "uwb/AnchorManager.h"
+#include "uwb/UWBAnchorManager.h"
 
-AnchorManager::AnchorManager(uint8_t maxErrorsCount)
+UWBAnchorManager::UWBAnchorManager(uint8_t maxErrorsCount)
     : maxErrorsCount(maxErrorsCount), activeCount(0)
 {
 }
 
-AnchorManager::iterator AnchorManager::begin()
+UWBAnchorManager::iterator UWBAnchorManager::begin()
 {
     return anchors.begin();
 }
 
-AnchorManager::iterator AnchorManager::end()
+UWBAnchorManager::iterator UWBAnchorManager::end()
 {
     return anchors.begin() + activeCount;
 }
 
-AnchorManager::const_iterator AnchorManager::begin() const
+UWBAnchorManager::const_iterator UWBAnchorManager::begin() const
 {
     return anchors.begin();
 }
 
-AnchorManager::const_iterator AnchorManager::end() const
+UWBAnchorManager::const_iterator UWBAnchorManager::end() const
 {
     return anchors.begin() + activeCount;
 }
 
-bool AnchorManager::update(uint16_t shortMacAddress)
+bool UWBAnchorManager::update(uint16_t shortMacAddress)
 {
     for (size_t i = 0; i < activeCount; ++i)
     {
@@ -46,7 +46,7 @@ bool AnchorManager::update(uint16_t shortMacAddress)
     return false;
 }
 
-void AnchorManager::tick()
+void UWBAnchorManager::tick()
 {
     for (size_t i = 0; i < activeCount;)
     {
@@ -77,12 +77,12 @@ void AnchorManager::tick()
     }
 }
 
-size_t AnchorManager::getActiveCount() const
+size_t UWBAnchorManager::getActiveCount() const
 {
     return activeCount;
 }
 
-bool AnchorManager::exists(uint16_t shortMacAddress) const
+bool UWBAnchorManager::exists(uint16_t shortMacAddress) const
 {
     for (size_t i = 0; i < activeCount; ++i)
     {
@@ -94,7 +94,7 @@ bool AnchorManager::exists(uint16_t shortMacAddress) const
     return false;
 }
 
-uint8_t AnchorManager::getErrorsCount(uint16_t shortMacAddress) const
+uint8_t UWBAnchorManager::getErrorsCount(uint16_t shortMacAddress) const
 {
     for (size_t i = 0; i < activeCount; ++i)
     {
@@ -106,7 +106,7 @@ uint8_t AnchorManager::getErrorsCount(uint16_t shortMacAddress) const
     return 0;
 }
 
-void AnchorManager::clear()
+void UWBAnchorManager::clear()
 {
     activeCount = 0;
 }

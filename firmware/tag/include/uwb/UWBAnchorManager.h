@@ -7,7 +7,7 @@
 #define UWB_ANCHOR_MANAGER_MAX_ANCHORS 10
 #endif
 
-class AnchorManager
+class UWBAnchorManager
 {
 public:
     struct AnchorInfo
@@ -17,7 +17,7 @@ public:
         bool updatePending;
     };
 
-    AnchorManager(uint8_t maxErrorsCount);
+    UWBAnchorManager(uint8_t maxErrorsCount);
 
     using iterator = std::array<AnchorInfo, UWB_ANCHOR_MANAGER_MAX_ANCHORS>::iterator;
     using const_iterator = std::array<AnchorInfo, UWB_ANCHOR_MANAGER_MAX_ANCHORS>::const_iterator;
