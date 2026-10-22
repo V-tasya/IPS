@@ -36,7 +36,7 @@ bool AnchorManager::update(uint16_t shortMacAddress)
         }
     }
 
-    if (activeCount < ANCHOR_MANAGER_MAX_ANCHORS)
+    if (activeCount < UWB_ANCHOR_MANAGER_MAX_ANCHORS)
     {
         anchors[activeCount] = {shortMacAddress, 0, true};
         activeCount++;

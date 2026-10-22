@@ -3,8 +3,8 @@
 #include <Arduino.h>
 #include <array>
 
-#ifndef ANCHOR_MANAGER_MAX_ANCHORS
-#define ANCHOR_MANAGER_MAX_ANCHORS 10
+#ifndef UWB_ANCHOR_MANAGER_MAX_ANCHORS
+#define UWB_ANCHOR_MANAGER_MAX_ANCHORS 10
 #endif
 
 class AnchorManager
@@ -19,8 +19,8 @@ public:
 
     AnchorManager(uint8_t maxErrorsCount);
 
-    using iterator = std::array<AnchorInfo, ANCHOR_MANAGER_MAX_ANCHORS>::iterator;
-    using const_iterator = std::array<AnchorInfo, ANCHOR_MANAGER_MAX_ANCHORS>::const_iterator;
+    using iterator = std::array<AnchorInfo, UWB_ANCHOR_MANAGER_MAX_ANCHORS>::iterator;
+    using const_iterator = std::array<AnchorInfo, UWB_ANCHOR_MANAGER_MAX_ANCHORS>::const_iterator;
 
     bool update(uint16_t shortMacAddress);
     void tick();
@@ -36,7 +36,7 @@ public:
     uint8_t getErrorsCount(uint16_t shortMacAddress) const;
 
 private:
-    std::array<AnchorInfo, ANCHOR_MANAGER_MAX_ANCHORS> anchors;
+    std::array<AnchorInfo, UWB_ANCHOR_MANAGER_MAX_ANCHORS> anchors;
     uint8_t maxErrorsCount;
     size_t activeCount;
 };
