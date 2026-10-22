@@ -9,34 +9,114 @@ namespace tag
     }
 
     UWBManager::UWBManager(Logger &logger, const MacAddress &mac) : common::UWBManager(logger, mac),
-                                                                            anchorTable(),
-                                                                            scanAnchorsState(UwbScanAnchorsState::Idle),
-                                                                            rangingState(UwbRangingState::Idle),
-                                                                            currentAnchorIndex(-1),
-                                                                            rangingResults()
+                                                                    anchorManager(3),
+                                                                    scanAnchorsState(UWBScanAnchorsState::Idle),
+                                                                    scanSession(UWB_SCAN_SESSION_DURATION_MS),
+                                                                    rangingState(UWBRangingState::Idle),
+                                                                    rangingSession(UWB_RANGING_SESSION_DURATION_MS),
+                                                                    rangingAnchorIndex(0),
+                                                                    rangingAnchorShortAddress(0)
+    // pollSentTimestamp(0),
+    // pollAckReceivedTimestamp(0)
     {
     }
 
-    void UWBManager::startRangingAsync()
+    bool UWBManager::startRangingAsync()
     {
-        if (rangingState == UwbRangingState::Ranging)
+        if (isBusy() || anchorManager.getActiveCount() == 0)
         {
+            return false;
+        }
+
+        rangingAnchorIndex = 0;
+        rangingState = UWBRangingState::Ranging;
+        nextRangingAnchor();
+        return true;
+    }
+
+    void UWBManager::startRangingCurrentAnchor(uint16_t shortMacAddress)
+    {
+        byte anchorAddress[2];
+        anchorAddress[0] = static_cast<byte>(shortMacAddress >> 8);
+        anchorAddress[1] = static_cast<byte>(shortMacAddress & 0xFF);
+
+        uwbState = UWBState::TransmittingPoll;
+        DW1000NgRTLS::transmitPoll(anchorAddress);
+    }
+
+    void UWBManager::nextRangingAnchor()
+    {
+        if (rangingAnchorIndex >= anchorManager.getActiveCount())
+        {
+            anchorManager.tick();
+            rangingState = UWBRangingState::Completed;
+            uwbState = UWBState::Idle;
             return;
         }
 
-        if (anchorTable.empty())
+        auto anchor = anchorManager.begin() + rangingAnchorIndex;
+        rangingAnchorShortAddress = anchor->shortMacAddress;
+
+        startRangingCurrentAnchor(rangingAnchorShortAddress);
+    }
+
+    void UWBManager::completeRangingAnchor()
+    {
+        rangingSession.complete();
+        ++rangingAnchorIndex;
+        nextRangingAnchor();
+    }
+
+    void UWBManager::failRangingAnchor()
+    {
+        rangingSession.reset();
+        ++rangingAnchorIndex;
+        nextRangingAnchor();
+    }
+
+    bool UWBManager::startScanAnchorsAsync()
+    {
+        if (isBusy())
         {
-            rangingState = UwbRangingState::Error;
-            return;
+            return false;
         }
 
-        rangingState = UwbRangingState::Ranging;
-        currentAnchorIndex = 0;
-        rangingResults.clear();
-        byte macAddress[2];
-        anchorTable.getShortAddressBytes(currentAnchorIndex, macAddress);
-        DW1000NgRTLS::transmitPoll(macAddress);
-        UwbState::TransmittingPoll;
+        anchorManager.clear();
+        scanAnchorsState = UWBScanAnchorsState::Scanning;
+        uwbState = UWBState::TransmittingDiscoveryReq;
+        transmitDiscoveryReq();
+        return true;
+    }
+
+    UWBScanAnchorsState UWBManager::getScanAnchorsState() const
+    {
+        return scanAnchorsState;
+    }
+
+    UWBRangingState UWBManager::getRangingState() const
+    {
+        return rangingState;
+    }
+
+    void UWBManager::completeScanAnchors()
+    {
+        scanSession.complete();
+        anchorManager.tick();
+        scanAnchorsState = UWBScanAnchorsState::Completed;
+        uwbState = UWBState::Idle;
+    }
+
+    void UWBManager::failScanAnchors()
+    {
+        scanSession.reset();
+        anchorManager.clear();
+        scanAnchorsState = UWBScanAnchorsState::Error;
+        uwbState = UWBState::Idle;
+    }
+
+    bool UWBManager::isBusy() const
+    {
+        return common::UWBManager::isBusy() || scanAnchorsState == UWBScanAnchorsState::Scanning || rangingState == UWBRangingState::Ranging;
     }
 
     void UWBManager::transmitDiscoveryReq()
@@ -51,22 +131,42 @@ namespace tag
 
     void UWBManager::reset()
     {
+        rangingState = UWBRangingState::Idle;
+        scanAnchorsState = UWBScanAnchorsState::Idle;
+
+        scanSession.reset();
+        rangingSession.reset();
         common::UWBManager::reset();
-        DW1000Ng::forceTRxOff();
     }
 
     void UWBManager::tick()
     {
         common::UWBManager::tick();
 
-        if (uwbState != UwbState::Idle && uwbState != UwbState::Error && sentAck)
+        if (uwbState != UWBState::Idle && uwbState != UWBState::Error && sentAck)
         {
             sentAck = false;
+
+            switch (uwbState)
+            {
+            case UWBState::TransmittingDiscoveryReq:
+                uwbState = UWBState::WaitingDiscoveryResp;
+                scanSession.start();
+                break;
+            case UWBState::TransmittingPoll:
+                uwbState = UWBState::WaitingPollAck;
+                rangingSession.start();
+                break;
+            case UWBState::TransmittingRange:
+                uwbState = UWBState::WaitingRangeReport;
+                break;
+            }
+
             DW1000Ng::startReceive();
-            uwbState = UwbState::WaitingPollAck;
+            return;
         }
 
-        if (uwbState != UwbState::Idle && uwbState != UwbState::Error && receivedAck)
+        if (uwbState != UWBState::Idle && uwbState != UWBState::Error && receivedAck)
         {
             receivedAck = false;
             size_t respLen = DW1000Ng::getReceivedDataLength();
@@ -75,28 +175,76 @@ namespace tag
 
             if (respData[0] == DATA)
             {
-                uint16_t anhorShortAddress = (static_cast<uint16_t>(respData[7]) << 8) | respData[8];
-                switch (respData[9])
+                switch (uwbState)
                 {
-                case DISCOVERY_FINISHED:
-                    anchorTable.update(anhorShortAddress);
-                    uwbState = UwbState::Idle;
-                    return;
-                case ACTIVITY_CONTROL:
-                    if (respData[10] == RANGING_CONTINUE)
+                case UWBState::WaitingDiscoveryResp:
+                {
+                    uint16_t anhorShortAddress = (static_cast<uint16_t>(respData[5]) << 8) | respData[6];
+                    if (respData[9] == DISCOVERY_FINISHED)
                     {
-                        DW1000NgRTLS::transmitFinalMessage(&respData[7], 1500, DW1000Ng::getTransmitTimestamp(), DW1000Ng::getReceiveTimestamp());
-                        uwbState = UwbState::TransmittingRange;
+                        scanSession.responseReceived();
+                        anchorManager.update(anhorShortAddress);
                         return;
                     }
-                    else if (respData[10] == ACTIVITY_FINISHED)
+                    break;
+                }
+                case UWBState::WaitingPollAck:
+                    if (respData[9] == ACTIVITY_CONTROL && respData[10] == RANGING_CONTINUE)
                     {
-                        // anchorTable.update(anhorShortAddress);
-                        // uwbState = UwbState::Idle;
+                        uint16_t anhorShortAddress = (static_cast<uint16_t>(respData[5]) << 8) | respData[6];
+                        if (anhorShortAddress != rangingAnchorShortAddress)
+                        {
+                            return;
+                        }
+
+                        uint64_t pollAckReceivedTimestamp = DW1000Ng::getReceiveTimestamp();
+                        uint64_t pollSentTimestamp = DW1000Ng::getTransmitTimestamp();
+
+                        byte anchorShortAddressArray[2];
+                        anchorShortAddressArray[0] = static_cast<byte>(anhorShortAddress >> 8);   // MSB (0xAB)
+                        anchorShortAddressArray[1] = static_cast<byte>(anhorShortAddress & 0xFF); // LSB (0xCD)
+
+                        uwbState = UWBState::TransmittingRange;
+                        DW1000NgRTLS::transmitFinalMessage(anchorShortAddressArray, 1500, pollSentTimestamp, pollAckReceivedTimestamp);
                         return;
                     }
+                    break;
+                case UWBState::WaitingRangeReport:
+                    if (respData[9] == ACTIVITY_CONTROL && respData[10] == ACTIVITY_FINISHED)
+                    {
+                        uint16_t anhorShortAddress = (static_cast<uint16_t>(respData[5]) << 8) | respData[6];
+                        if (anhorShortAddress != rangingAnchorShortAddress)
+                        {
+                            return;
+                        }
+
+                        rangingSession.responseReceived();
+                        anchorManager.update(rangingAnchorShortAddress);
+                        completeRangingAnchor();
+                        return;
+                    }
+                    break;
+                default:
+                    break;
                 }
             }
+        }
+
+        if (scanSession.tick() == UWBResponseSessionState::TimedOut)
+        {
+            if (scanSession.hasResponse())
+            {
+                completeScanAnchors();
+            }
+            else
+            {
+                failScanAnchors();
+            }
+        }
+
+        if (rangingSession.tick() == UWBResponseSessionState::TimedOut)
+        {
+            failRangingAnchor();
         }
     }
 }
