@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 MapName = Annotated[str, Field(min_length=1, max_length=100)]
 Meters = Annotated[float, Field(gt=0)]
@@ -14,11 +14,10 @@ class MapCreate(BaseModel):
   height_m: Meters
 
 
-# PATCH: a missing field and `null` both leave the value as it is
+# PATCH
 class MapUpdate(BaseModel):
-  name: MapName | None = None
-  width_m: Meters | None = None
-  height_m: Meters | None = None
+  name: str | None = Field(default=None, min_length=1, max_length=100)
+  meters_per_pixel: float | None = Field(default=None, gt=0)
 
 
 class MapResponse(BaseModel):
@@ -26,11 +25,25 @@ class MapResponse(BaseModel):
 
   id: UUID
   name: str
-  width_m: float
-  height_m: float
-  has_image: bool
+  image_width_px: int
+  image_height_px: int
+  meters_per_pixel: float | None = None
   created_at: datetime
   updated_at: datetime
+
+  @computed_field
+  @property
+  def width_m(self) -> float | None:
+    if self.meters_per_pixel is None:
+      return None
+    return self.image_width_px * self.meters_per_pixel
+
+  @computed_field
+  @property
+  def height_m(self) -> float | None:
+    if self.meters_per_pixel is None:
+      return None
+    return self.image_height_px * self.meters_per_pixel
 
 
 class PositioningConfigCreate(BaseModel):

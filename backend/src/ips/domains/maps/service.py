@@ -1,9 +1,13 @@
+from io import BytesIO
 from uuid import UUID
 
+import defusedxml.ElementTree as ET
+from PIL import Image
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ips.domains.maps.errors import (
   MapImageNotFoundError,
+  MapImageSizeError,
   MapImageTooLargeError,
   MapImageTypeError,
   MapNotFoundError,
@@ -12,7 +16,6 @@ from ips.domains.maps.errors import (
 from ips.domains.maps.models import Map, PositioningConfig
 from ips.domains.maps.repository import MapRepository, PositioningConfigRepository
 from ips.domains.maps.schemas import (
-  MapCreate,
   MapResponse,
   MapUpdate,
   PositioningConfigCreate,
@@ -20,7 +23,7 @@ from ips.domains.maps.schemas import (
   PositioningConfigUpdate,
 )
 
-MAX_IMAGE_BYTES = 50 * 1024 * 1024
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
 
 class MapService:
@@ -34,38 +37,104 @@ class MapService:
   async def get_map(self, map_id: UUID) -> MapResponse:
     return MapResponse.model_validate(await self.find_map(map_id))
 
-  async def create_map(self, data: MapCreate) -> MapResponse:
-    map_ = Map(**data.model_dump())
+  async def create_map(self, name: str, file_data: bytes, content_type: str) -> MapResponse:
+    if len(file_data) > MAX_IMAGE_BYTES:
+      raise MapImageTooLargeError()
+    image_width_px = None
+    image_height_px = None
+    media_type = content_type.lower()
+
+    try:
+      if media_type in ("image/png", "image/jpeg"):
+        with Image.open(BytesIO(file_data)) as img:
+          image_width_px, image_height_px = img.size
+      elif media_type == "image/svg+xml":
+        root = ET.fromstring(file_data)
+        width_attr = root.attrib.get("width")
+        height_attr = root.attrib.get("height")
+        if width_attr and height_attr:
+          image_width_px = int(float(width_attr.replace("px", "")))
+          image_height_px = int(float(height_attr.replace("px", "")))
+        else:
+          view_box = root.attrib.get("viewBox")
+          if view_box:
+            _, _, w, h = map(float, view_box.split())
+            image_width_px, image_height_px = int(w), int(h)
+
+      if not image_width_px or not image_height_px:
+        raise ValueError("Could not determine image size")
+
+    except Exception as exc:
+      raise MapImageSizeError() from exc
+
+    map_ = Map(
+      name=name,
+      image=file_data,
+      image_media_type=media_type,
+      image_width_px=image_width_px,
+      image_height_px=image_height_px,
+      meters_per_pixel=None,
+    )
     await self.maps.add(map_)
     await self.session.commit()
     return MapResponse.model_validate(map_)
 
   async def update_map(self, map_id: UUID, data: MapUpdate) -> MapResponse:
     map_ = await self.find_map(map_id)
-    for field, value in data.model_dump(exclude_unset=True, exclude_none=True).items():
-      setattr(map_, field, value)
+    if data.name is not None:
+      map_.name = data.name
+
+    if data.meters_per_pixel is not None:
+      map_.meters_per_pixel = data.meters_per_pixel
+
     await self.session.commit()
+    await self.session.refresh(map_)
     return MapResponse.model_validate(map_)
 
   async def delete_map(self, map_id: UUID) -> None:
     await self.maps.delete(await self.find_map(map_id))
     await self.session.commit()
 
-  async def set_image(self, map_id: UUID, data: bytes) -> MapResponse:
-    if len(data) > MAX_IMAGE_BYTES:
+  async def set_image(self, map_id: UUID, file_data: bytes, content_type: str) -> MapResponse:
+    if len(file_data) > MAX_IMAGE_BYTES:
       raise MapImageTooLargeError()
-    media_type = image_media_type(data)
-    map_ = await self.find_map(map_id)
-    map_.image = data
-    map_.image_media_type = media_type
-    await self.session.commit()
-    return MapResponse.model_validate(map_)
 
-  async def clear_image(self, map_id: UUID) -> MapResponse:
+    image_width_px = None
+    image_height_px = None
+    media_type = content_type.lower()
+    try:
+      if media_type in ("image/png", "image/jpeg"):
+        with Image.open(BytesIO(file_data)) as img:
+          image_width_px, image_height_px = img.size
+      elif media_type == "image/svg+xml":
+        root = ET.fromstring(file_data)
+        width_attr = root.attrib.get("width")
+        height_attr = root.attrib.get("height")
+        if width_attr and height_attr:
+          image_width_px = int(float(width_attr.replace("px", "")))
+          image_height_px = int(float(height_attr.replace("px", "")))
+        else:
+          view_box = root.attrib.get("viewBox")
+          if view_box:
+            _, _, w, h = map(float, view_box.split())
+            image_width_px, image_height_px = int(w), int(h)
+
+      if not image_width_px or not image_height_px:
+        raise MapImageSizeError()
+
+    except Exception as exc:
+      raise MapImageSizeError() from exc
+
     map_ = await self.find_map(map_id)
-    map_.image = None
-    map_.image_media_type = None
+
+    map_.image = file_data
+    map_.image_media_type = media_type
+    map_.image_width_px = image_width_px
+    map_.image_height_px = image_height_px
+    map_.meters_per_pixel = None
+
     await self.session.commit()
+    await self.session.refresh(map_)
     return MapResponse.model_validate(map_)
 
   # The column is deferred, so it has to be loaded on purpose.

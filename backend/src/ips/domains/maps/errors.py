@@ -26,3 +26,8 @@ class MapImageTooLargeError(InvalidRequestError):
 class MapImageTypeError(InvalidRequestError):
   def __init__(self) -> None:
     super().__init__("Map image must be a PNG, JPEG or SVG")
+
+
+class MapImageSizeError(InvalidRequestError):
+  def __init__(self) -> None:
+    super().__init__("Could not read the size of the map image")

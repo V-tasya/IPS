@@ -1,10 +1,10 @@
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Response, UploadFile, status
+from fastapi import APIRouter, File, Form, Response, UploadFile, status
 
 from ips.domains.maps.dependencies import MapServiceDep, PositioningConfigServiceDep
 from ips.domains.maps.schemas import (
-  MapCreate,
   MapResponse,
   MapUpdate,
   PositioningConfigCreate,
@@ -27,8 +27,15 @@ async def get_map(map_id: UUID, service: MapServiceDep) -> MapResponse:
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-async def create_map(data: MapCreate, service: MapServiceDep) -> MapResponse:
-  return await service.create_map(data)
+async def create_map(
+  service: MapServiceDep,
+  name: Annotated[str, Form(min_length=1, max_length=100)],
+  file: Annotated[UploadFile, File()],
+) -> MapResponse:
+  data = await file.read(MAX_IMAGE_BYTES + 1)
+  content_type = file.content_type or ""
+
+  return await service.create_map(name=name, file_data=data, content_type=content_type)
 
 
 @router.patch("/{map_id}")
@@ -44,19 +51,21 @@ async def delete_map(map_id: UUID, service: MapServiceDep) -> None:
 @router.get("/{map_id}/image")
 async def get_map_image(map_id: UUID, service: MapServiceDep) -> Response:
   data, media_type = await service.get_image(map_id)
-  return Response(content=data, media_type=media_type)
+  headers = {
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "sandbox",
+  }
+  return Response(content=data, media_type=media_type, headers=headers)
 
 
 @router.put("/{map_id}/image")
-async def set_map_image(map_id: UUID, file: UploadFile, service: MapServiceDep) -> MapResponse:
+async def set_map_image(
+  map_id: UUID, file: Annotated[UploadFile, File()], service: MapServiceDep
+) -> MapResponse:
   # One byte over the limit is enough to reject it, without reading the rest.
   data = await file.read(MAX_IMAGE_BYTES + 1)
-  return await service.set_image(map_id, data)
-
-
-@router.delete("/{map_id}/image")
-async def delete_map_image(map_id: UUID, service: MapServiceDep) -> MapResponse:
-  return await service.clear_image(map_id)
+  content_type = file.content_type or ""
+  return await service.set_image(map_id, data, content_type)
 
 
 @router.get("/{map_id}/positioning-configs")
