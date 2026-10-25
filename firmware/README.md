@@ -23,7 +23,7 @@ Multiple configs: `-e config1 -e config2`
 
 Works with any command: `pio check -e config1 -e config2`, `pio run -e config1 -e config2`, etc.
 
-If `-e config` is not specified, default configs will be used: `esp32_development_tag`, `esp32_release_tag`
+If `-e config` is not specified, default configs will be used: `esp32_development_tag`, `esp32_development_anchor`
 
 ## Lint
 
@@ -61,3 +61,53 @@ Full configuration is in `platformio.ini` under `[env]` section.
 
 - `*.bin` — compiled firmware binaries
 - `*.elf` — executable files
+
+## Configuration Flags & Defines
+
+Build flags and definitions configured in `platformio.ini` via `-D`:
+
+### Wi-Fi Configuration
+
+| Define / Flag | Default Value | Description |
+|---|---|---|
+| `AP_SSID` | `"Tag"` | AP SSID for WiFiManager configuration portal |
+| `AP_PASS` | `"12345678"` | AP password for WiFiManager configuration portal |
+| `WIFI_CONNECT_TIMEOUT` | `15` | Timeout for connecting to Wi-Fi network (in seconds) |
+| `WIFI_RECONNECT_INTERVAL` | `60000` | Reconnect interval after Wi-Fi connection loss (in ms) |
+
+### MQTT Configuration
+
+| Define / Flag | Default Value | Description |
+|---|---|---|
+| `MQTT_SERVER` | `"broker.mqtt-dashboard.com"` | MQTT broker hostname / IP address |
+| `MQTT_PORT` | `1883` | MQTT broker port |
+| `MQTT_BUFFER_SIZE` | `256` | Maximum MQTT client buffer size for packet payload (in bytes) |
+| `MQTT_KEEPALIVE` | `15` | Keep-alive ping interval (in seconds) |
+| `MQTT_SOCKET_TIMEOUT` | `5` | Socket operation timeout for MQTT client (in seconds) |
+| `MQTT_RECONNECT_INTERVAL` | `5000` | Reconnect interval after MQTT connection loss (in ms) |
+
+### Platform & Build Modes (ESP32-S3)
+
+| Define / Flag | Value | Description |
+|---|---|---|
+| `BOARD_HAS_PSRAM` | — | Enables external PSRAM support and initialization |
+| `ARDUINO_USB_MODE` | `1` | Built-in ESP32-S3 USB controller mode |
+| `ARDUINO_USB_CDC_ON_BOOT` | `1` (dev) / `0` (release) | Automatically start USB CDC (Serial) on boot |
+| `DEBUG_MODE` | `1` (dev) | Enables verbose logging in `Logger` (`LOG_DEBUG`, `LOG_INFO`, etc.) |
+| `RELEASE_MODE` | `1` (release) | Release mode with debug logging disabled |
+| `TAG` | `1` (tag envs) | Device role: Tag |
+| `ANCHOR` | `1` (anchor envs) | Device role: Anchor |
+
+### UWB Configuration (Decawave DW1000)
+
+| Define / Flag | Default Value | Scope | Description |
+|---|---|---|---|
+| `PIN_RST` | `9` | Tag / Anchor | Hardware reset GPIO pin for DW1000 (RST) |
+| `PIN_IRQ` | `2` | Tag / Anchor | Interrupt GPIO pin from DW1000 (IRQ) |
+| `PIN_SS` | `10` | Tag / Anchor | SPI Chip Select GPIO pin (SS) |
+| `NET_ID` | `10` | Tag / Anchor | UWB network identifier (PAN ID / Network ID) |
+| `ANTEN_DELAY` | `16436` | Tag / Anchor | DW1000 transceiver antenna calibration delay |
+| `UWB_RECONNECT_INTERVAL_MS` | `10000` (Tag) / `4000` (Anchor) | Tag / Anchor | Watchdog timeout for UWB session inactivity |
+| `UWB_SCAN_SESSION_DURATION_MS` | `3000` | Tag | Timeout for anchor discovery responses (in ms) |
+| `UWB_RANGING_SESSION_DURATION_MS` | `3000` | Tag | Timeout for two-way ranging step with each anchor (in ms) |
+| `UWB_ANCHOR_MANAGER_MAX_ANCHORS` | `4` | Tag | Maximum number of simultaneously tracked anchors in memory |
