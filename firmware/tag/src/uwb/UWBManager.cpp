@@ -14,109 +14,47 @@ namespace tag
                                                                     scanSession(UWB_SCAN_SESSION_DURATION_MS),
                                                                     rangingState(UWBRangingState::Idle),
                                                                     rangingSession(UWB_RANGING_SESSION_DURATION_MS),
+                                                                    rangingResults(),
                                                                     rangingAnchorIndex(0),
                                                                     rangingAnchorShortAddress(0)
-    // pollSentTimestamp(0),
-    // pollAckReceivedTimestamp(0)
     {
-    }
-
-    bool UWBManager::startRangingAsync()
-    {
-        if (isBusy() || anchorManager.getActiveCount() == 0)
-        {
-            return false;
-        }
-
-        rangingAnchorIndex = 0;
-        rangingState = UWBRangingState::Ranging;
-        nextRangingAnchor();
-        return true;
-    }
-
-    void UWBManager::startRangingCurrentAnchor(uint16_t shortMacAddress)
-    {
-        byte anchorAddress[2];
-        anchorAddress[0] = static_cast<byte>(shortMacAddress >> 8);
-        anchorAddress[1] = static_cast<byte>(shortMacAddress & 0xFF);
-
-        uwbState = UWBState::TransmittingPoll;
-        DW1000NgRTLS::transmitPoll(anchorAddress);
-    }
-
-    void UWBManager::nextRangingAnchor()
-    {
-        if (rangingAnchorIndex >= anchorManager.getActiveCount())
-        {
-            anchorManager.tick();
-            rangingState = UWBRangingState::Completed;
-            uwbState = UWBState::Idle;
-            return;
-        }
-
-        auto anchor = anchorManager.begin() + rangingAnchorIndex;
-        rangingAnchorShortAddress = anchor->shortMacAddress;
-
-        startRangingCurrentAnchor(rangingAnchorShortAddress);
-    }
-
-    void UWBManager::completeRangingAnchor()
-    {
-        rangingSession.complete();
-        ++rangingAnchorIndex;
-        nextRangingAnchor();
-    }
-
-    void UWBManager::failRangingAnchor()
-    {
-        rangingSession.reset();
-        ++rangingAnchorIndex;
-        nextRangingAnchor();
     }
 
     bool UWBManager::startScanAnchorsAsync()
     {
+        logger.log(LOG_DEBUG, []() -> String128
+                   {
+            String128 buf;
+            buf.add(F("(UWBManager::startScanAnchorsAsync) Starting asynchronous anchor scan..."));
+            return buf; });
+
         if (isBusy())
         {
+            logger.log(LOG_WARN, []() -> String128
+                       {
+                String128 buf;
+                buf.add(F("(UWBManager::startScanAnchorsAsync) Cannot start anchor scan: UWB is busy."));
+                return buf; });
             return false;
         }
 
         anchorManager.clear();
         scanAnchorsState = UWBScanAnchorsState::Scanning;
-        uwbState = UWBState::TransmittingDiscoveryReq;
+        uwbState = UWBRadioState::TransmittingDiscoveryReq;
         transmitDiscoveryReq();
+
+        logger.log(LOG_INFO, []() -> String128
+                   {
+            String128 buf;
+            buf.add(F("(UWBManager::startScanAnchorsAsync) Asynchronous anchor scan started."));
+            return buf; });
+
         return true;
     }
 
     UWBScanAnchorsState UWBManager::getScanAnchorsState() const
     {
         return scanAnchorsState;
-    }
-
-    UWBRangingState UWBManager::getRangingState() const
-    {
-        return rangingState;
-    }
-
-    void UWBManager::completeScanAnchors()
-    {
-        scanSession.complete();
-        anchorManager.tick();
-        scanAnchorsState = UWBScanAnchorsState::Completed;
-        uwbState = UWBState::Idle;
-    }
-
-    void UWBManager::failScanAnchors()
-    {
-        scanSession.reset();
-        anchorManager.clear();
-        scanAnchorsState = UWBScanAnchorsState::Error;
-        uwbState = UWBState::Idle;
-    }
-
-    bool UWBManager::isBusy() const
-    {
-        return common::UWBManager::isBusy() || scanAnchorsState == UWBScanAnchorsState::Scanning || rangingState == UWBRangingState::Ranging;
     }
 
     void UWBManager::transmitDiscoveryReq()
@@ -127,6 +65,202 @@ namespace tag
         DW1000Ng::getDeviceAddress(&Req[7]);
         DW1000Ng::setTransmitData(Req, sizeof(Req));
         DW1000Ng::startTransmit();
+    }
+
+    void UWBManager::completeScanAnchors()
+    {
+        scanSession.complete();
+        anchorManager.tick();
+        scanAnchorsState = UWBScanAnchorsState::Completed;
+        uwbState = UWBRadioState::Idle;
+
+        logger.log(LOG_INFO, [this]() -> String128
+                   {
+            String128 buf;
+            buf.add(F("(UWBManager::completeScanAnchors) Anchor scan completed. Discovered anchors count: "));
+            buf.add(anchorManager.getActiveCount());
+            return buf; });
+    }
+
+    void UWBManager::failScanAnchors()
+    {
+        scanSession.reset();
+        anchorManager.clear();
+        scanAnchorsState = UWBScanAnchorsState::Error;
+        uwbState = UWBRadioState::Idle;
+
+        logger.log(LOG_ERROR, []() -> String128
+                   {
+            String128 buf;
+            buf.add(F("(UWBManager::failScanAnchors) Anchor scan failed (timeout)."));
+            return buf; });
+    }
+
+    bool UWBManager::startRangingAnchorsAsync()
+    {
+        logger.log(LOG_DEBUG, []() -> String128
+                   {
+            String128 buf;
+            buf.add(F("(UWBManager::startRangingAnchorsAsync) Starting asynchronous ranging..."));
+            return buf; });
+
+        if (isBusy())
+        {
+            logger.log(LOG_WARN, []() -> String128
+                       {
+                String128 buf;
+                buf.add(F("(UWBManager::startRangingAnchorsAsync) Cannot start ranging: UWB is busy."));
+                return buf; });
+            return false;
+        }
+
+        if (anchorManager.getActiveCount() == 0)
+        {
+            logger.log(LOG_WARN, []() -> String128
+                       {
+                String128 buf;
+                buf.add(F("(UWBManager::startRangingAnchorsAsync) Cannot start ranging: No active anchors available."));
+                return buf; });
+            return false;
+        }
+
+        rangingResults.clear();
+        rangingResults.reserve(anchorManager.getActiveCount());
+        rangingAnchorIndex = 0;
+        rangingState = UWBRangingState::Ranging;
+
+        logger.log(LOG_INFO, [this]() -> String128
+                   {
+            String128 buf;
+            buf.add(F("(UWBManager::startRangingAnchorsAsync) Asynchronous ranging started with "));
+            buf.add(anchorManager.getActiveCount());
+            buf.add(F(" anchors."));
+            return buf; });
+
+        nextRangingAnchor();
+        return true;
+    }
+
+    std::vector<UWBAnchorMeasurementDTO> UWBManager::getRangingAsyncResults()
+    {
+        if (rangingState == UWBRangingState::Idle)
+        {
+            logger.log(LOG_WARN, []() -> String128
+                       {
+                String128 buf;
+                buf.add(F("(UWBManager::getRangingAsyncResults) Ranging has not been started."));
+                return buf; });
+            return {};
+        }
+
+        if (rangingState == UWBRangingState::Ranging)
+        {
+            logger.log(LOG_INFO, []() -> String128
+                       {
+                String128 buf;
+                buf.add(F("(UWBManager::getRangingAsyncResults) Asynchronous ranging is still running."));
+                return buf; });
+            return {};
+        }
+
+        if (rangingState == UWBRangingState::Error)
+        {
+            logger.log(LOG_ERROR, []() -> String128
+                       {
+                String128 buf;
+                buf.add(F("(UWBManager::getRangingAsyncResults) Asynchronous ranging failed."));
+                return buf; });
+            return {};
+        }
+
+        logger.log(LOG_INFO, [this]() -> String128
+                   {
+            String128 buf;
+            buf.add(F("(UWBManager::getRangingAsyncResults) Returning "));
+            buf.add(rangingResults.size());
+            buf.add(F(" ranging results."));
+            return buf; });
+
+        rangingState = UWBRangingState::Idle;
+        return std::move(rangingResults);
+    }
+
+    UWBRangingState UWBManager::getRangingState() const
+    {
+        return rangingState;
+    }
+
+    void UWBManager::startRangingCurrentAnchor(uint16_t shortMacAddress)
+    {
+        logger.log(LOG_DEBUG, [&shortMacAddress]() -> String128
+                   {
+            String128 buf;
+            buf.add(F("(UWBManager::startRangingCurrentAnchor) Transmitting Poll to anchor 0x"));
+            buf.add(shortMacAddress, HEX);
+            return buf; });
+
+        byte anchorAddress[2];
+        anchorAddress[0] = static_cast<byte>(shortMacAddress & 0xFF);
+        anchorAddress[1] = static_cast<byte>((shortMacAddress >> 8) & 0xFF); // FIXME: change to DW1000NgUtils::writeValueToBytes
+
+        uwbState = UWBRadioState::TransmittingPoll;
+        DW1000NgRTLS::transmitPoll(anchorAddress);
+    }
+
+    void UWBManager::nextRangingAnchor()
+    {
+        if (rangingAnchorIndex >= anchorManager.getActiveCount())
+        {
+            anchorManager.tick();
+            rangingState = UWBRangingState::Completed;
+            uwbState = UWBRadioState::Idle;
+
+            logger.log(LOG_INFO, [this]() -> String128
+                       {
+                String128 buf;
+                buf.add(F("(UWBManager::nextRangingAnchor) Ranging session finished. Total measurements: "));
+                buf.add(rangingResults.size());
+                return buf; });
+            return;
+        }
+
+        auto anchor = anchorManager.begin() + rangingAnchorIndex;
+        rangingAnchorShortAddress = anchor->macAddress.getShortMacAddress();
+
+        startRangingCurrentAnchor(rangingAnchorShortAddress);
+    }
+
+    void UWBManager::completeRangingAnchor()
+    {
+        logger.log(LOG_DEBUG, [this]() -> String128
+                   {
+            String128 buf;
+            buf.add(F("(UWBManager::completeRangingAnchor) Ranging step completed for anchor 0x"));
+            buf.add(rangingAnchorShortAddress, HEX);
+            return buf; });
+
+        rangingSession.complete();
+        ++rangingAnchorIndex;
+        nextRangingAnchor();
+    }
+
+    void UWBManager::failRangingAnchor()
+    {
+        logger.log(LOG_WARN, [this]() -> String128
+                   {
+            String128 buf;
+            buf.add(F("(UWBManager::failRangingAnchor) Ranging step timed out for anchor 0x"));
+            buf.add(rangingAnchorShortAddress, HEX);
+            return buf; });
+
+        rangingSession.reset();
+        ++rangingAnchorIndex;
+        nextRangingAnchor();
+    }
+
+    bool UWBManager::isBusy() const
+    {
+        return common::UWBManager::isBusy() || scanAnchorsState == UWBScanAnchorsState::Scanning || rangingState == UWBRangingState::Ranging;
     }
 
     void UWBManager::reset()
@@ -143,22 +277,22 @@ namespace tag
     {
         common::UWBManager::tick();
 
-        if (uwbState != UWBState::Idle && uwbState != UWBState::Error && sentAck)
+        if (uwbState != UWBRadioState::Idle && uwbState != UWBRadioState::Error && sentAck)
         {
             sentAck = false;
 
             switch (uwbState)
             {
-            case UWBState::TransmittingDiscoveryReq:
-                uwbState = UWBState::WaitingDiscoveryResp;
+            case UWBRadioState::TransmittingDiscoveryReq:
+                uwbState = UWBRadioState::WaitingDiscoveryResp;
                 scanSession.start();
                 break;
-            case UWBState::TransmittingPoll:
-                uwbState = UWBState::WaitingPollAck;
+            case UWBRadioState::TransmittingPoll:
+                uwbState = UWBRadioState::WaitingPollAck;
                 rangingSession.start();
                 break;
-            case UWBState::TransmittingRange:
-                uwbState = UWBState::WaitingRangeReport;
+            case UWBRadioState::TransmittingRange:
+                uwbState = UWBRadioState::WaitingRangeReport;
                 break;
             }
 
@@ -166,7 +300,7 @@ namespace tag
             return;
         }
 
-        if (uwbState != UWBState::Idle && uwbState != UWBState::Error && receivedAck)
+        if (uwbState != UWBRadioState::Idle && uwbState != UWBRadioState::Error && receivedAck)
         {
             receivedAck = false;
             size_t respLen = DW1000Ng::getReceivedDataLength();
@@ -177,49 +311,77 @@ namespace tag
             {
                 switch (uwbState)
                 {
-                case UWBState::WaitingDiscoveryResp:
+                case UWBRadioState::WaitingDiscoveryResp:
                 {
-                    uint16_t anhorShortAddress = (static_cast<uint16_t>(respData[5]) << 8) | respData[6];
                     if (respData[9] == DISCOVERY_FINISHED)
                     {
+                        logger.log(LOG_DEBUG, []() -> String128
+                                   {
+                            String128 buf;
+                            buf.add(F("(UWBManager::tick) Discovery response received from anchor."));
+                            return buf; });
+
                         scanSession.responseReceived();
-                        anchorManager.update(anhorShortAddress);
+                        anchorManager.create(&respData[10]);
                         return;
                     }
                     break;
                 }
-                case UWBState::WaitingPollAck:
+                case UWBRadioState::WaitingPollAck:
                     if (respData[9] == ACTIVITY_CONTROL && respData[10] == RANGING_CONTINUE)
                     {
-                        uint16_t anhorShortAddress = (static_cast<uint16_t>(respData[5]) << 8) | respData[6];
-                        if (anhorShortAddress != rangingAnchorShortAddress)
+                        uint16_t anchorShortAddress = (static_cast<uint16_t>(respData[6]) << 8) | respData[5];
+                        if (anchorShortAddress != rangingAnchorShortAddress)
                         {
                             return;
                         }
 
+                        logger.log(LOG_DEBUG, [&anchorShortAddress]() -> String128
+                                   {
+                            String128 buf;
+                            buf.add(F("(UWBManager::tick) Poll ACK received from anchor 0x"));
+                            buf.add(anchorShortAddress, HEX);
+                            return buf; });
+
                         uint64_t pollAckReceivedTimestamp = DW1000Ng::getReceiveTimestamp();
                         uint64_t pollSentTimestamp = DW1000Ng::getTransmitTimestamp();
 
-                        byte anchorShortAddressArray[2];
-                        anchorShortAddressArray[0] = static_cast<byte>(anhorShortAddress >> 8);   // MSB (0xAB)
-                        anchorShortAddressArray[1] = static_cast<byte>(anhorShortAddress & 0xFF); // LSB (0xCD)
+                        byte anchorAddress[2];
+                        anchorAddress[0] = static_cast<byte>(rangingAnchorShortAddress & 0xFF);
+                        anchorAddress[1] = static_cast<byte>((rangingAnchorShortAddress >> 8) & 0xFF); // FIXME: change to DW1000NgUtils::writeValueToBytes
 
-                        uwbState = UWBState::TransmittingRange;
-                        DW1000NgRTLS::transmitFinalMessage(anchorShortAddressArray, 1500, pollSentTimestamp, pollAckReceivedTimestamp);
+                        uwbState = UWBRadioState::TransmittingRange;
+                        DW1000NgRTLS::transmitFinalMessage(anchorAddress, 1500, pollSentTimestamp, pollAckReceivedTimestamp);
                         return;
                     }
                     break;
-                case UWBState::WaitingRangeReport:
+                case UWBRadioState::WaitingRangeReport:
                     if (respData[9] == ACTIVITY_CONTROL && respData[10] == ACTIVITY_FINISHED)
                     {
-                        uint16_t anhorShortAddress = (static_cast<uint16_t>(respData[5]) << 8) | respData[6];
-                        if (anhorShortAddress != rangingAnchorShortAddress)
+                        uint16_t anchorShortAddress = (static_cast<uint16_t>(respData[6]) << 8) | respData[5];
+                        if (anchorShortAddress != rangingAnchorShortAddress)
                         {
                             return;
                         }
 
                         rangingSession.responseReceived();
-                        anchorManager.update(rangingAnchorShortAddress);
+                        anchorManager.update(anchorShortAddress);
+
+                        float distance;
+                        memcpy(&distance, &respData[11], sizeof(float));
+
+                        logger.log(LOG_DEBUG, [&anchorShortAddress, &distance]() -> String128
+                                   {
+                            String128 buf;
+                            buf.add(F("(UWBManager::tick) Range report received from anchor 0x"));
+                            buf.add(anchorShortAddress, HEX);
+                            buf.add(F(", distance: "));
+                            buf.add(distance);
+                            buf.add(F(" m"));
+                            return buf; });
+
+                        rangingResults.emplace_back(anchorManager.getMacAddress(rangingAnchorShortAddress), distance, 0.0f, 0.0f); // TODO: Add rssi and fpp values
+
                         completeRangingAnchor();
                         return;
                     }

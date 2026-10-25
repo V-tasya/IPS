@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 #include <array>
+#include "MacAddress.h"
 
 #ifndef UWB_ANCHOR_MANAGER_MAX_ANCHORS
 #define UWB_ANCHOR_MANAGER_MAX_ANCHORS 10
@@ -12,7 +13,7 @@ class UWBAnchorManager
 public:
     struct AnchorInfo
     {
-        uint16_t shortMacAddress;
+        MacAddress macAddress;
         uint8_t errorsCount;
         bool updatePending;
     };
@@ -22,6 +23,7 @@ public:
     using iterator = std::array<AnchorInfo, UWB_ANCHOR_MANAGER_MAX_ANCHORS>::iterator;
     using const_iterator = std::array<AnchorInfo, UWB_ANCHOR_MANAGER_MAX_ANCHORS>::const_iterator;
 
+    bool create(const byte eui64Bytes[]);
     bool update(uint16_t shortMacAddress);
     void tick();
     void clear();
@@ -32,8 +34,9 @@ public:
     const_iterator end() const;
 
     size_t getActiveCount() const;
-    bool exists(uint16_t shortMacAddress) const;
     uint8_t getErrorsCount(uint16_t shortMacAddress) const;
+    bool exists(uint16_t shortMacAddress) const;
+    MacAddress getMacAddress(uint16_t shortMacAddress) const;
 
 private:
     std::array<AnchorInfo, UWB_ANCHOR_MANAGER_MAX_ANCHORS> anchors;

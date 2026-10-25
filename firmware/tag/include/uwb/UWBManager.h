@@ -1,6 +1,6 @@
 #pragma once
-#include "common/include/uwb/UWBManager.h"
 #include <vector>
+#include "common/include/uwb/UWBManager.h"
 #include "UWBAnchorManager.h"
 #include "UWBResponseSession.h"
 #include "UWBScanAnchorsState.h"
@@ -17,18 +17,17 @@
 
 namespace tag
 {
-
     class UWBManager : public common::UWBManager
     {
     public:
         static UWBManager &init(Logger &logger, const MacAddress &mac);
 
-        bool startRangingAsync();
-        UWBAnchorMeasurementDTO getRangingAsyncResults() const;
-        UWBRangingState getRangingState() const;
-
         bool startScanAnchorsAsync();
         UWBScanAnchorsState getScanAnchorsState() const;
+
+        bool startRangingAnchorsAsync();
+        std::vector<UWBAnchorMeasurementDTO> getRangingAsyncResults();
+        UWBRangingState getRangingState() const;
 
         bool isBusy() const override;
         void tick() override;
@@ -42,10 +41,9 @@ namespace tag
         UWBRangingState rangingState;
         UWBResponseSession rangingSession;
 
+        std::vector<UWBAnchorMeasurementDTO> rangingResults;
         size_t rangingAnchorIndex;
         uint16_t rangingAnchorShortAddress;
-        // uint64_t pollSentTimestamp;
-        // uint64_t pollAckReceivedTimestamp;
 
         UWBManager(Logger &logger, const MacAddress &mac);
 
@@ -55,10 +53,9 @@ namespace tag
         void completeScanAnchors();
         void failScanAnchors();
 
-        void completeRangingAnchor();
-        void failRangingAnchor();
-
         void startRangingCurrentAnchor(uint16_t shortMacAddress);
         void nextRangingAnchor();
+        void completeRangingAnchor();
+        void failRangingAnchor();
     };
 }

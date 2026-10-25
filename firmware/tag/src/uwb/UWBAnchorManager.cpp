@@ -29,7 +29,22 @@ bool UWBAnchorManager::update(uint16_t shortMacAddress)
 {
     for (size_t i = 0; i < activeCount; ++i)
     {
-        if (anchors[i].shortMacAddress == shortMacAddress)
+        if (anchors[i].macAddress.getShortMacAddress() == shortMacAddress)
+        {
+            anchors[i].updatePending = true;
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool UWBAnchorManager::create(const byte eui64Bytes[])
+{
+    MacAddress mac(eui64Bytes);
+    for (size_t i = 0; i < activeCount; ++i)
+    {
+        if (anchors[i].macAddress == mac)
         {
             anchors[i].updatePending = true;
             return true;
@@ -38,7 +53,7 @@ bool UWBAnchorManager::update(uint16_t shortMacAddress)
 
     if (activeCount < UWB_ANCHOR_MANAGER_MAX_ANCHORS)
     {
-        anchors[activeCount] = {shortMacAddress, 0, true};
+        anchors[activeCount] = {mac, 0, true};
         activeCount++;
         return true;
     }
@@ -86,7 +101,7 @@ bool UWBAnchorManager::exists(uint16_t shortMacAddress) const
 {
     for (size_t i = 0; i < activeCount; ++i)
     {
-        if (anchors[i].shortMacAddress == shortMacAddress)
+        if (anchors[i].macAddress.getShortMacAddress() == shortMacAddress)
         {
             return true;
         }
@@ -94,11 +109,24 @@ bool UWBAnchorManager::exists(uint16_t shortMacAddress) const
     return false;
 }
 
+MacAddress UWBAnchorManager::getMacAddress(uint16_t shortMacAddress) const
+{
+    for (size_t i = 0; i < activeCount; ++i)
+    {
+        if (anchors[i].macAddress.getShortMacAddress() == shortMacAddress)
+        {
+            return anchors[i].macAddress;
+        }
+    }
+
+    return MacAddress(); 
+}
+
 uint8_t UWBAnchorManager::getErrorsCount(uint16_t shortMacAddress) const
 {
     for (size_t i = 0; i < activeCount; ++i)
     {
-        if (anchors[i].shortMacAddress == shortMacAddress)
+        if (anchors[i].macAddress.getShortMacAddress() == shortMacAddress)
         {
             return anchors[i].errorsCount;
         }

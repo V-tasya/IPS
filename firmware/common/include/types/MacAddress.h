@@ -22,7 +22,9 @@ public:
     MacAddress &operator=(const char *eui48Str);
     MacAddress &operator=(const MacAddress &other);
 
+    MacAddress();
     MacAddress(const char *eui48Str);
+    MacAddress(const byte eui64Bytes[]);
     MacAddress(const MacAddress &other) = default;
     MacAddress(MacAddress &&other) = default;
 

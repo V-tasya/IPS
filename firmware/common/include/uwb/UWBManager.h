@@ -46,7 +46,7 @@ namespace common
         virtual bool isBusy() const;
 
     protected:
-        enum class UWBState : uint8_t
+        enum class UWBRadioState : uint8_t
         {
             Idle,
             TransmittingPoll,
@@ -99,7 +99,7 @@ namespace common
         Logger &logger;
         const MacAddress &mac;
         GTimer<millis> uwbReconnectTimer;
-        UWBState uwbState;
+        UWBRadioState uwbState;
 
         UWBManager(Logger &logger, const MacAddress &mac);
 

@@ -5,13 +5,13 @@ namespace common
     UWBManager::UWBManager(Logger &logger, const MacAddress &mac) : logger(logger),
                                                                     mac(mac),
                                                                     uwbReconnectTimer(UWB_RECONNECT_INTERVAL_MS, false, GTMode::Timeout),
-                                                                    uwbState(UWBState::Idle)
+                                                                    uwbState(UWBRadioState::Idle)
     {
     }
 
     bool UWBManager::isBusy() const
     {
-        return uwbState != UWBState::Idle && uwbState != UWBState::Error;
+        return uwbState != UWBRadioState::Idle && uwbState != UWBRadioState::Error;
     }
 
     void UWBManager::reset()
@@ -19,7 +19,7 @@ namespace common
         sentAck = false;
         receivedAck = false;
         uwbReconnectTimer.stop();
-        uwbState = UWBState::Idle;
+        uwbState = UWBRadioState::Idle;
         DW1000Ng::forceTRxOff();
     }
 
@@ -49,7 +49,7 @@ namespace common
     void UWBManager::tick()
     {
 
-        if (uwbState != UWBState::Idle && uwbState != UWBState::Error && !sentAck && !receivedAck)
+        if (uwbState != UWBRadioState::Idle && uwbState != UWBRadioState::Error && !sentAck && !receivedAck)
         {
             if (!uwbReconnectTimer.running())
             {
@@ -58,7 +58,7 @@ namespace common
 
             if (uwbReconnectTimer.tick())
             {
-                uwbState = UWBState::Error;
+                uwbState = UWBRadioState::Error;
                 reset();
             }
         }

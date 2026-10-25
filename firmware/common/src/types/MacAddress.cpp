@@ -1,8 +1,29 @@
 #include "MacAddress.h"
 
-MacAddress::MacAddress(const char *macStr) : addressStr(normalizeStr(macStr)), addressBytes{0}
+MacAddress::MacAddress(const char *eui48Str) : addressStr(normalizeStr(eui48Str)), addressBytes{0}
 {
     convertToByte(addressStr.c_str(), addressBytes);
+}
+
+MacAddress::MacAddress(const byte eui64Bytes[]) : addressStr(), addressBytes{0}
+{
+    addressBytes[0] = eui64Bytes[0];
+    addressBytes[1] = eui64Bytes[1];
+    addressBytes[2] = eui64Bytes[2];
+    addressBytes[3] = eui64Bytes[5];
+    addressBytes[4] = eui64Bytes[6];
+    addressBytes[5] = eui64Bytes[7];
+
+    char rawBuf[18];
+    snprintf(rawBuf, sizeof(rawBuf), "%02X:%02X:%02X:%02X:%02X:%02X",
+             addressBytes[0], addressBytes[1], addressBytes[2],
+             addressBytes[3], addressBytes[4], addressBytes[5]);
+
+    addressStr = normalizeStr(rawBuf);
+}
+
+MacAddress::MacAddress() : addressStr(normalizeStr("00:00:00:00:00:00")), addressBytes{0}
+{
 }
 
 uint8_t MacAddress::toNibble(char c) const
@@ -62,7 +83,7 @@ bool MacAddress::equals(const char *eui48Str) const
 
 bool MacAddress::equals(const MacAddress &other) const
 {
-    return strcmp(addressStr.c_str(), other.addressStr.c_str()) == 0;
+    return memcmp(addressBytes, other.addressBytes, 6) == 0;
 }
 
 const char *MacAddress::getEUI48Str() const
