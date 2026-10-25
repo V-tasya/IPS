@@ -7,6 +7,7 @@ from scipy.optimize import least_squares
 
 logger = logging.getLogger(__name__)
 
+
 class TrilaterationSolver:
   def __init__(
     self,
@@ -52,7 +53,7 @@ class TrilaterationSolver:
 
     anchor_array = np.asarray(valid_anchors, dtype=np.float64)
     distance_array = np.asarray(valid_distances, dtype=np.float64)
-    
+
     if np.linalg.matrix_rank(anchor_array - anchor_array[0]) < 2:
       logger.warning("Valid anchor positions do not provide a unique 2D solution.")
       return None
