@@ -16,7 +16,7 @@ FastAPI, async SQLAlchemy (asyncpg), Postgres 18, structlog, FastMQTT. Python 3.
 - Ruff: 2-space indentation, line width 100, rules in `pyproject.toml`. Pyright in `standard` mode.
 - Modern typing: `X | None`, `list[str]`, `Annotated` aliases for dependencies (`DeviceServiceDep`) and constrained fields (`DeviceName`, `Coordinate`).
 - Docstrings on schemas, routers and messages end up in `openapi.json` and the generated frontend client. Use `#` comments for backend-only notes.
-- Logging is `log = structlog.get_logger(__name__)` with `snake_case` events and data in fields: `log.info("device_created", device_id=device.id)`. No `print` (the MQTT listener still has some; do not copy it).
+- Logging is `log = structlog.get_logger(__name__)` with `snake_case` events and data in fields: `log.info("device_created", device_id=device.id)`. No `print`.
 
 ## A domain
 
@@ -39,6 +39,7 @@ FastAPI, async SQLAlchemy (asyncpg), Postgres 18, structlog, FastMQTT. Python 3.
 
 ## WebSocket
 
+- MQTT lives in `src/ips/realtime/mqtt/` (client and listener, payload schemas, saving messages), not in `domains/`: it is a transport, like `realtime/ws/`.
 - `/api/ws`, protocol in `src/ips/realtime/ws/`. Publish with `hub.publish(topic, message)` only after the commit.
 - Topics match `^[a-z][a-z0-9_]*(:[A-Za-z0-9_-]+)?$`, at most 50 per connection.
 - Never use `SessionDep` in a WebSocket endpoint. Open `async with database.session()` per message.

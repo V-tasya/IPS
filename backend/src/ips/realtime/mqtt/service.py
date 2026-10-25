@@ -46,10 +46,6 @@ class MqttService:
     else:
       raise ValueError(f"Unknown telemetry type: {message_type}")
 
-    # metody dla repo
-    # save data to the database:
-    # await telemetry_repository.save(self.db_session, validated_data)
-
   async def _process_service_telemetry(self, payload_dict: dict[str, Any]) -> None:
     mac = payload_dict["mac"]
     device = await self.devices.find_by_mac(mac)

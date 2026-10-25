@@ -226,7 +226,8 @@ src/ips/
 ├── errors/      # error codes, exceptions, handlers
 ├── db/          # Base, Database, session dependencies, migrations
 ├── realtime/    # transports that push or receive live data
-│   └── ws/      # /api/ws: hub, message schemas, protocol (mqtt/ comes later)
+│   ├── mqtt/    # broker client and listener, device payload schemas, saving messages
+│   └── ws/      # /api/ws: hub, message schemas, protocol
 └── domains/     # one package per domain
     ├── health/     # GET /api/health
     ├── maps/       # floor maps, with the floor plan image in the row
