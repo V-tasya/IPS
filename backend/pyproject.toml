@@ -19,6 +19,7 @@ dependencies = [
 [project.scripts]
 ips = "ips.main:run"
 export-openapi = "ips.main:export_spec"
+seed = "ips.run_seeds:run"
 
 [build-system]
 requires = ["hatchling"]
