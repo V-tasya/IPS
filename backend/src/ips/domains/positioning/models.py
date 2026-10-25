@@ -20,6 +20,7 @@ class TagPosition(Base):
   telemetry_message_id: Mapped[UUID] = mapped_column(
     ForeignKey("telemetry_message.id", ondelete="CASCADE"), index=True
   )
+  device_id: Mapped[UUID] = mapped_column(ForeignKey("device.id", ondelete="CASCADE"), index=True)
   map_id: Mapped[UUID] = mapped_column(ForeignKey("map.id", ondelete="CASCADE"), index=True)
   positioning_config_id: Mapped[UUID] = mapped_column(
     ForeignKey("positioning_config.id", ondelete="CASCADE"), index=True

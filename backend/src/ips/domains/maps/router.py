@@ -1,7 +1,9 @@
-from typing import Annotated
+from datetime import datetime
+from typing import Annotated, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, File, Form, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from ips.domains.maps.dependencies import MapServiceDep, PositioningConfigServiceDep
 from ips.domains.maps.schemas import (
@@ -10,8 +12,10 @@ from ips.domains.maps.schemas import (
   PositioningConfigCreate,
   PositioningConfigResponse,
   PositioningConfigUpdate,
+  WifiScanResponse,
 )
-from ips.domains.maps.service import MAX_IMAGE_BYTES
+from ips.domains.maps.service import MAX_IMAGE_BYTES, MapService
+from ips.domains.positioning.schemas import TagPositionResponse
 
 router = APIRouter(prefix="/maps", tags=["maps"])
 
@@ -104,3 +108,47 @@ async def delete_positioning_config(
   map_id: UUID, config_id: UUID, service: PositioningConfigServiceDep
 ) -> None:
   await service.delete_config(map_id, config_id)
+
+
+@router.get("/{map_id}/tag-positions/latest", response_model=list[TagPositionResponse])
+async def get_latest_tag_positions(
+  map_id: UUID,
+  service: MapServiceDep,
+) -> list[TagPositionResponse]:
+  """Ostatnia pozycja każdego taga na mapie"""
+  return await service.get_latest_tag_positions(map_id)
+
+
+@router.get("/{map_id}/tag-positions", response_model=list[TagPositionResponse])
+async def get_tag_positions_history(
+  map_id: UUID,
+  service: MapServiceDep,
+  device_id: Optional[UUID] = Query(None, description="Filter by device ID"),
+  limit: int = Query(100, ge=1, le=1000, description="Limit of records"),
+  since: Optional[datetime] = Query(None, description="Start of time range"),
+  before: Optional[datetime] = Query(None, description="End of time range"),
+) -> list[TagPositionResponse]:
+  return await service.get_tag_positions_history(
+    map_id=map_id,
+    device_id=device_id,
+    limit=limit,
+    since=since,
+    before=before,
+  )
+
+
+@router.get("/{map_id}/wifi-scans", response_model=list[WifiScanResponse])
+async def get_wifi_scans(
+  map_id: UUID,
+  service: MapServiceDep,
+  since: Optional[datetime] = Query(None, description="Beginning of time range for pagination"),
+  before: Optional[datetime] = Query(None, description="End of time range for pagination"),
+  limit: int = Query(1000, ge=1, le=5000, description="Limit of records (maximum 5000)"),
+) -> list[WifiScanResponse]:
+  """Data for both heatmaps (networks and channels): tag position and all measured networks."""
+  return await service.get_wifi_scans(
+    map_id=map_id,
+    since=since,
+    before=before,
+    limit=limit,
+  )

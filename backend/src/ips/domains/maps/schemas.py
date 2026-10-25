@@ -65,3 +65,21 @@ class PositioningConfigResponse(BaseModel):
   parameters: dict[str, object]
   created_at: datetime
   updated_at: datetime
+
+
+class WifiReadingResponse(BaseModel):
+  model_config = ConfigDict(from_attributes=True)
+
+  wifi_network_id: UUID
+  rssi_dbm: float
+
+
+class WifiScanResponse(BaseModel):
+  model_config = ConfigDict(from_attributes=True)
+
+  id: UUID  # telemetry_message_id
+  device_id: UUID
+  measured_at: datetime
+  x_m: float
+  y_m: float
+  readings: list[WifiReadingResponse]

@@ -1,9 +1,13 @@
+from datetime import datetime
 from io import BytesIO
+from typing import Optional
 from uuid import UUID
 
 import defusedxml.ElementTree as ET
 from PIL import Image
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from ips.domains.maps.errors import (
   MapImageNotFoundError,
@@ -21,7 +25,13 @@ from ips.domains.maps.schemas import (
   PositioningConfigCreate,
   PositioningConfigResponse,
   PositioningConfigUpdate,
+  WifiReadingResponse,
+  WifiScanResponse,
 )
+from ips.domains.positioning.models import TagPosition
+from ips.domains.positioning.schemas import TagPositionResponse
+from ips.domains.telemetry.models import TelemetryMessage
+from ips.domains.wifi_networks.models import WifiMeasurement
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
@@ -150,6 +160,106 @@ class MapService:
     if map_ is None:
       raise MapNotFoundError(map_id)
     return map_
+
+  async def get_latest_tag_positions(self, map_id: UUID) -> list[TagPositionResponse]:
+    await self.find_map(map_id)
+
+    stmt = (
+      select(TagPosition)
+      .where(TagPosition.map_id == map_id)
+      .order_by(TagPosition.device_id, TagPosition.measured_at.desc())
+      .distinct(TagPosition.device_id)
+    )
+
+    result = await self.session.execute(stmt)
+    positions = result.scalars().all()
+
+    return [TagPositionResponse.model_validate(p) for p in positions]
+
+  async def get_tag_positions_history(
+    self,
+    map_id: UUID,
+    device_id: Optional[UUID] = None,
+    limit: int = 100,
+    since: Optional[datetime] = None,
+    before: Optional[datetime] = None,
+  ) -> list[TagPositionResponse]:
+
+    await self.find_map(map_id)
+    stmt = (
+      select(TagPosition)
+      .join(TelemetryMessage, TagPosition.telemetry_message_id == TelemetryMessage.id)
+      .where(TagPosition.map_id == map_id)
+    )
+
+    if device_id:
+      stmt = stmt.where(TelemetryMessage.device_id == device_id)
+
+    if since:
+      stmt = stmt.where(TagPosition.measured_at >= since)
+
+    if before:
+      stmt = stmt.where(TagPosition.measured_at <= before)
+
+    stmt = stmt.order_by(TagPosition.measured_at.desc()).limit(limit)
+
+    result = await self.session.execute(stmt)
+    positions = result.scalars().all()
+
+    return [TagPositionResponse.model_validate(p) for p in positions]
+
+  async def get_wifi_scans(
+    self,
+    map_id: UUID,
+    since: Optional[datetime] = None,
+    before: Optional[datetime] = None,
+    limit: int = 1000,
+  ) -> list[WifiScanResponse]:
+
+    await self.find_map(map_id)
+
+    stmt = (
+      select(TagPosition)
+      .join(TelemetryMessage, TagPosition.telemetry_message_id == TelemetryMessage.id)
+      .join(WifiMeasurement, WifiMeasurement.telemetry_message_id == TelemetryMessage.id)
+      .options(
+        selectinload(TagPosition.telemetry_message).selectinload(TelemetryMessage.wifi_measurements)
+      )
+      .where(TagPosition.map_id == map_id)
+      .distinct(TagPosition.id)
+    )
+
+    if since:
+      stmt = stmt.where(TagPosition.measured_at >= since)
+    if before:
+      stmt = stmt.where(TagPosition.measured_at <= before)
+
+    stmt = stmt.order_by(TagPosition.measured_at.desc()).limit(limit)
+
+    result = await self.session.execute(stmt)
+    tag_positions = result.scalars().all()
+
+    scans = []
+    for tp in tag_positions:
+      measurements = tp.telemetry_message.wifi_measurements if tp.telemetry_message else []
+
+      readings = [
+        WifiReadingResponse(wifi_network_id=m.wifi_network_id, rssi_dbm=m.rssi_dbm)
+        for m in measurements
+      ]
+
+      scans.append(
+        WifiScanResponse(
+          id=tp.telemetry_message_id,
+          device_id=tp.device_id,
+          measured_at=tp.measured_at,
+          x_m=tp.x_m,
+          y_m=tp.y_m,
+          readings=readings,
+        )
+      )
+
+    return scans
 
 
 def image_media_type(data: bytes) -> str:
