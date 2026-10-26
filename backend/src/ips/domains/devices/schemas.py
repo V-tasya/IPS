@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from ips.domains.devices.models import DeviceType
+from ips.domains.telemetry.models import DeviceStatus
 
 
 def normalize_mac(mac: str) -> str:
@@ -48,6 +49,14 @@ class AnchorPlacementResponse(BaseModel):
   updated_at: datetime
 
 
+class DeviceStateResponse(BaseModel):
+  model_config = ConfigDict(from_attributes=True)
+
+  status: DeviceStatus
+  battery_level: int | None
+  reported_at: datetime
+
+
 class DeviceResponse(BaseModel):
   model_config = ConfigDict(from_attributes=True)
 
@@ -56,5 +65,6 @@ class DeviceResponse(BaseModel):
   name: str | None
   type: DeviceType
   placement: AnchorPlacementResponse | None
+  state: DeviceStateResponse | None
+  last_seen_at: datetime | None
   created_at: datetime
-  updated_at: datetime

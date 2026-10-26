@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ips.domains.devices.errors import DeviceNotFoundError
 from ips.domains.devices.repository import DeviceRepository
-from ips.domains.telemetry.models import DeviceState, TelemetryMessage
+from ips.domains.telemetry.models import DeviceState, TelemetryMessage, TelemetryMessageType
 from ips.domains.telemetry.repository import TelemetryRepository
 from ips.domains.telemetry.schemas import (
   TelemetryCreate,
@@ -20,11 +20,15 @@ class TelemetryService:
     self.devices = DeviceRepository(session)
 
   async def list_telemetry(
-    self, device_id: UUID, limit: int, before: datetime | None = None
+    self,
+    device_id: UUID,
+    limit: int,
+    before: datetime | None = None,
+    type: TelemetryMessageType | None = None,
   ) -> list[TelemetryMessageResponse]:
     if not await self.devices.exists(device_id):
       raise DeviceNotFoundError(device_id)
-    messages = await self.telemetry.list_for_device(device_id, limit, before)
+    messages = await self.telemetry.list_for_device(device_id, limit, before, type)
     return [TelemetryMessageResponse.model_validate(message) for message in messages]
 
   async def create_telemetry(

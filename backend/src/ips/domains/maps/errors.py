@@ -31,3 +31,8 @@ class MapImageTypeError(InvalidRequestError):
 class MapImageSizeError(InvalidRequestError):
   def __init__(self) -> None:
     super().__init__("Could not read the size of the map image")
+
+
+class MapHasNoScaleError(InvalidRequestError):
+  def __init__(self):
+    super().__init__("Map has no scale")
