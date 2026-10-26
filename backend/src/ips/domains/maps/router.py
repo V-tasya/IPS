@@ -2,8 +2,7 @@ from datetime import datetime
 from typing import Annotated, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter, File, Form, Query, Response, UploadFile, status
 
 from ips.domains.maps.dependencies import MapServiceDep, PositioningConfigServiceDep
 from ips.domains.maps.schemas import (
@@ -14,7 +13,7 @@ from ips.domains.maps.schemas import (
   PositioningConfigUpdate,
   WifiScanResponse,
 )
-from ips.domains.maps.service import MAX_IMAGE_BYTES, MapService
+from ips.domains.maps.service import MAX_IMAGE_BYTES
 from ips.domains.positioning.schemas import TagPositionResponse
 
 router = APIRouter(prefix="/maps", tags=["maps"])
