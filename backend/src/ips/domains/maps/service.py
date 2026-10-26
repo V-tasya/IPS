@@ -1,6 +1,5 @@
 from datetime import datetime
 from io import BytesIO
-from typing import Optional
 from uuid import UUID
 
 import defusedxml.ElementTree as ET
@@ -179,10 +178,10 @@ class MapService:
   async def get_tag_positions_history(
     self,
     map_id: UUID,
-    device_id: Optional[UUID] = None,
+    device_id: UUID | None = None,
     limit: int = 100,
-    since: Optional[datetime] = None,
-    before: Optional[datetime] = None,
+    since: datetime | None = None,
+    before: datetime | None = None,
   ) -> list[TagPositionResponse]:
 
     await self.find_map(map_id)
@@ -211,8 +210,8 @@ class MapService:
   async def get_wifi_scans(
     self,
     map_id: UUID,
-    since: Optional[datetime] = None,
-    before: Optional[datetime] = None,
+    since: datetime | None = None,
+    before: datetime | None = None,
     limit: int = 1000,
   ) -> list[WifiScanResponse]:
 

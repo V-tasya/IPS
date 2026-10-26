@@ -33,10 +33,6 @@ class TagPosition(Base):
   map: Mapped["Map"] = relationship(back_populates="tag_positions")
   positioning_config: Mapped["PositioningConfig"] = relationship(back_populates="tag_positions")
 
-  @property
-  def device_id(self) -> UUID:
-    return self.telemetry_message.device_id
-
 
 class UwbMeasurement(Base):
   __tablename__ = "uwb_measurement"
