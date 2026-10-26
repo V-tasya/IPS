@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-import type { MapPoint } from '@/stores/ui/map-calibration-store'
+import type { MapPoint } from '@/lib/map/map-geometry'
 
 const MIN_SEGMENT_PX = 4
 
@@ -12,16 +12,6 @@ type MapMeasureState = {
   addPoint: (point: MapPoint) => void
   setHover: (point: MapPoint | null) => void
   clear: () => void
-}
-
-export function measureLength(points: MapPoint[]) {
-  let total = 0
-  for (let index = 1; index < points.length; index += 1) {
-    const previous = points[index - 1]
-    const current = points[index]
-    total += Math.hypot(current.x - previous.x, current.y - previous.y)
-  }
-  return total
 }
 
 export const useMapMeasureStore = create<MapMeasureState>((set, get) => ({

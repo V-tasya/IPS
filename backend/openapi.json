@@ -982,6 +982,24 @@
             }
           },
           {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/TelemetryMessageType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only messages of this type",
+              "title": "Type"
+            },
+            "description": "Only messages of this type"
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -1985,6 +2003,11 @@
             "format": "uuid",
             "title": "Id"
           },
+          "device_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Device Id"
+          },
           "telemetry_message_id": {
             "type": "string",
             "format": "uuid",
@@ -2027,6 +2050,7 @@
         "type": "object",
         "required": [
           "id",
+          "device_id",
           "telemetry_message_id",
           "map_id",
           "positioning_config_id",
@@ -2350,6 +2374,25 @@
         "title": "PongMessage",
         "type": "object"
       },
+      "ServiceMessage": {
+        "properties": {
+          "type": {
+            "const": "service",
+            "default": "service",
+            "title": "Type",
+            "type": "string"
+          },
+          "telemetry": {
+            "$ref": "#/components/schemas/TelemetryMessageResponse"
+          }
+        },
+        "required": [
+          "type",
+          "telemetry"
+        ],
+        "title": "ServiceMessage",
+        "type": "object"
+      },
       "SubscriptionsMessage": {
         "properties": {
           "type": {
@@ -2386,13 +2429,34 @@
         "title": "SubscriptionsMessage",
         "type": "object"
       },
+      "UwbMessage": {
+        "properties": {
+          "type": {
+            "const": "uwb",
+            "default": "uwb",
+            "title": "Type",
+            "type": "string"
+          },
+          "position": {
+            "$ref": "#/components/schemas/TagPositionResponse"
+          }
+        },
+        "required": [
+          "type",
+          "position"
+        ],
+        "title": "UwbMessage",
+        "type": "object"
+      },
       "ServerMessage": {
         "discriminator": {
           "mapping": {
             "connected": "#/components/schemas/ConnectedMessage",
             "error": "#/components/schemas/ErrorMessage",
             "pong": "#/components/schemas/PongMessage",
-            "subscriptions": "#/components/schemas/SubscriptionsMessage"
+            "service": "#/components/schemas/ServiceMessage",
+            "subscriptions": "#/components/schemas/SubscriptionsMessage",
+            "uwb": "#/components/schemas/UwbMessage"
           },
           "propertyName": "type"
         },
@@ -2407,7 +2471,13 @@
             "$ref": "#/components/schemas/PongMessage"
           },
           {
+            "$ref": "#/components/schemas/ServiceMessage"
+          },
+          {
             "$ref": "#/components/schemas/SubscriptionsMessage"
+          },
+          {
+            "$ref": "#/components/schemas/UwbMessage"
           }
         ]
       },

@@ -14,6 +14,9 @@ class TelemetryRepository:
   def __init__(self, session: AsyncSession) -> None:
     self.session = session
 
+  async def get(self, telemetry_message_id: UUID) -> TelemetryMessage | None:
+    return await self.session.get(TelemetryMessage, telemetry_message_id)
+
   # Newest first. `before` pages back: pass the `reported_at` of the last message received.
   async def list_for_device(
     self,

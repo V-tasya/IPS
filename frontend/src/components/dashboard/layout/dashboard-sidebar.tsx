@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { SIDEBAR_SCROLL_AREA } from '@/components/dashboard/layout/sidebar-scroll'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 
@@ -25,7 +26,7 @@ export function DashboardSidebar({
         className={cn('flex h-full min-h-0 shrink-0 flex-col', side === 'right' && 'ml-auto')}
         style={{ width: contentWidth }}
       >
-        <ScrollArea className="min-h-0 flex-1">{children}</ScrollArea>
+        <ScrollArea className={cn('min-h-0 flex-1', SIDEBAR_SCROLL_AREA)}>{children}</ScrollArea>
       </div>
     </aside>
   )

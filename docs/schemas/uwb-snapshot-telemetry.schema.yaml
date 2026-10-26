@@ -1,0 +1,112 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: UwbSnapshotTelemetry
+description: On-demand, point-in-time payload schema for discrete UWB positioning telemetry (non-streaming, single-shot snapshot)
+type: object
+required:
+  - mac # mac_address
+  - ts # timestamp in Unix time (milliseconds since Unix Epoch)
+  - uwb # anchor_measurements
+properties:
+  mac:
+    type: string
+    description: MAC address without colons in uppercase (12 HEX characters)
+    pattern: "^[0-9A-F]{12}$"
+    minLength: 12
+    maxLength: 12
+    examples:
+      - "00112233440A"
+
+  ts:
+    type: integer
+    description: Timestamp (Unix timestamp in milliseconds)
+    minimum: 0
+    examples:
+      - 1789983585000
+
+  uwb:
+    type: array
+    description: List of UWB ranging and signal strength measurements per anchor
+    items:
+      type: object
+      required:
+        - dt # delta_timestamp
+        - anc # anchors
+      properties:
+        dt:
+          type: integer
+          description: Time offset in milliseconds relative to the base timestamp (ts)
+          minimum: 0
+          examples:
+            - 1000
+        anc:
+          type: array
+          description: List of anchor measurements
+          items:
+            type: object
+            required:
+              - mac # mac_address of the anchor
+              - dist # distance to the anchor in meters
+              - rssi # received signal strength indicator in dBm
+              - fpp # first path power in dBm
+            properties:
+              mac:
+                type: string
+                description: MAC address without colons in uppercase (12 HEX characters)
+                pattern: "^[0-9A-F]{12}$"
+                minLength: 12
+                maxLength: 12
+                examples:
+                  - "00112233440A"
+              dist:
+                type: number
+                description: Distance to the anchor in meters
+                minimum: 0
+                examples:
+                  - 2.15
+              rssi:
+                type: number
+                description: Received signal strength indicator in dBm
+                maximum: 0
+                minimum: -120
+                examples:
+                  - -85.5
+              fpp:
+                type: number
+                description: First path power in dBm
+                maximum: 0
+                minimum: -120
+                examples:
+                  - -88.2
+
+examples:
+  - mac: "001122334401"
+    ts: 1789983585000
+    uwb:
+      - dt: 0
+        anc:
+          - mac: "001122334401"
+            dist: 2.15
+            rssi: -85.5
+            fpp: -88.2
+          - mac: "001122334402"
+            dist: 4.8
+            rssi: -91.0
+            fpp: -94.3
+          - mac: "001122332202"
+            dist: 4.5
+            rssi: -91.0
+            fpp: -94.3
+      - dt: 1000
+        anc:
+          - mac: "001122334401"
+            dist: 2.15
+            rssi: -85.5
+            fpp: -88.2
+          - mac: "001122334402"
+            dist: 4.8
+            rssi: -91.0
+            fpp: -94.3
+          - mac: "001122332202"
+            dist: 4.5
+            rssi: -91.0
+            fpp: -94.3

@@ -14,7 +14,7 @@ namespace common
 
     void MQTTManager::begin()
     {
-        logger.log(LOG_INFO, [this]()
+        logger.log(LOG_INFO, []()
                    { return F("(MQTTManager::begin) Initializing..."); });
 
         mqttClient.setServer(MQTT_SERVER, MQTT_PORT);
@@ -47,11 +47,10 @@ namespace common
 
             if (mqttReconnectTimer.tick())
             {
-                if (mqttClient.connect(mac.getMac()))
+                if (mqttClient.connect(mac.getEUI48Str()))
                 {
                     mqttReconnectTimer.stop();
-
-                    // mqttClient.subscribe(mac.getMac());
+                    mqttClient.subscribe(mac.getEUI48Str());
 
                     logger.log(LOG_INFO, [this]()
                                { String256 buf;
@@ -75,5 +74,44 @@ namespace common
                 }
             }
         }
+    }
+
+    bool MQTTManager::isConnected()
+    {
+        return mqttClient.connected();
+    }
+
+    void MQTTManager::publishServiceTelemetry(const ServiceTelemetryDTO &payload)
+    {
+        logger.log(LOG_DEBUG, []()
+                   { return F("(MQTTManager::publishServiceTelemetry) Publishing service-telemetry payload to MQTT broker..."); });
+
+        gson::Str rawJson;
+        rawJson('{');
+        rawJson[F("mac")] = payload.macAddress.getEUI48Str();
+        rawJson[F("ts")] = payload.timestamp;
+        rawJson[F("type")] = payload.type;
+        rawJson[F("st")] = payload.status;
+        // rawJson[F("error")] = payload.errorCode; //TODO: add error code to schema
+        rawJson[F("bat")] = payload.batteryLevel;
+        rawJson('}');
+
+        const Text rawJsonStr = rawJson;
+
+        StringN<64> topic;
+        topic += F("ips/v1/device/");
+        topic += payload.macAddress.getEUI48Str();
+        topic += F("/service");
+
+        logger.log(LOG_DEBUG, [&topic, &rawJsonStr]()
+                   { String256 buf;
+            buf += F("(MQTTManager::publishServiceTelemetry) Publishing to topic: '");
+            buf += topic;
+            buf += F("' Payload: '");
+            buf += rawJsonStr.c_str();
+            buf += F("'");
+            return buf; });
+
+        mqttClient.publish(topic.c_str(), rawJsonStr.c_str(), false);
     }
 }

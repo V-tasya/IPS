@@ -1,44 +1,6 @@
-import type { MapSize } from '@/hooks/ui/use-map-viewport'
-
-const LIGHT_INK = '#ffffff'
-const DARK_INK = '#111111'
-
-function channel(value: number) {
-  const scaled = value / 255
-  return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4
-}
-
-function relativeLuminance(red: number, green: number, blue: number) {
-  return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue)
-}
-
-function inkForLuminance(luminance: number) {
-  return luminance > 0.45 ? DARK_INK : LIGHT_INK
-}
-
-function parseRgb(color: string) {
-  const hex = /^#([\da-f]{6})$/i.exec(color.trim())
-  if (hex) {
-    const value = Number.parseInt(hex[1], 16)
-    return { red: (value >> 16) & 255, green: (value >> 8) & 255, blue: value & 255 }
-  }
-
-  const rgb = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/.exec(color)
-  if (!rgb) {
-    return null
-  }
-
-  return { red: Number(rgb[1]), green: Number(rgb[2]), blue: Number(rgb[3]) }
-}
-
-export function inkOnFill(fill: string) {
-  const rgb = parseRgb(fill)
-  if (!rgb) {
-    return LIGHT_INK
-  }
-
-  return inkForLuminance(relativeLuminance(rgb.red, rgb.green, rgb.blue))
-}
+import { inkForLuminance, relativeLuminance } from '@/lib/color'
+import type { MapSize } from '@/lib/map/map-geometry'
+import { clamp } from '@/lib/math'
 
 export function contrastStrokeAt(
   image: HTMLImageElement,
@@ -88,7 +50,9 @@ export function contrastStrokeAt(
     return null
   }
 
-  return inkForLuminance(relativeLuminance(red / count, green / count, blue / count))
+  return inkForLuminance(
+    relativeLuminance({ red: red / count, green: green / count, blue: blue / count })
+  )
 }
 
 function samplePixel(
@@ -98,8 +62,8 @@ function samplePixel(
   sourceWidth: number,
   sourceHeight: number
 ) {
-  const x = Math.min(sourceWidth - 1, Math.max(0, Math.round(imageX)))
-  const y = Math.min(sourceHeight - 1, Math.max(0, Math.round(imageY)))
+  const x = clamp(Math.round(imageX), 0, sourceWidth - 1)
+  const y = clamp(Math.round(imageY), 0, sourceHeight - 1)
   const canvas = document.createElement('canvas')
   canvas.width = 1
   canvas.height = 1

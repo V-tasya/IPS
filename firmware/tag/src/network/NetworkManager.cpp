@@ -2,13 +2,13 @@
 
 namespace tag
 {
-    NetworkManager &NetworkManager::init(common::Logger &logger)
+    NetworkManager &NetworkManager::init(Logger &logger)
     {
         static NetworkManager instance(logger);
         return instance;
     }
 
-    NetworkManager::NetworkManager(common::Logger &logger) : common::NetworkManager(logger)
+    NetworkManager::NetworkManager(Logger &logger) : common::NetworkManager(logger)
     {
     }
 
@@ -50,7 +50,7 @@ namespace tag
         return false;
     }
 
-    std::vector<WiFiNetwork> NetworkManager::getScanWiFiNetworksAsyncResults() const
+    std::vector<WiFiNetworkDTO> NetworkManager::getScanWiFiNetworksAsyncResults() const
     {
         int networksFound = WiFi.scanComplete();
 
@@ -92,16 +92,16 @@ namespace tag
                 buf.add(F(" Wi-Fi networks."));
                 return buf; });
 
-        std::vector<WiFiNetwork> networks;
+        std::vector<WiFiNetworkDTO> networks;
         networks.reserve(networksFound);
 
         for (int i = 0; i < networksFound; i++)
         {
-            WiFiNetwork newNetwork(
+            WiFiNetworkDTO newNetwork(
                 WiFi.SSID(i).c_str(),
-                "",
+                // "",
                 WiFi.RSSI(i),
-                WiFi.encryptionType(i),
+                // WiFi.encryptionType(i),
                 WiFi.channel(i),
                 WiFi.BSSIDstr(i).c_str());
 
@@ -110,16 +110,16 @@ namespace tag
             logger.log(LOG_DEBUG, [&i, &networks]() -> String128
                        {
                     String128 buf;
-                    buf.add(F("(NetworkManager::getscanWiFiNetworksAsyncResults) SSID: "));
+                    buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) SSID: "));
                     buf.add(networks[i].ssid);
                     buf.add(F(", RSSI: "));
                     buf.add(networks[i].rssi);
-                    buf.add(F(", EncryptionType: "));
-                    buf.add(networks[i].encryptionType);
+                    // buf.add(F(", EncryptionType: "));
+                    // buf.add(networks[i].encryptionType);
                     buf.add(F(", Channel: "));
                     buf.add(networks[i].channel);
-                    buf.add(F(", BSSID: "));
-                    buf.add(networks[i].bssid.getMac());
+                    buf.add(F(", MAC: "));
+                    buf.add(networks[i].macAddress.getEUI48Str());
                     return buf; });
         }
         return networks;

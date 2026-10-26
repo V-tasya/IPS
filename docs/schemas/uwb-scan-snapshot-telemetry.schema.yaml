@@ -1,0 +1,204 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: UwbScanSnapshotTelemetry
+description: Event-driven, on-demand payload schema for single-shot UWB positioning and wireless scan telemetry. Triggered manually or by an explicit action (non-streaming, point-in-time snapshot)
+type: object
+required:
+  - mac # mac_address
+  - ts # timestamp in Unix time (milliseconds since Unix Epoch)
+  - uwb # anchor_measurements
+  - scans # network_scans
+properties:
+  mac:
+    type: string
+    description: MAC address without colons in uppercase (12 HEX characters)
+    pattern: "^[0-9A-F]{12}$"
+    minLength: 12
+    maxLength: 12
+    examples:
+      - "00112233440A"
+
+  ts:
+    type: integer
+    description: Timestamp (Unix timestamp in milliseconds)
+    minimum: 0
+    examples:
+      - 1789983585000
+
+  uwb:
+    type: array
+    description: List of UWB ranging and signal strength measurements per anchor
+    items:
+      type: object
+      required:
+        - dt # delta_timestamp
+        - anc # anchors
+      properties:
+        dt:
+          type: integer
+          description: Time offset in milliseconds relative to the base timestamp (ts)
+          minimum: 0
+          examples:
+            - 1000
+        anc:
+          type: array
+          description: List of anchor measurements
+          items:
+            type: object
+            required:
+              - mac # mac_address of the anchor
+              - dist # distance to the anchor in meters
+              - rssi # received signal strength indicator in dBm
+              - fpp # first path power in dBm
+            properties:
+              mac:
+                type: string
+                description: MAC address without colons in uppercase (12 HEX characters)
+                pattern: "^[0-9A-F]{12}$"
+                minLength: 12
+                maxLength: 12
+                examples:
+                  - "00112233440A"
+              dist:
+                type: number
+                description: Distance to the anchor in meters
+                minimum: 0
+                examples:
+                  - 2.15
+              rssi:
+                type: number
+                description: Received signal strength indicator in dBm
+                maximum: 0
+                minimum: -120
+                examples:
+                  - -85.5
+              fpp:
+                type: number
+                description: First path power in dBm
+                maximum: 0
+                minimum: -120
+                examples:
+                  - -88.2
+
+  scans:
+    description: List of wireless network scans (Wi-Fi and BLE) with their respective timestamps and detected networks
+    type: array
+    items:
+      type: object
+      required:
+        - dt # delta_timestamp
+        - type # type of scan (e.g., wifi, ble)
+        - net # networks
+      properties:
+        dt:
+          type: integer
+          description: Time offset in milliseconds relative to the base timestamp (ts)
+          minimum: 0
+          examples:
+            - 1000
+        type:
+          description: Type of scan (e.g., wifi, ble)
+          enum: [wifi, ble]
+          examples:
+            - "wifi"
+        net:
+          type: array
+          description: List of detected networks
+          items:
+            type: object
+            required:
+              - mac # mac_address of the network
+              - ssid # ssid of the network
+              - channel # channel of the network
+              - rssi # rssi received signal strength indicator in dBm
+            properties:
+              mac:
+                type: string
+                description: MAC address without colons in uppercase (12 HEX characters)
+                pattern: "^[0-9A-F]{12}$"
+                minLength: 12
+                maxLength: 12
+                examples:
+                  - "00112233440A"
+              ssid:
+                type: string
+                description: SSID of the network
+                examples:
+                  - "MyWiFiNetwork"
+              channel:
+                type: integer
+                description: Channel of the network
+                minimum: 1
+                maximum: 13
+                examples:
+                  - 6
+              rssi:
+                type: number
+                description: Received signal strength indicator in dBm
+                maximum: 0
+                minimum: -120
+                examples:
+                  - -65
+
+examples:
+  - mac: "001122334401"
+    ts: 1789983585000
+    uwb:
+      - dt: 0
+        anc:
+          - mac: "001122334401"
+            dist: 2.15
+            rssi: -85.5
+            fpp: -88.2
+          - mac: "001122334402"
+            dist: 4.8
+            rssi: -91.0
+            fpp: -94.3
+          - mac: "001122332202"
+            dist: 4.5
+            rssi: -91.0
+            fpp: -94.3
+      - dt: 1000
+        anc:
+          - mac: "001122334401"
+            dist: 2.15
+            rssi: -85.5
+            fpp: -88.2
+          - mac: "001122334402"
+            dist: 4.8
+            rssi: -91.0
+            fpp: -94.3
+          - mac: "001122332202"
+            dist: 4.5
+            rssi: -91.0
+            fpp: -94.3
+    scans:
+      - dt: 100
+        type: "wifi"
+        net:
+          - mac: "AABBCC112233"
+            ssid: Office_Guest
+            сhannel: 6
+            rssi: -65
+          - mac: "AABBCC112213"
+            ssid: Home
+            сhannel: 11
+            rssi: -65
+          - mac: "AABBCC112234"
+            ssid: Office
+            сhannel: 1
+            rssi: -65
+      - dt: 101
+        type: "wifi"
+        net:
+          - mac: "AABBCC112233"
+            ssid: Office_Guest
+            сhannel: 6
+            rssi: -65
+          - mac: "AABBCC112233"
+          - сhannel: 6
+            ssid: Home
+            rssi: -65
+          - mac: "AABBCC112234"
+          - сhannel: 1
+            ssid: Office
+            rssi: -65

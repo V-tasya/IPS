@@ -4,6 +4,7 @@
 // Server-only vars such as `API_PROXY_TARGET` belong in `.env` / `vite.config.ts`.
 interface ImportMetaEnv {
   readonly VITE_API_URL: string
+  readonly VITE_API_MOCKS: string
 }
 
 interface ImportMeta {

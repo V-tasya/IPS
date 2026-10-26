@@ -1,6 +1,7 @@
 import { Focus, Minus, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { MAP_OVERLAY_BUTTON } from '@/components/dashboard/map/map-overlay-styles'
 import { Button } from '@/components/ui/button'
 import {
   TOOLTIP_DELAY_MS,
@@ -10,9 +11,6 @@ import {
   TooltipTrigger
 } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
-
-const overlayButtonClass =
-  'border bg-background/90 shadow-md backdrop-blur-sm hover:bg-muted dark:border-border dark:bg-background/90 dark:hover:bg-muted'
 
 type MapControlsProps = {
   onZoomIn: () => void
@@ -37,7 +35,7 @@ function ControlButton({
           type="button"
           variant="outline"
           size="icon"
-          className={overlayButtonClass}
+          className={MAP_OVERLAY_BUTTON}
           onClick={onClick}
           aria-label={label}
         >

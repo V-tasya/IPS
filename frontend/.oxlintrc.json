@@ -9,6 +9,7 @@
     "dist",
     "node_modules",
     ".tanstack",
+    "public/mockServiceWorker.js",
     "src/routeTree.gen.ts",
     "src/api/generated/**",
     "src/components/ui/**"
