@@ -60,9 +60,9 @@ async def run_seeds(session: AsyncSession) -> None:
     map_record = Map(name="Test Map Algorithms", width_m=10.0, height_m=10.0)
     session.add(map_record)
     await session.flush()
-  else:
-    map_record.width_m = 10.0
-    map_record.height_m = 10.0
+  # else:
+  # map_record.width_m = 10.0
+  # map_record.height_m = 10.0
 
   config_result = await session.execute(
     select(PositioningConfig).where(
