@@ -9,9 +9,7 @@ from ips.domains.devices.models import DeviceType
 from ips.domains.devices.schemas import (
   AnchorPlacementResponse,
   AnchorPlacementUpsert,
-  DeviceCreate,
   DeviceResponse,
-  DeviceUpdate,
 )
 from ips.domains.telemetry.dependencies import TelemetryServiceDep
 from ips.domains.telemetry.models import TelemetryMessageType
