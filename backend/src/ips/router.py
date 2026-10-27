@@ -14,7 +14,5 @@ router = APIRouter(
 router.include_router(health_router)
 router.include_router(maps_router)
 router.include_router(devices_router)
-router.include_router(telemetry_router)
-router.include_router(positioning_router)
 router.include_router(wifi_networks_router)
 router.include_router(ws_router)
