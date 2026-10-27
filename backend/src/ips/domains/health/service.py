@@ -36,7 +36,9 @@ class HealthService:
     )
 
   async def check_mqtt(self) -> ComponentHealth:
-    is_connected = getattr(self.mqtt_client, "is_connected", lambda: False)()
+    inner_client = getattr(self.mqtt_client, "client", None)
+    raw_status = getattr(inner_client, "is_connected", False)
+    is_connected = raw_status() if callable(raw_status) else raw_status
 
     if not is_connected:
       log.warning("health_check_failed", component="mqtt")

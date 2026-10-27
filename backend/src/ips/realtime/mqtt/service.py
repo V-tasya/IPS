@@ -1,6 +1,7 @@
 import datetime
 from typing import Any
 
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ips.domains.devices.errors import DeviceNotFoundError
@@ -49,9 +50,19 @@ class MqttService:
   async def _process_service_telemetry(self, payload_dict: dict[str, Any]) -> None:
     mac = payload_dict["mac"]
     device = await self.devices.find_by_mac(mac)
+
     if device is None:
-      device = Device(mac=mac, name=None, type=DeviceType(payload_dict["type"]))
-      # name = none??
+      dev_type = DeviceType(payload_dict["type"])
+      max_num_stmt = select(func.max(Device.number)).where(Device.type == dev_type)
+      max_result = await self.db_session.execute(max_num_stmt)
+      max_num = max_result.scalar_one_or_none()
+      next_number = 1 if max_num is None else max_num + 1
+
+      prefix = "A" if dev_type == DeviceType.ANCHOR else "T"
+      device_name = f"{prefix}{next_number}"
+
+      device = Device(mac=mac, name=device_name, type=dev_type, number=next_number)
+
       await self.devices.add(device)
       await self.db_session.flush()
     telemetry_data = TelemetryCreate(

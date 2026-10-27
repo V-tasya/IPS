@@ -1,3 +1,4 @@
+import base64
 from typing import TypedDict
 
 from sqlalchemy import select
@@ -56,13 +57,29 @@ POSITIONING_CONFIG_PARAMETERS = {
 async def run_seeds(session: AsyncSession) -> None:
   map_result = await session.execute(select(Map).where(Map.name == "Test Map Algorithms"))
   map_record = map_result.scalar_one_or_none()
+
+  dummy_png_bytes = base64.b64decode(
+    b"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+  )
+
   if map_record is None:
-    map_record = Map(name="Test Map Algorithms", width_m=10.0, height_m=10.0)
+    map_record = Map(
+      name="Test Map Algorithms",
+      image_width_px=1000,
+      image_height_px=1000,
+      meters_per_pixel=0.01,
+      image=dummy_png_bytes,
+      image_media_type="image/png",
+    )
     session.add(map_record)
     await session.flush()
-  # else:
-  # map_record.width_m = 10.0
-  # map_record.height_m = 10.0
+  else:
+    map_record.image_width_px = 1000
+    map_record.image_height_px = 1000
+    map_record.meters_per_pixel = 0.01
+    if not map_record.image:
+      map_record.image = dummy_png_bytes
+      map_record.image_media_type = "image/png"
 
   config_result = await session.execute(
     select(PositioningConfig).where(

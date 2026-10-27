@@ -28,11 +28,6 @@ class DeviceCreate(BaseModel):
   type: DeviceType
 
 
-# PATCH: a missing field stays as it is, `null` clears the name.
-class DeviceUpdate(BaseModel):
-  name: DeviceName | None = None
-
-
 # Meters from the top-left corner of the map. Both must fit within its width and height.
 class AnchorPlacementUpsert(BaseModel):
   map_id: UUID
@@ -49,7 +44,7 @@ class AnchorPlacementResponse(BaseModel):
   updated_at: datetime
 
 
-class DeviceStateResponse(BaseModel):
+class DeviceStatusResponse(BaseModel):
   model_config = ConfigDict(from_attributes=True)
 
   status: DeviceStatus
@@ -65,6 +60,6 @@ class DeviceResponse(BaseModel):
   name: str | None
   type: DeviceType
   placement: AnchorPlacementResponse | None
-  state: DeviceStateResponse | None
+  state: DeviceStatusResponse | None
   last_seen_at: datetime | None
   created_at: datetime

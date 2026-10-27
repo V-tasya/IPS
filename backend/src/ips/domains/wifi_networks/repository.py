@@ -7,8 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
-from ips.domains.devices.models import AnchorPlacement, Device
-from ips.domains.telemetry.models import TelemetryMessage
+from ips.domains.positioning.models import TagPosition
 from ips.domains.wifi_networks.models import WifiMeasurement, WifiNetwork
 
 
@@ -61,7 +60,7 @@ class WifiNetworkRepository:
       .order_by(WifiMeasurement.measured_at.desc())
       .limit(1)
       .correlate(WifiNetwork)
-      .subquery()
+      .lateral()
     )
 
     latest_meas_alias = aliased(WifiMeasurement, latest_measurement_subq)
@@ -69,12 +68,10 @@ class WifiNetworkRepository:
     query = select(WifiNetwork, latest_meas_alias).outerjoin(latest_meas_alias, true())
 
     if map_id is not None:
-      query = (
-        query.join(TelemetryMessage, TelemetryMessage.id == latest_meas_alias.telemetry_message_id)
-        .join(Device, Device.id == TelemetryMessage.device_id)
-        .join(AnchorPlacement, AnchorPlacement.device_id == Device.id)
-        .where(AnchorPlacement.map_id == map_id)
-      )
+      query = query.join(
+        TagPosition,
+        TagPosition.telemetry_message_id == latest_meas_alias.telemetry_message_id,
+      ).where(TagPosition.map_id == map_id)
 
     result = await self.session.execute(query)
     return list(result.tuples().all())
@@ -88,7 +85,7 @@ class WifiNetworkRepository:
       .order_by(WifiMeasurement.measured_at.desc())
       .limit(1)
       .correlate(WifiNetwork)
-      .subquery()
+      .lateral()
     )
 
     latest_meas_alias = aliased(WifiMeasurement, latest_measurement_subq)

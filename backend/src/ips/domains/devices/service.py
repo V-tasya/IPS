@@ -1,8 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
 from ips.domains.devices.errors import (
   AnchorPlacementNotFoundError,
@@ -17,12 +15,10 @@ from ips.domains.devices.schemas import (
   AnchorPlacementUpsert,
   DeviceCreate,
   DeviceResponse,
-  DeviceStateResponse,
-  DeviceUpdate,
+  DeviceStatusResponse,
 )
 from ips.domains.maps.errors import MapHasNoScaleError, MapNotFoundError
 from ips.domains.maps.repository import MapRepository
-from ips.domains.telemetry.models import DeviceState, TelemetryMessage, TelemetryMessageType
 
 
 class DeviceService:
@@ -35,47 +31,15 @@ class DeviceService:
     self, device_type: DeviceType | None = None, map_id: UUID | None = None
   ) -> list[DeviceResponse]:
 
-    latest_reported_at_subq = (
-      select(TelemetryMessage.reported_at)
-      .where(TelemetryMessage.device_id == Device.id)
-      .order_by(TelemetryMessage.reported_at.desc())
-      .limit(1)
-      .correlate(Device)
-      .scalar_subquery()
-      .label("last_seen_at")
+    devices_data = await self.devices.list_devices_with_details(
+      device_type=device_type, map_id=map_id
     )
 
-    stmt = select(Device, latest_reported_at_subq).options(selectinload(Device.placement))
-
-    if device_type:
-      stmt = stmt.where(Device.type == device_type)
-
-    if map_id:
-      stmt = stmt.join(Device.placement).where(AnchorPlacement.map_id == map_id)
-
-    stmt = stmt.order_by(Device.type, Device.number)
-
-    result = await self.session.execute(stmt)
-    rows = result.all()
-
     devices_response = []
-    for device, last_seen_at in rows:
-      state_stmt = (
-        select(DeviceState)
-        .join(TelemetryMessage, DeviceState.telemetry_message_id == TelemetryMessage.id)
-        .where(
-          TelemetryMessage.device_id == device.id,
-          TelemetryMessage.type == TelemetryMessageType.SERVICE,
-        )
-        .order_by(TelemetryMessage.reported_at.desc())
-        .limit(1)
-      )
-      state_result = await self.session.execute(state_stmt)
-      device_state = state_result.scalar_one_or_none()
-
+    for device, last_seen_at, device_state in devices_data:
       state_response = None
       if device_state and device_state.telemetry_message:
-        state_response = DeviceStateResponse(
+        state_response = DeviceStatusResponse(
           status=device_state.status,
           battery_level=device_state.battery_level,
           reported_at=device_state.telemetry_message.reported_at,
@@ -100,43 +64,15 @@ class DeviceService:
     return devices_response
 
   async def get_device(self, device_id: UUID) -> DeviceResponse:
-    latest_reported_at_subq = (
-      select(TelemetryMessage.reported_at)
-      .where(TelemetryMessage.device_id == Device.id)
-      .order_by(TelemetryMessage.reported_at.desc())
-      .limit(1)
-      .correlate(Device)
-      .scalar_subquery()
-      .label("last_seen_at")
-    )
-    stmt = (
-      select(Device, latest_reported_at_subq)
-      .options(selectinload(Device.placement))
-      .where(Device.id == device_id)
-    )
+    device_data = await self.devices.get_device_with_details(device_id)
 
-    result = await self.session.execute(stmt)
-    row = result.first()
-    if not row:
+    if not device_data:
       raise DeviceNotFoundError(device_id)
-
-    device, last_seen_at = row
-    state_stmt = (
-      select(DeviceState)
-      .join(TelemetryMessage, DeviceState.telemetry_message_id == TelemetryMessage.id)
-      .where(
-        TelemetryMessage.device_id == device.id,
-        TelemetryMessage.type == TelemetryMessageType.SERVICE,
-      )
-      .order_by(TelemetryMessage.reported_at.desc())
-      .limit(1)
-    )
-    state_result = await self.session.execute(state_stmt)
-    device_state = state_result.scalar_one_or_none()
+    device, last_seen_at, device_state = device_data
 
     state_response = None
     if device_state and device_state.telemetry_message:
-      state_response = DeviceStateResponse(
+      state_response = DeviceStatusResponse(
         status=device_state.status,
         battery_level=device_state.battery_level,
         reported_at=device_state.telemetry_message.reported_at,
@@ -157,23 +93,12 @@ class DeviceService:
       created_at=device.created_at,
     )
 
-  async def create_device(self, data: DeviceCreate) -> DeviceResponse:
+  async def register_device(self, data: DeviceCreate) -> DeviceResponse:
     # placement=None up front, so building the response does not try to load it.
     device = Device(**data.model_dump(), placement=None)
     await self.devices.add(device)
     await self.session.commit()
     return DeviceResponse.model_validate(device)
-
-  async def update_device(self, device_id: UUID, data: DeviceUpdate) -> DeviceResponse:
-    device = await self.find_device(device_id)
-    for field, value in data.model_dump(exclude_unset=True).items():
-      setattr(device, field, value)
-    await self.session.commit()
-    return DeviceResponse.model_validate(device)
-
-  async def delete_device(self, device_id: UUID) -> None:
-    await self.devices.delete(await self.find_device(device_id))
-    await self.session.commit()
 
   async def set_placement(
     self, device_id: UUID, data: AnchorPlacementUpsert

@@ -88,9 +88,9 @@
         "operationId": "create_map",
         "requestBody": {
           "content": {
-            "application/json": {
+            "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/MapCreate"
+                "$ref": "#/components/schemas/Body_create_map"
               }
             }
           },
@@ -316,47 +316,6 @@
             }
           }
         },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MapResponse"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "maps"
-        ],
-        "summary": "Delete Map Image",
-        "operationId": "delete_map_image",
-        "parameters": [
-          {
-            "name": "map_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Map Id"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -637,6 +596,272 @@
         }
       }
     },
+    "/api/maps/{map_id}/tag-positions/latest": {
+      "get": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Get Latest Tag Positions",
+        "description": "Ostatnia pozycja każdego taga na mapie",
+        "operationId": "get_latest_tag_positions",
+        "parameters": [
+          {
+            "name": "map_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Map Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TagPositionResponse"
+                  },
+                  "title": "Response Get Latest Tag Positions"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maps/{map_id}/tag-positions": {
+      "get": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Get Tag Positions History",
+        "operationId": "get_tag_positions_history",
+        "parameters": [
+          {
+            "name": "map_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Map Id"
+            }
+          },
+          {
+            "name": "device_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by device ID",
+              "title": "Device Id"
+            },
+            "description": "Filter by device ID"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Limit of records",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Limit of records"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Start of time range",
+              "title": "Since"
+            },
+            "description": "Start of time range"
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "End of time range",
+              "title": "Before"
+            },
+            "description": "End of time range"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TagPositionResponse"
+                  },
+                  "title": "Response Get Tag Positions History"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maps/{map_id}/wifi-scans": {
+      "get": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Get Wifi Scans",
+        "description": "Data for both heatmaps (networks and channels): tag position and all measured networks.",
+        "operationId": "get_wifi_scans",
+        "parameters": [
+          {
+            "name": "map_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Map Id"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Beginning of time range for pagination",
+              "title": "Since"
+            },
+            "description": "Beginning of time range for pagination"
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "End of time range for pagination",
+              "title": "Before"
+            },
+            "description": "End of time range for pagination"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 5000,
+              "minimum": 1,
+              "description": "Limit of records (maximum 5000)",
+              "default": 1000,
+              "title": "Limit"
+            },
+            "description": "Limit of records (maximum 5000)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WifiScanResponse"
+                  },
+                  "title": "Response Get Wifi Scans"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/devices": {
       "get": {
         "tags": [
@@ -707,45 +932,6 @@
             }
           }
         }
-      },
-      "post": {
-        "tags": [
-          "devices"
-        ],
-        "summary": "Create Device",
-        "operationId": "create_device",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DeviceCreate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DeviceResponse"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
       }
     },
     "/api/devices/{device_id}": {
@@ -777,91 +963,6 @@
                 }
               }
             }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "patch": {
-        "tags": [
-          "devices"
-        ],
-        "summary": "Update Device",
-        "operationId": "update_device",
-        "parameters": [
-          {
-            "name": "device_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Device Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DeviceUpdate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DeviceResponse"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "devices"
-        ],
-        "summary": "Delete Device",
-        "operationId": "delete_device",
-        "parameters": [
-          {
-            "name": "device_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Device Id"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
           },
           "default": {
             "description": "Error",
@@ -963,17 +1064,17 @@
         }
       }
     },
-    "/api/telemetry": {
+    "/api/devices/{device_id}/telemetry": {
       "get": {
         "tags": [
-          "telemetry"
+          "devices"
         ],
-        "summary": "List Telemetry",
-        "operationId": "list_telemetry",
+        "summary": "List Device Telemetry",
+        "operationId": "list_device_telemetry",
         "parameters": [
           {
             "name": "device_id",
-            "in": "query",
+            "in": "path",
             "required": true,
             "schema": {
               "type": "string",
@@ -994,10 +1095,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Only messages of this type",
+              "description": "Filter by telemetry message type",
               "title": "Type"
             },
-            "description": "Only messages of this type"
+            "description": "Filter by telemetry message type"
           },
           {
             "name": "limit",
@@ -1041,200 +1142,7 @@
                   "items": {
                     "$ref": "#/components/schemas/TelemetryMessageResponse"
                   },
-                  "title": "Response List Telemetry"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/positioning/tag-positions": {
-      "get": {
-        "tags": [
-          "positioning"
-        ],
-        "summary": "List Tag Positions",
-        "operationId": "list_tag_positions",
-        "parameters": [
-          {
-            "name": "map_id",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Map Id"
-            }
-          },
-          {
-            "name": "device_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Device Id"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 500,
-              "minimum": 1,
-              "default": 50,
-              "title": "Limit"
-            }
-          },
-          {
-            "name": "before",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Before"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/TagPositionResponse"
-                  },
-                  "title": "Response List Tag Positions"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/positioning/uwb-measurements": {
-      "get": {
-        "tags": [
-          "positioning"
-        ],
-        "summary": "List Uwb Measurements",
-        "operationId": "list_uwb_measurements",
-        "parameters": [
-          {
-            "name": "anchor_device_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Anchor Device Id"
-            }
-          },
-          {
-            "name": "telemetry_message_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Telemetry Message Id"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 500,
-              "minimum": 1,
-              "default": 50,
-              "title": "Limit"
-            }
-          },
-          {
-            "name": "before",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Before"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/UwbMeasurementResponse"
-                  },
-                  "title": "Response List Uwb Measurements"
+                  "title": "Response List Device Telemetry"
                 }
               }
             }
@@ -1259,16 +1167,37 @@
         ],
         "summary": "List Wifi Networks",
         "operationId": "list_wifi_networks",
+        "parameters": [
+          {
+            "name": "map_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter networks measured on this map",
+              "title": "Map Id"
+            },
+            "description": "Filter networks measured on this map"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/WifiNetworkResponse"
                   },
-                  "type": "array",
                   "title": "Response List Wifi Networks"
                 }
               }
@@ -1405,32 +1334,6 @@
           }
         }
       }
-    },
-    "/api/test-mqtt": {
-      "get": {
-        "summary": "Test Mqtt",
-        "operationId": "test_mqtt",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
@@ -1491,6 +1394,27 @@
         ],
         "title": "AnchorPlacementUpsert"
       },
+      "Body_create_map": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "file"
+        ],
+        "title": "Body_create_map"
+      },
       "Body_set_map_image": {
         "properties": {
           "file": {
@@ -1533,40 +1457,6 @@
         ],
         "title": "ComponentHealth"
       },
-      "DeviceCreate": {
-        "properties": {
-          "mac": {
-            "type": "string",
-            "pattern": "^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$",
-            "title": "Mac",
-            "examples": [
-              "aa:bb:cc:dd:ee:ff"
-            ]
-          },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "type": {
-            "$ref": "#/components/schemas/DeviceType"
-          }
-        },
-        "type": "object",
-        "required": [
-          "mac",
-          "type"
-        ],
-        "title": "DeviceCreate"
-      },
       "DeviceResponse": {
         "properties": {
           "id": {
@@ -1602,15 +1492,32 @@
               }
             ]
           },
+          "state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ips__domains__devices__schemas__DeviceStateResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
             "title": "Created At"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Updated At"
           }
         },
         "type": "object",
@@ -1620,34 +1527,11 @@
           "name",
           "type",
           "placement",
-          "created_at",
-          "updated_at"
+          "state",
+          "last_seen_at",
+          "created_at"
         ],
         "title": "DeviceResponse"
-      },
-      "DeviceStateResponse": {
-        "properties": {
-          "status": {
-            "$ref": "#/components/schemas/DeviceStatus"
-          },
-          "battery_level": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Battery Level"
-          }
-        },
-        "type": "object",
-        "required": [
-          "status",
-          "battery_level"
-        ],
-        "title": "DeviceStateResponse"
       },
       "DeviceStatus": {
         "type": "string",
@@ -1665,25 +1549,6 @@
           "anchor"
         ],
         "title": "DeviceType"
-      },
-      "DeviceUpdate": {
-        "properties": {
-          "name": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          }
-        },
-        "type": "object",
-        "title": "DeviceUpdate"
       },
       "ErrorCode": {
         "type": "string",
@@ -1785,33 +1650,6 @@
         ],
         "title": "HealthStatus"
       },
-      "MapCreate": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "width_m": {
-            "type": "number",
-            "exclusiveMinimum": 0.0,
-            "title": "Width M"
-          },
-          "height_m": {
-            "type": "number",
-            "exclusiveMinimum": 0.0,
-            "title": "Height M"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "width_m",
-          "height_m"
-        ],
-        "title": "MapCreate"
-      },
       "MapResponse": {
         "properties": {
           "id": {
@@ -1823,17 +1661,24 @@
             "type": "string",
             "title": "Name"
           },
-          "width_m": {
-            "type": "number",
-            "title": "Width M"
+          "image_width_px": {
+            "type": "integer",
+            "title": "Image Width Px"
           },
-          "height_m": {
-            "type": "number",
-            "title": "Height M"
+          "image_height_px": {
+            "type": "integer",
+            "title": "Image Height Px"
           },
-          "has_image": {
-            "type": "boolean",
-            "title": "Has Image"
+          "meters_per_pixel": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meters Per Pixel"
           },
           "created_at": {
             "type": "string",
@@ -1844,17 +1689,42 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "width_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width M",
+            "readOnly": true
+          },
+          "height_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height M",
+            "readOnly": true
           }
         },
         "type": "object",
         "required": [
           "id",
           "name",
-          "width_m",
-          "height_m",
-          "has_image",
+          "image_width_px",
+          "image_height_px",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "width_m",
+          "height_m"
         ],
         "title": "MapResponse"
       },
@@ -1873,7 +1743,7 @@
             ],
             "title": "Name"
           },
-          "width_m": {
+          "meters_per_pixel": {
             "anyOf": [
               {
                 "type": "number",
@@ -1883,19 +1753,7 @@
                 "type": "null"
               }
             ],
-            "title": "Width M"
-          },
-          "height_m": {
-            "anyOf": [
-              {
-                "type": "number",
-                "exclusiveMinimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Height M"
+            "title": "Meters Per Pixel"
           }
         },
         "type": "object",
@@ -2085,7 +1943,7 @@
           "state": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/DeviceStateResponse"
+                "$ref": "#/components/schemas/ips__domains__telemetry__schemas__DeviceStateResponse"
               },
               {
                 "type": "null"
@@ -2118,64 +1976,24 @@
         ],
         "title": "TelemetryMessageType"
       },
-      "UwbMeasurementResponse": {
+      "WifiMeasurementBriefResponse": {
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "telemetry_message_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Telemetry Message Id"
-          },
-          "anchor_device_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Anchor Device Id"
+          "rssi_dbm": {
+            "type": "number",
+            "title": "Rssi Dbm"
           },
           "measured_at": {
             "type": "string",
             "format": "date-time",
             "title": "Measured At"
-          },
-          "distance_m": {
-            "type": "number",
-            "title": "Distance M"
-          },
-          "rssi_dbm": {
-            "type": "number",
-            "title": "Rssi Dbm"
-          },
-          "fpp_dbm": {
-            "type": "number",
-            "title": "Fpp Dbm"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Updated At"
           }
         },
         "type": "object",
         "required": [
-          "id",
-          "telemetry_message_id",
-          "anchor_device_id",
-          "measured_at",
-          "distance_m",
           "rssi_dbm",
-          "fpp_dbm",
-          "created_at",
-          "updated_at"
+          "measured_at"
         ],
-        "title": "UwbMeasurementResponse"
+        "title": "WifiMeasurementBriefResponse"
       },
       "WifiMeasurementResponse": {
         "properties": {
@@ -2254,6 +2072,16 @@
             "minimum": 1.0,
             "title": "Channel"
           },
+          "last_measurement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WifiMeasurementBriefResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -2275,6 +2103,123 @@
           "updated_at"
         ],
         "title": "WifiNetworkResponse"
+      },
+      "WifiReadingResponse": {
+        "properties": {
+          "wifi_network_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Wifi Network Id"
+          },
+          "rssi_dbm": {
+            "type": "number",
+            "title": "Rssi Dbm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wifi_network_id",
+          "rssi_dbm"
+        ],
+        "title": "WifiReadingResponse"
+      },
+      "WifiScanResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "device_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Device Id"
+          },
+          "measured_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Measured At"
+          },
+          "x_m": {
+            "type": "number",
+            "title": "X M"
+          },
+          "y_m": {
+            "type": "number",
+            "title": "Y M"
+          },
+          "readings": {
+            "items": {
+              "$ref": "#/components/schemas/WifiReadingResponse"
+            },
+            "type": "array",
+            "title": "Readings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "device_id",
+          "measured_at",
+          "x_m",
+          "y_m",
+          "readings"
+        ],
+        "title": "WifiScanResponse"
+      },
+      "ips__domains__devices__schemas__DeviceStateResponse": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/DeviceStatus"
+          },
+          "battery_level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery Level"
+          },
+          "reported_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Reported At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "battery_level",
+          "reported_at"
+        ],
+        "title": "DeviceStateResponse"
+      },
+      "ips__domains__telemetry__schemas__DeviceStateResponse": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/DeviceStatus"
+          },
+          "battery_level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery Level"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "battery_level"
+        ],
+        "title": "DeviceStateResponse"
       },
       "ConnectedMessage": {
         "properties": {
@@ -2299,6 +2244,30 @@
           "version"
         ],
         "title": "ConnectedMessage",
+        "type": "object"
+      },
+      "DeviceStateResponse": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/DeviceStatus"
+          },
+          "battery_level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery Level"
+          }
+        },
+        "required": [
+          "status",
+          "battery_level"
+        ],
+        "title": "DeviceStateResponse",
         "type": "object"
       },
       "ErrorMessage": {

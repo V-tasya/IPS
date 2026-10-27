@@ -8,13 +8,6 @@ MapName = Annotated[str, Field(min_length=1, max_length=100)]
 Meters = Annotated[float, Field(gt=0)]
 
 
-class MapCreate(BaseModel):
-  name: MapName
-  width_m: Meters
-  height_m: Meters
-
-
-# PATCH
 class MapUpdate(BaseModel):
   name: str | None = Field(default=None, min_length=1, max_length=100)
   meters_per_pixel: float | None = Field(default=None, gt=0)

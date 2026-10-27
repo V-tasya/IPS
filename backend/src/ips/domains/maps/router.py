@@ -65,7 +65,6 @@ async def get_map_image(map_id: UUID, service: MapServiceDep) -> Response:
 async def set_map_image(
   map_id: UUID, file: Annotated[UploadFile, File()], service: MapServiceDep
 ) -> MapResponse:
-  # One byte over the limit is enough to reject it, without reading the rest.
   data = await file.read(MAX_IMAGE_BYTES + 1)
   content_type = file.content_type or ""
   return await service.set_image(map_id, data, content_type)
@@ -114,7 +113,6 @@ async def get_latest_tag_positions(
   map_id: UUID,
   service: MapServiceDep,
 ) -> list[TagPositionResponse]:
-  """Ostatnia pozycja każdego taga na mapie"""
   return await service.get_latest_tag_positions(map_id)
 
 
