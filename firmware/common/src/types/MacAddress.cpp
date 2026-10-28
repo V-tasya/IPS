@@ -1,32 +1,63 @@
 #include "MacAddress.h"
 
-MacAddress::MacAddress(const char *eui48Str) : addressStr(normalizeStr(eui48Str)), addressBytes{0}
+MacAddress::MacAddress(const char *eui48Str) : mac{0}
 {
-    convertToByte(addressStr.c_str(), addressBytes);
+    convertToByte(eui48Str, mac);
 }
 
-MacAddress::MacAddress(const byte eui64Bytes[]) : addressStr(), addressBytes{0}
+MacAddress::MacAddress(const byte eui64Bytes[]) : mac{0}
 {
-    addressBytes[0] = eui64Bytes[0];
-    addressBytes[1] = eui64Bytes[1];
-    addressBytes[2] = eui64Bytes[2];
-    addressBytes[3] = eui64Bytes[5];
-    addressBytes[4] = eui64Bytes[6];
-    addressBytes[5] = eui64Bytes[7];
-
-    char rawBuf[18];
-    snprintf(rawBuf, sizeof(rawBuf), "%02X:%02X:%02X:%02X:%02X:%02X",
-             addressBytes[0], addressBytes[1], addressBytes[2],
-             addressBytes[3], addressBytes[4], addressBytes[5]);
-
-    addressStr = normalizeStr(rawBuf);
+    memcpy(mac, eui64Bytes, 3);
+    memcpy(mac + 3, eui64Bytes + 5, 3);
 }
 
-MacAddress::MacAddress() : addressStr(normalizeStr("00:00:00:00:00:00")), addressBytes{0}
+MacAddress::MacAddress() : mac{0}
 {
 }
 
-uint8_t MacAddress::toNibble(char c) const
+MacAddress::MacAddress(const MacAddress &other) : mac{0}
+{
+    memcpy(mac, other.mac, 6);
+}
+
+MacAddress::MacAddress(MacAddress &&other) noexcept : mac{0}
+{
+    memcpy(mac, other.mac, 6);
+}
+// StringN<13> MacAddress::normalizeStr(const char *mac) const
+// {
+//     StringN<13> result;
+//     size_t j = 0;
+//     for (size_t i = 0; mac[i] != '\0' && j < 12; ++i)
+//     {
+//         char c = mac[i];
+//         if (c != ':' && c != '-' && c != ' ' && c != '\t' && c != '\n' && c != '\r')
+//         {
+//             result[j++] = toupper(c);
+//         }
+//     }
+//     result[j] = '\0';
+//     return result;
+// }
+
+bool MacAddress::convertToByte(const char *eui48Str, uint8_t *eui48ytes) const
+{
+    for (size_t i = 0; i < 6; i++)
+    {
+        byte highNibble = toNibble(eui48Str[i * 3]);
+        byte lowNibble = toNibble(eui48Str[i * 3 + 1]);
+
+        if (highNibble == 255 || lowNibble == 255)
+        {
+            return false;
+        }
+
+        eui48ytes[i] = (highNibble << 4) | lowNibble;
+    }
+    return true;
+}
+
+uint8_t MacAddress::toNibble(const char c) const
 {
     if (c >= '0' && c <= '9')
     {
@@ -43,112 +74,97 @@ uint8_t MacAddress::toNibble(char c) const
     return 255;
 }
 
-StringN<13> MacAddress::normalizeStr(const char *mac) const
-{
-    StringN<13> result;
-    size_t j = 0;
-    for (size_t i = 0; mac[i] != '\0' && j < 12; ++i)
-    {
-        char c = mac[i];
-        if (c != ':' && c != '-' && c != ' ' && c != '\t' && c != '\n' && c != '\r')
-        {
-            result[j++] = toupper(c);
-        }
-    }
-    result[j] = '\0';
-    return result;
-}
-
-bool MacAddress::convertToByte(const char *macStr, byte *bytes)
-{
-    for (uint16_t i = 0; i < 6; i++)
-    {
-        byte highNibble = toNibble(macStr[i * 3]);
-        byte lowNibble = toNibble(macStr[i * 3 + 1]);
-
-        if (highNibble == 255 || lowNibble == 255)
-        {
-            return false;
-        }
-
-        bytes[i] = (highNibble << 4) | lowNibble;
-    }
-    return true;
-}
-
 bool MacAddress::equals(const char *eui48Str) const
 {
-    return strcmp(normalizeStr(eui48Str).c_str(), addressStr.c_str()) == 0;
+    uint8_t mac[6];
+    convertToByte(eui48Str, mac);
+    return memcmp(mac, this->mac, 6) == 0;
 }
 
-bool MacAddress::equals(const MacAddress &other) const
+String13 MacAddress::getEUI48Str() const
 {
-    return memcmp(addressBytes, other.addressBytes, 6) == 0;
+    char macStr[13];
+    snprintf(macStr, sizeof(macStr), "%02X%02X%02X%02X%02X%02X",
+             mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+    return String13(macStr);
 }
 
-const char *MacAddress::getEUI48Str() const
+const uint8_t *MacAddress::getEUI48Bytes() const
 {
-    return addressStr;
+    return mac;
 }
 
-const byte *MacAddress::getEUI48Bytes() const
+void MacAddress::getEUI48Bytes(uint8_t *macAddress) const
 {
-    return addressBytes;
+    memcpy(macAddress, mac, 6);
 }
 
-void MacAddress::getEUI64Bytes(byte *bytes) const
+void MacAddress::getEUI64Bytes(uint8_t *macAddress) const
 {
-    memcpy(bytes, addressBytes, 3);
-    bytes[3] = 0xFF;
-    bytes[4] = 0xFE;
-    memcpy(bytes + 5, addressBytes + 3, 3);
+    memcpy(macAddress, mac, 3);
+    macAddress[3] = 0xFF;
+    macAddress[4] = 0xFE;
+    memcpy(macAddress + 5, mac + 3, 3);
 }
 
-void MacAddress::getShortMacAddress(byte *bytes) const
+void MacAddress::getShortMacBytes(uint8_t *macAddress) const
 {
-    bytes[0] = addressBytes[4];
-    bytes[1] = addressBytes[5];
+    macAddress[0] = mac[4];
+    macAddress[1] = mac[5];
 }
 
-uint16_t MacAddress::getShortMacAddress() const
+uint16_t MacAddress::getShortMacBytes() const
 {
-    return (static_cast<uint16_t>(addressBytes[4]) << 8) | addressBytes[5];
+    return (static_cast<uint16_t>(mac[4]) << 8) | mac[5];
 }
 
-void MacAddress::getShortBroadcast(byte *bytes) const
+String5 MacAddress::getShortMacStr() const
 {
-    bytes[0] = 0xFF;
-    bytes[1] = 0xFF;
+    char macStr[5];
+    snprintf(macStr, sizeof(macStr), "%02X%02X", mac[4], mac[5]);
+    return String5(macStr);
+}
+
+void MacAddress::getShortBroadcastBytes(uint8_t *broadcast) const
+{
+    broadcast[0] = 0xFF;
+    broadcast[1] = 0xFF;
+}
+
+String5 MacAddress::getShortBroadcastStr() const
+{
+    return String5("FFFF");
+}
+
+uint16_t MacAddress::getShortBroadcastBytes() const
+{
+    return 0xFFFF;
 }
 
 bool MacAddress::operator==(const MacAddress &other) const
 {
-    return equals(other);
+    return memcmp(mac, other.mac, 6) == 0;
 }
 
 bool MacAddress::operator!=(const MacAddress &other) const
 {
-    return !equals(other);
+    return !(*this == other);
 }
 
-bool MacAddress::operator==(const char *eui48Str) const
+MacAddress& MacAddress::operator=(const MacAddress &other)
 {
-    return equals(eui48Str);
-}
-
-bool MacAddress::operator!=(const char *eui48Str) const
-{
-    return !equals(eui48Str);
-}
-
-MacAddress &MacAddress::operator=(const char *eui48Str)
-{
-    addressStr = normalizeStr(eui48Str);
+    if (this != &other)
+    {
+        memcpy(mac, other.mac, 6);
+    }
     return *this;
 }
 
-MacAddress &MacAddress::operator=(const MacAddress &other)
+MacAddress& MacAddress::operator=(MacAddress &&other) noexcept
 {
-    addressStr = other.addressStr;
+    if (this != &other)
+    {
+        memcpy(mac, other.mac, 6);
+    }
     return *this;
 }
