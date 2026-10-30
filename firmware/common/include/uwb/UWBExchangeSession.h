@@ -1,11 +1,10 @@
 #pragma once
-
 #include <Arduino.h>
 #include <GTimer.h>
 
-namespace tag
+namespace common 
 {
-    enum class UWBResponseSessionState : uint8_t
+    enum class UWBExchangeSessionState : uint8_t
     {
         Idle,
         Active,
@@ -13,16 +12,16 @@ namespace tag
         TimedOut
     };
 
-    class UWBResponseSession
+    class UWBExchangeSession
     {
     public:
-        explicit UWBResponseSession(uint32_t sessionDurationMs);
+        explicit UWBExchangeSession(uint32_t sessionDurationMs);
 
         bool start();
         void responseReceived();
         bool hasResponse() const;
-        UWBResponseSessionState tick();
-        UWBResponseSessionState getState() const;
+        UWBExchangeSessionState tick();
+        UWBExchangeSessionState getState() const;
         bool isActive() const;
         bool isIdle() const;
         void complete();
@@ -30,7 +29,7 @@ namespace tag
 
     private:
         GTimer<millis> sessionTimer;
-        UWBResponseSessionState sessionState;
+        UWBExchangeSessionState sessionState;
         bool responseReceivedFlag;
     };
 }
