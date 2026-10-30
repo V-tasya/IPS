@@ -4,14 +4,8 @@ namespace common
 {
     UWBManager::UWBManager(Logger &logger, const MacAddress &mac) : logger(logger),
                                                                     mac(mac),
-                                                                    uwbReconnectTimer(UWB_RECONNECT_INTERVAL_MS, false, GTMode::Timeout),
-                                                                    uwbState(UWBRadioState::Idle)
+                                                                    uwbReconnectTimer(UWB_RECONNECT_INTERVAL_MS, false, GTMode::Timeout)
     {
-    }
-
-    bool UWBManager::isBusy() const
-    {
-        return uwbState != UWBRadioState::Idle && uwbState != UWBRadioState::Error;
     }
 
     void UWBManager::reset()
@@ -19,8 +13,6 @@ namespace common
         sentAck = false;
         receivedAck = false;
         uwbReconnectTimer.stop();
-        uwbState = UWBRadioState::Idle;
-        DW1000Ng::forceTRxOff();
     }
 
     void UWBManager::begin()
@@ -44,12 +36,43 @@ namespace common
                                     { sentAck = true; });
         DW1000Ng::attachReceivedHandler([]()
                                         { receivedAck = true; });
+
+        char msg[128];
+        String256 buf;
+
+        DW1000Ng::getPrintableDeviceIdentifier(msg);
+        buf.clear();
+        buf += F("(UWBManager::begin) Device ID (DEV_ID): ");
+        buf += msg;
+        logger.log(LOG_DEBUG, [&buf]()
+                   { return buf; });
+
+        DW1000Ng::getPrintableExtendedUniqueIdentifier(msg);
+        buf.clear();
+        buf += F("(UWBManager::begin) EUI-64 (Unique MAC): ");
+        buf += msg;
+        logger.log(LOG_DEBUG, [&buf]()
+                   { return buf; });
+
+        DW1000Ng::getPrintableNetworkIdAndShortAddress(msg);
+        buf.clear();
+        buf += F("(UWBManager::begin) Network ID & Address: ");
+        buf += msg;
+        logger.log(LOG_DEBUG, [&buf]()
+                   { return buf; });
+
+        DW1000Ng::getPrintableDeviceMode(msg);
+        buf.clear();
+        buf += F("(UWBManager::begin) Device Mode (Config/c.f): ");
+        buf += msg;
+        logger.log(LOG_DEBUG, [&buf]()
+                   { return buf; });
     }
 
     void UWBManager::tick()
     {
 
-        if (uwbState != UWBRadioState::Idle && uwbState != UWBRadioState::Error && !sentAck && !receivedAck)
+        if (isRadioBusy() && !sentAck && !receivedAck)
         {
             if (!uwbReconnectTimer.running())
             {
@@ -58,7 +81,6 @@ namespace common
 
             if (uwbReconnectTimer.tick())
             {
-                uwbState = UWBRadioState::Error;
                 reset();
             }
         }

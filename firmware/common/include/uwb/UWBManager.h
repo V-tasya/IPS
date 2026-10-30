@@ -1,14 +1,16 @@
 #pragma once
 #include <Arduino.h>
+#include <GTimer.h>
 #include <SPI.h>
 #include <DW1000Ng.hpp>
 #include <DW1000NgUtils.hpp>
 #include <DW1000NgTime.hpp>
 #include <DW1000NgConstants.hpp>
 #include <DW1000NgRTLS.hpp>
-#include <GTimer.h>
+#include <DW1000NgRanging.hpp>
 #include "common/include/logger/Logger.h"
 #include "common/include/types/MacAddress.h"
+#include "common/include/uwb/UWBExchangeSession.h"
 
 #ifndef PIN_RST
 #define PIN_RST 9
@@ -34,6 +36,10 @@
 #define UWB_RECONNECT_INTERVAL_MS 4000
 #endif
 
+#ifndef UWB_REPLY_DELAY_US
+#define UWB_REPLY_DELAY_US 3000
+#endif
+
 namespace common
 {
     class UWBManager
@@ -41,23 +47,7 @@ namespace common
     public:
         virtual ~UWBManager() = default;
 
-        virtual void begin();
-        virtual void tick();
-        virtual bool isBusy() const;
-
     protected:
-        enum class UWBRadioState : uint8_t
-        {
-            Idle,
-            TransmittingPoll,
-            WaitingPollAck,
-            TransmittingRange,
-            WaitingRangeReport,
-            TransmittingDiscoveryReq,
-            WaitingDiscoveryResp,
-            Error
-        };
-
         /* Function code */
         inline constexpr static byte DISCOVERY_TAG_REQ = 0x30;
         // Activity codes
@@ -73,21 +63,21 @@ namespace common
             Channel::CHANNEL_5,
             DataRate::RATE_850KBPS,
             PulseFrequency::FREQ_16MHZ,
-            PreambleLength::LEN_256,
-            PreambleCode::CODE_3};
+            PreambleLength::LEN_512,
+            PreambleCode::CODE_4};
 
         inline constexpr static interrupt_configuration_t DEFAULT_INTERRUPT_CONFIG = {
             true,
             true,
             true,
             false,
-            true};
+            false};
 
         inline constexpr static frame_filtering_configuration_t FRAME_FILTER_CONFIG = {
             false,
             false,
             true,
-            false,
+            true,
             false,
             false,
             false,
@@ -96,17 +86,23 @@ namespace common
         inline static volatile boolean sentAck = false;
         inline static volatile boolean receivedAck = false;
 
+        using UWBExchangeSession = common::UWBExchangeSession;
+        using UWBExchangeSessionState = common::UWBExchangeSessionState;
+
         Logger &logger;
         const MacAddress &mac;
         GTimer<millis> uwbReconnectTimer;
-        UWBRadioState uwbState;
 
         UWBManager(Logger &logger, const MacAddress &mac);
 
-        virtual device_configuration_t getDefaultConfig() const;
+        device_configuration_t getDefaultConfig() const;
         virtual interrupt_configuration_t getDefaultInterruptConfig() const;
         virtual frame_filtering_configuration_t getDefaultFrameFilteringConfig() const;
 
+        virtual void begin();
+        virtual void tick();
         virtual void reset();
+        virtual bool isRadioBusy() const = 0;
+        virtual bool isBusy() const = 0;
     };
 }
