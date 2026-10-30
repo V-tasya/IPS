@@ -113,7 +113,7 @@ void MacAddress::getShortMacBytes(uint8_t *macAddress) const
     macAddress[1] = mac[5];
 }
 
-uint16_t MacAddress::getShortMacBytes() const
+uint16_t MacAddress::getShortMacAddress() const
 {
     return (static_cast<uint16_t>(mac[4]) << 8) | mac[5];
 }
@@ -136,9 +136,26 @@ String5 MacAddress::getShortBroadcastStr() const
     return String5("FFFF");
 }
 
-uint16_t MacAddress::getShortBroadcastBytes() const
+uint16_t MacAddress::getShortBroadcastAddress() const
 {
     return 0xFFFF;
+}
+
+uint16_t MacAddress::fromLEShortMacBytes(const uint8_t *shortMacBytes)
+{
+    return (static_cast<uint16_t>(shortMacBytes[1]) << 8) | shortMacBytes[0];
+}
+
+void MacAddress::toLEShortMacBytes(uint8_t *outShortMacBytes, uint16_t shortAddress)
+{
+    outShortMacBytes[0] = static_cast<uint8_t>(shortAddress & 0xFF);
+    outShortMacBytes[1] = static_cast<uint8_t>((shortAddress >> 8) & 0xFF);
+}
+
+String5 MacAddress::getShortMacStr(uint16_t shortAddress){
+    char macStr[5];
+    snprintf(macStr, sizeof(macStr), "%04X", shortAddress);
+    return String5(macStr);
 }
 
 bool MacAddress::operator==(const MacAddress &other) const
@@ -151,7 +168,7 @@ bool MacAddress::operator!=(const MacAddress &other) const
     return !(*this == other);
 }
 
-MacAddress& MacAddress::operator=(const MacAddress &other)
+MacAddress &MacAddress::operator=(const MacAddress &other)
 {
     if (this != &other)
     {
@@ -160,7 +177,7 @@ MacAddress& MacAddress::operator=(const MacAddress &other)
     return *this;
 }
 
-MacAddress& MacAddress::operator=(MacAddress &&other) noexcept
+MacAddress &MacAddress::operator=(MacAddress &&other) noexcept
 {
     if (this != &other)
     {

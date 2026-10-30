@@ -115,7 +115,7 @@ namespace common
         return (WiFi.status() == WL_CONNECTED);
     }
 
-    const char *NetworkManager::getMacAddress() const
+    StringN<18> NetworkManager::getMacAddress() const
     {
         return WiFi.macAddress().c_str();
     }

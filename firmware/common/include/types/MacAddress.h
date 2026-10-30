@@ -17,14 +17,19 @@ public:
     void getEUI64Bytes(byte *bytes) const;
 
     String5 getShortMacStr() const;
-    uint16_t getShortMacBytes() const;
+    uint16_t getShortMacAddress() const;
     void getShortMacBytes(uint8_t *macAddress) const;
 
     String5 getShortBroadcastStr() const;
     void getShortBroadcastBytes(uint8_t *broadcast) const;
-    uint16_t getShortBroadcastBytes() const;
+    uint16_t getShortBroadcastAddress() const;
 
-    bool equals(const char *eui48Str) const;
+    static uint16_t fromLEShortMacBytes(const uint8_t *shortMacBytes);
+    static void toLEShortMacBytes(uint8_t *outShortMacBytes, uint16_t shortAddress);
+    static String5 getShortMacStr(uint16_t shortAddress);
+
+    bool
+    equals(const char *eui48Str) const;
     bool equals(const MacAddress &other) const;
 
     bool operator==(const MacAddress &other) const;
@@ -42,7 +47,7 @@ public:
 
 private:
     uint8_t mac[6];
-    
+
     uint8_t toNibble(const char c) const;
     bool convertToByte(const char *eui48Str, byte *bytes) const;
 };

@@ -15,9 +15,12 @@ namespace tag
     void MQTTManager::begin()
     {
         common::MQTTManager::begin();
-        
+
         mqttClient.setCallback([this](char *topic, uint8_t *payload, unsigned int length)
                                { receiveCallback(topic, payload, length); });
+
+        logger.log(LOG_INFO, []()
+                   { return F("(MQTTManager::begin) initialized."); });
     }
 
     void MQTTManager::receiveCallback(char *topic, uint8_t *payload, unsigned int length)
