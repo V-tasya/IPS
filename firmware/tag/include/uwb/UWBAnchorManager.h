@@ -18,7 +18,7 @@ public:
         bool updatePending;
     };
 
-    UWBAnchorManager(uint8_t maxErrorsCount);
+    UWBAnchorManager(uint8_t maxErrorsCount, uint8_t minRequiredCount);
 
     using iterator = std::array<AnchorInfo, UWB_ANCHOR_MANAGER_MAX_ANCHORS>::iterator;
     using const_iterator = std::array<AnchorInfo, UWB_ANCHOR_MANAGER_MAX_ANCHORS>::const_iterator;
@@ -27,6 +27,8 @@ public:
     bool update(uint16_t shortMacAddress);
     void tick();
     void clear();
+
+    bool isValid() const;
 
     iterator begin();
     iterator end();
@@ -41,5 +43,6 @@ public:
 private:
     std::array<AnchorInfo, UWB_ANCHOR_MANAGER_MAX_ANCHORS> anchors;
     uint8_t maxErrorsCount;
+    uint8_t minRequiredCount;
     size_t activeCount;
 };

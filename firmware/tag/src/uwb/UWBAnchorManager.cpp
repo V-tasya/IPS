@@ -1,7 +1,7 @@
 #include "uwb/UWBAnchorManager.h"
 
-UWBAnchorManager::UWBAnchorManager(uint8_t maxErrorsCount)
-    : maxErrorsCount(maxErrorsCount), activeCount(0)
+UWBAnchorManager::UWBAnchorManager(uint8_t maxErrorsCount, uint8_t minRequiredCount)
+    : maxErrorsCount(maxErrorsCount), minRequiredCount(minRequiredCount), activeCount(0)
 {
 }
 
@@ -97,6 +97,11 @@ size_t UWBAnchorManager::getActiveCount() const
     return activeCount;
 }
 
+bool UWBAnchorManager::isValid() const
+{
+    return activeCount >= minRequiredCount;
+}
+
 bool UWBAnchorManager::exists(uint16_t shortMacAddress) const
 {
     for (size_t i = 0; i < activeCount; ++i)
@@ -119,7 +124,7 @@ MacAddress UWBAnchorManager::getMacAddress(uint16_t shortMacAddress) const
         }
     }
 
-    return MacAddress(); 
+    return MacAddress();
 }
 
 uint8_t UWBAnchorManager::getErrorsCount(uint16_t shortMacAddress) const

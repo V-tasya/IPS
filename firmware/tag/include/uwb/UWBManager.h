@@ -2,7 +2,6 @@
 #include <vector>
 #include "common/include/uwb/UWBManager.h"
 #include "UWBAnchorManager.h"
-#include "UWBResponseSession.h"
 #include "UWBScanAnchorsState.h"
 #include "UWBRangingState.h"
 #include "UWBAnchorMeasurementDTO.h"
@@ -28,32 +27,55 @@ namespace tag
         bool startRangingAnchorsAsync();
         std::vector<UWBAnchorMeasurementDTO> getRangingAsyncResults();
         UWBRangingState getRangingState() const;
-
-        bool isBusy() const override;
+        
+        void begin() override;
         void tick() override;
+        bool isBusy() const override;
+
 
     private:
+        enum class UWBTagRadioState : uint8_t
+        {
+            Idle,
+            TransmittingPoll,
+            WaitingPollAck,
+            TransmittingRange,
+            WaitingRangeReport,
+            TransmittingDiscoveryReq,
+            WaitingDiscoveryResp,
+            Error
+        };
+
+        UWBTagRadioState uwbState;
+
         UWBAnchorManager anchorManager;
 
         UWBScanAnchorsState scanAnchorsState;
-        UWBResponseSession scanSession;
+        UWBExchangeSession scanSession;
 
         UWBRangingState rangingState;
-        UWBResponseSession rangingSession;
+        UWBExchangeSession rangingSession;
 
         std::vector<UWBAnchorMeasurementDTO> rangingResults;
         size_t rangingAnchorIndex;
-        uint16_t rangingAnchorShortAddress;
+        MacAddress rangingAnchorMacAddress;
+
+        uint64_t timePollSent;
+        uint64_t timePollAckReceived;
 
         UWBManager(Logger &logger, const MacAddress &mac);
 
-        void transmitDiscoveryReq();
+        bool isRadioBusy() const override;
         void reset() override;
+
+        void transmitDiscoveryReq(byte broadcast[]);
+        void transmitPoll(byte anchor_address[]);
+        void transmitFinalMessage(byte anchor_address[], uint16_t reply_delay, uint64_t timePollSent, uint64_t timeResponseToPollReceived);
 
         void completeScanAnchors();
         void failScanAnchors();
 
-        void startRangingCurrentAnchor(uint16_t shortMacAddress);
+        // void startRangingCurrentAnchor(uint16_t shortMacAddress);
         void nextRangingAnchor();
         void completeRangingAnchor();
         void failRangingAnchor();
