@@ -1,7 +1,7 @@
 from collections.abc import Sequence
+from datetime import datetime
 from uuid import UUID
 
-from pydantic import AwareDatetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -47,8 +47,8 @@ class MapRepository:
     map_id: UUID,
     device_id: UUID | None = None,
     limit: int = 100,
-    since: AwareDatetime | None = None,
-    before: AwareDatetime | None = None,
+    since: datetime | None = None,
+    before: datetime | None = None,
   ) -> Sequence[TagPosition]:
     stmt = (
       select(TagPosition)
@@ -73,8 +73,8 @@ class MapRepository:
   async def get_wifi_scans(
     self,
     map_id: UUID,
-    since: AwareDatetime | None = None,
-    before: AwareDatetime | None = None,
+    since: datetime | None = None,
+    before: datetime | None = None,
     limit: int = 1000,
   ) -> Sequence[TagPosition]:
     wifi_exists_subq = (

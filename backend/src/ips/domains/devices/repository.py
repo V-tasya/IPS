@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from uuid import UUID
 
 from pydantic import AwareDatetime
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -140,3 +140,9 @@ class DeviceRepository:
     device_state = state_result.scalar_one_or_none()
 
     return device, last_seen_at, device_state
+
+  async def get_next_number(self, device_type: DeviceType) -> int:
+    stmt = select(func.coalesce(func.max(Device.number), 0)).where(Device.type == device_type)
+    result = await self.session.execute(stmt)
+    max_num = result.scalar_one()
+    return max_num + 1

@@ -1,6 +1,7 @@
-import base64
+from io import BytesIO
 from typing import TypedDict
 
+from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -58,9 +59,10 @@ async def run_seeds(session: AsyncSession) -> None:
   map_result = await session.execute(select(Map).where(Map.name == "Test Map Algorithms"))
   map_record = map_result.scalar_one_or_none()
 
-  dummy_png_bytes = base64.b64decode(
-    b"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
-  )
+  img = Image.new("RGB", (1000, 1000), color=(245, 245, 245))
+  buffered = BytesIO()
+  img.save(buffered, format="PNG")
+  map_image_bytes = buffered.getvalue()
 
   if map_record is None:
     map_record = Map(
@@ -68,7 +70,7 @@ async def run_seeds(session: AsyncSession) -> None:
       image_width_px=1000,
       image_height_px=1000,
       meters_per_pixel=0.01,
-      image=dummy_png_bytes,
+      image=map_image_bytes,
       image_media_type="image/png",
     )
     session.add(map_record)
@@ -78,7 +80,7 @@ async def run_seeds(session: AsyncSession) -> None:
     map_record.image_height_px = 1000
     map_record.meters_per_pixel = 0.01
     if not map_record.image:
-      map_record.image = dummy_png_bytes
+      map_record.image = map_image_bytes
       map_record.image_media_type = "image/png"
 
   config_result = await session.execute(

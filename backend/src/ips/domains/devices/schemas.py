@@ -26,6 +26,7 @@ class DeviceCreate(BaseModel):
   mac: MacAddress
   name: DeviceName | None = None
   type: DeviceType
+  number: int
 
 
 # Meters from the top-left corner of the map. Both must fit within its width and height.

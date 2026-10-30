@@ -1,9 +1,9 @@
+from datetime import datetime
 from io import BytesIO
 from uuid import UUID
 
 import defusedxml.ElementTree as ET
 from PIL import Image
-from pydantic import AwareDatetime
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ips.domains.maps.errors import (
@@ -69,7 +69,7 @@ class MapService:
   async def get_map(self, map_id: UUID) -> MapResponse:
     return MapResponse.model_validate(await self.find_map(map_id))
 
-  async def create_map(self, name: str, file_data: bytes, content_type: str) -> MapResponse:
+  async def create_map(self, name: str, file_data: bytes) -> MapResponse:
     if len(file_data) > MAX_IMAGE_BYTES:
       raise MapImageTooLargeError()
 
@@ -104,7 +104,7 @@ class MapService:
     await self.maps.delete(await self.find_map(map_id))
     await self.session.commit()
 
-  async def set_image(self, map_id: UUID, file_data: bytes, content_type: str) -> MapResponse:
+  async def set_image(self, map_id: UUID, file_data: bytes) -> MapResponse:
     if len(file_data) > MAX_IMAGE_BYTES:
       raise MapImageTooLargeError()
 
@@ -146,8 +146,8 @@ class MapService:
     map_id: UUID,
     device_id: UUID | None = None,
     limit: int = 100,
-    since: AwareDatetime | None = None,
-    before: AwareDatetime | None = None,
+    since: datetime | None = None,
+    before: datetime | None = None,
   ) -> list[TagPositionResponse]:
 
     await self.find_map(map_id)
@@ -164,8 +164,8 @@ class MapService:
   async def get_wifi_scans(
     self,
     map_id: UUID,
-    since: AwareDatetime | None = None,
-    before: AwareDatetime | None = None,
+    since: datetime | None = None,
+    before: datetime | None = None,
     limit: int = 1000,
   ) -> list[WifiScanResponse]:
 

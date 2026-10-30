@@ -36,9 +36,8 @@ async def create_map(
   file: Annotated[UploadFile, File()],
 ) -> MapResponse:
   data = await file.read(MAX_IMAGE_BYTES + 1)
-  content_type = file.content_type or ""
 
-  return await service.create_map(name=name, file_data=data, content_type=content_type)
+  return await service.create_map(name=name, file_data=data)
 
 
 @router.patch("/{map_id}")
@@ -66,8 +65,8 @@ async def set_map_image(
   map_id: UUID, file: Annotated[UploadFile, File()], service: MapServiceDep
 ) -> MapResponse:
   data = await file.read(MAX_IMAGE_BYTES + 1)
-  content_type = file.content_type or ""
-  return await service.set_image(map_id, data, content_type)
+
+  return await service.set_image(map_id, data)
 
 
 @router.get("/{map_id}/positioning-configs")

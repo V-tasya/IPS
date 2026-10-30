@@ -141,3 +141,24 @@ class DeviceService:
     if device is None:
       raise DeviceNotFoundError(device_id)
     return device
+
+  async def get_or_create_by_mac(self, mac: str, device_type: DeviceType) -> Device:
+    device = await self.devices.find_by_mac(mac)
+    if device:
+      return device
+
+    next_number = await self.devices.get_next_number(device_type)
+
+    prefix = "A" if device_type == DeviceType.ANCHOR else "T"
+    device_name = f"{prefix}{next_number}"
+
+    device = Device(
+      mac=mac,
+      name=device_name,
+      type=device_type,
+      number=next_number,
+    )
+
+    await self.devices.add(device)
+    await self.session.flush()
+    return device
