@@ -1,0 +1,4 @@
+# HTTPS for DOMAIN from .env, with a Let's Encrypt certificate Caddy gets and renews itself.
+{$DOMAIN} {
+	reverse_proxy web:80
+}
