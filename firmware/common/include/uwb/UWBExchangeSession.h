@@ -18,8 +18,8 @@ namespace common
         explicit UWBExchangeSession(uint32_t sessionDurationMs);
 
         bool start();
-        void responseReceived();
-        bool hasResponse() const;
+        void markPayloadReceived();
+        bool hasPayload() const;
         UWBExchangeSessionState tick();
         UWBExchangeSessionState getState() const;
         bool isActive() const;
@@ -30,6 +30,6 @@ namespace common
     private:
         GTimer<millis> sessionTimer;
         UWBExchangeSessionState sessionState;
-        bool responseReceivedFlag;
+        bool payloadReceivedFlag;
     };
 }

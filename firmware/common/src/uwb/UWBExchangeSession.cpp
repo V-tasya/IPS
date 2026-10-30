@@ -5,7 +5,7 @@ namespace common
     UWBExchangeSession::UWBExchangeSession(uint32_t sessionDurationMs)
         : sessionTimer(sessionDurationMs, false, GTMode::Timeout),
           sessionState(UWBExchangeSessionState::Idle),
-          responseReceivedFlag(false)
+          payloadReceivedFlag(false)
     {
     }
 
@@ -18,23 +18,23 @@ namespace common
 
         sessionTimer.start();
         sessionState = UWBExchangeSessionState::Active;
-        responseReceivedFlag = false;
+        payloadReceivedFlag = false;
         return true;
     }
 
-    void UWBExchangeSession::responseReceived() //TODO переименовать
+    void UWBExchangeSession::markPayloadReceived()
     {
         if (sessionState != UWBExchangeSessionState::Active)
         {
             return;
         }
 
-        responseReceivedFlag = true;
+        payloadReceivedFlag = true;
     }
 
-    bool UWBExchangeSession::hasResponse() const //TODO переименовать 
+    bool UWBExchangeSession::hasPayload() const 
     {
-        return responseReceivedFlag;
+        return payloadReceivedFlag;
     }
 
     UWBExchangeSessionState UWBExchangeSession::tick()
@@ -70,7 +70,7 @@ namespace common
 
     void UWBExchangeSession::complete()
     {
-        if ((sessionState == UWBExchangeSessionState::Active || sessionState == UWBExchangeSessionState::TimedOut) && responseReceivedFlag)
+        if ((sessionState == UWBExchangeSessionState::Active || sessionState == UWBExchangeSessionState::TimedOut) && payloadReceivedFlag)
         {
             sessionTimer.stop();
             sessionState = UWBExchangeSessionState::Completed;
@@ -81,6 +81,6 @@ namespace common
     {
         sessionTimer.stop();
         sessionState = UWBExchangeSessionState::Idle;
-        responseReceivedFlag = false;
+        payloadReceivedFlag = false;
     }
 }

@@ -10,6 +10,7 @@ namespace anchor
 
     UWBManager::UWBManager(Logger &logger, const MacAddress &mac) : common::UWBManager(logger, mac),
                                                                     uwbState(UWBAnchorRadioState::Idle),
+                                                                    scanSession(UWB_RANGING_SESSION_DURATION_MS),
                                                                     rangingSession(UWB_RANGING_SESSION_DURATION_MS),
                                                                     rangingTagShortMacAddress(0),
                                                                     timePollReceived(0),
@@ -59,11 +60,11 @@ namespace anchor
         rangingSession.reset();
         logger.log(LOG_WARN, [this]() -> String128
                    {
-            String128 buf;
-            buf.add(F("(UWBManager::failRangingTag) Ranging session with tag '"));
-            buf.add(MacAddress::getShortMacStr(rangingTagShortMacAddress));
-            buf.add(F("' failed. (timeout)"));
-            return buf; });
+                        String128 buf;
+                        buf.add(F("(UWBManager::failRangingTag) Ranging session with tag '"));
+                        buf.add(MacAddress::getShortMacStr(rangingTagShortMacAddress));
+                        buf.add(F("' failed. (timeout)"));
+                        return buf; });
 
         uwbState = UWBAnchorRadioState::Idle;
         rangingTagShortMacAddress = 0;
@@ -76,14 +77,40 @@ namespace anchor
 
         logger.log(LOG_INFO, [this]() -> String128
                    {
-            String128 buf;
-            buf.add(F("(UWBManager::completeRangingTag) Ranging session with tag '"));
-            buf.add(MacAddress::getShortMacStr(rangingTagShortMacAddress));
-            buf.add(F("' completed."));
-            return buf; });
+                        String128 buf;
+                        buf.add(F("(UWBManager::completeRangingTag) Ranging session with tag '"));
+                        buf.add(MacAddress::getShortMacStr(rangingTagShortMacAddress));
+                        buf.add(F("' completed."));
+                        return buf; });
 
         uwbState = UWBAnchorRadioState::Idle;
         rangingTagShortMacAddress = 0;
+    }
+
+    void UWBManager::failScanTag()
+    {
+        scanSession.reset();
+        logger.log(LOG_WARN, [this]() -> String128
+                   {
+                        String128 buf;
+                        buf.add(F("(UWBManager::failScanTag) Scan session failed. (timeout)"));
+                        return buf; });
+
+        uwbState = UWBAnchorRadioState::Idle;
+    }
+
+    void UWBManager::completeScanTag()
+    {
+        scanSession.complete();
+        scanSession.reset();
+
+        logger.log(LOG_INFO, [this]() -> String128
+                   {
+                        String128 buf;
+                        buf.add(F("(UWBManager::completeScanTag) Scan session completed."));
+                        return buf; });
+
+        uwbState = UWBAnchorRadioState::Idle;
     }
 
     bool UWBManager::isRadioBusy() const
@@ -127,8 +154,6 @@ namespace anchor
     {
         common::UWBManager::tick();
 
-        
-
         if (sentAck)
         {
             sentAck = false;
@@ -136,7 +161,7 @@ namespace anchor
             switch (uwbState)
             {
             case UWBAnchorRadioState::TransmittingDiscoveryResp:
-                uwbState = UWBAnchorRadioState::Idle;
+                completeScanTag();
                 logger.log(LOG_DEBUG, [this]()
                            { return F("(UWBManager::tick) Discovery response sent, waiting for next discovery request..."); });
                 break;
@@ -177,15 +202,19 @@ namespace anchor
                 {
                     if (respData[9] == DISCOVERY_TAG_REQ)
                     {
+                        scanSession.start();
+
                         uint16_t requestingTagShortMacAddress = MacAddress::fromLEShortMacBytes(&respData[7]);
 
                         logger.log(LOG_DEBUG, [requestingTagShortMacAddress]() -> String128
                                    {
-                            String128 buf;
-                            buf.add(F("(UWBManager::tick) Discovery request received from tag '"));
-                            buf.add(MacAddress::getShortMacStr(requestingTagShortMacAddress));
-                            buf.add(F("'"));
-                            return buf; });
+                                        String128 buf;
+                                        buf.add(F("(UWBManager::tick) Discovery request received from tag '"));
+                                        buf.add(MacAddress::getShortMacStr(requestingTagShortMacAddress));
+                                        buf.add(F("'"));
+                                        return buf; });
+
+                        scanSession.markPayloadReceived();
 
                         uwbState = UWBAnchorRadioState::TransmittingDiscoveryResp;
                         transmitDiscoveryResp(&respData[7]);
@@ -200,13 +229,14 @@ namespace anchor
 
                             logger.log(LOG_WARN, [this, busyTagMac]() -> String128
                                        {
-                            String128 buf;
-                            buf.add(F("(UWBManager::tick) Ignored Poll from tag '"));
-                            buf.add(MacAddress::getShortMacStr(busyTagMac));
-                            buf.add(F("' - active ranging session in progress"));
-                            return buf; });
+                                            String128 buf;
+                                            buf.add(F("(UWBManager::tick) Ignored Poll from tag '"));
+                                            buf.add(MacAddress::getShortMacStr(busyTagMac));
+                                            buf.add(F("' - active ranging session in progress"));
+                                            return buf; });
                             break;
                         }
+                        rangingSession.start();
 
                         timePollReceived = DW1000Ng::getReceiveTimestamp();
                         rangingTagShortMacAddress = MacAddress::fromLEShortMacBytes(&respData[7]);
@@ -218,8 +248,6 @@ namespace anchor
                                         buf.add(MacAddress::getShortMacStr(rangingTagShortMacAddress));
                                         buf.add(F("'"));
                                         return buf; });
-
-                        rangingSession.start();
 
                         logger.log(LOG_DEBUG, [this]() -> String128
                                    {
@@ -244,23 +272,23 @@ namespace anchor
                         {
                             logger.log(LOG_DEBUG, [this, requestingTagShortMacAddress]() -> String128
                                        {
-                                    String128 buf;
-                                    buf.add(F("(UWBManager::tick) Received Range report from unexpected tag: '"));
-                                    buf.add(MacAddress::getShortMacStr(requestingTagShortMacAddress));
-                                    buf.add(F("', expected: '"));
-                                    buf.add(MacAddress::getShortMacStr(rangingTagShortMacAddress));
-                                    buf.add(F("'"));
-                                    return buf; });
+                                            String128 buf;
+                                            buf.add(F("(UWBManager::tick) Received Range report from unexpected tag: '"));
+                                            buf.add(MacAddress::getShortMacStr(requestingTagShortMacAddress));
+                                            buf.add(F("', expected: '"));
+                                            buf.add(MacAddress::getShortMacStr(rangingTagShortMacAddress));
+                                            buf.add(F("'"));
+                                            return buf; });
                             break;
                         }
 
                         logger.log(LOG_DEBUG, [this]() -> String128
                                    {
-                            String128 buf;
-                            buf.add(F("(UWBManager::tick) Received Range report from tag: '"));
-                            buf.add(MacAddress::getShortMacStr(rangingTagShortMacAddress));
-                            buf.add(F("'"));
-                            return buf; });
+                                        String128 buf;
+                                        buf.add(F("(UWBManager::tick) Received Range report from tag: '"));
+                                        buf.add(MacAddress::getShortMacStr(rangingTagShortMacAddress));
+                                        buf.add(F("'"));
+                                        return buf; });
 
                         uint64_t timePollSent = DW1000NgUtils::bytesAsValue(&respData[10], LENGTH_TIMESTAMP);
                         uint64_t timePollAckReceived = DW1000NgUtils::bytesAsValue(&respData[15], LENGTH_TIMESTAMP);
@@ -279,14 +307,14 @@ namespace anchor
 
                         logger.log(LOG_INFO, [this, distanceMeters]() -> String128
                                    {
-                        String128 buf;
-                        buf.add(F("(UWBManager::tick) Ranging complete with tag '"));
-                        buf.add(MacAddress::getShortMacStr(rangingTagShortMacAddress));
-                        buf.add(F("'. Distance: "));
-                        buf.add(distanceMeters);
-                        return buf; });
+                                        String128 buf;
+                                        buf.add(F("(UWBManager::tick) Ranging complete with tag '"));
+                                        buf.add(MacAddress::getShortMacStr(rangingTagShortMacAddress));
+                                        buf.add(F("'. Distance: "));
+                                        buf.add(distanceMeters);
+                                        return buf; });
 
-                        rangingSession.responseReceived();
+                        rangingSession.markPayloadReceived();
 
                         uwbState = UWBAnchorRadioState::TransmittingRangeReport;
                         transmitRangeReport(&respData[7], range);
@@ -304,7 +332,10 @@ namespace anchor
             failRangingTag();
             // DW1000Ng::startReceive();
         }
+
+        if (scanSession.tick() == UWBExchangeSessionState::TimedOut)
+        {
+          failScanTag();
+        }
     }
 }
-
-// TODO: подумать на сбросом сессии scan что если например оввет не оправить кто сбироси

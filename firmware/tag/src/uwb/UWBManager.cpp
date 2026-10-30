@@ -484,7 +484,7 @@ namespace tag
                             buf.add(F("(UWBManager::tick) Discovery response received from anchor."));
                             return buf; });
 
-                        scanSession.responseReceived();
+                        scanSession.markPayloadReceived();
                         anchorManager.create(&respData[11]);
                         break;
                     }
@@ -561,7 +561,7 @@ namespace tag
                             buf.add(F("'"));
                             return buf; });
 
-                        rangingSession.responseReceived();
+                        rangingSession.markPayloadReceived();
                         anchorManager.update(rangingAnchorMacAddress.getShortMacAddress());
 
                         float range;
@@ -598,7 +598,7 @@ namespace tag
 
         if (scanSession.tick() == UWBExchangeSessionState::TimedOut)
         {
-            if (scanSession.hasResponse())
+            if (scanSession.hasPayload())
             {
                 completeScanAnchors();
             }

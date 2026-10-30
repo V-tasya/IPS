@@ -29,11 +29,13 @@ namespace anchor
 
         UWBAnchorRadioState uwbState;
 
+        UWBExchangeSession scanSession;
+
         UWBExchangeSession rangingSession;
         uint16_t rangingTagShortMacAddress;
-
         uint64_t timePollReceived;
         uint64_t timePollAckSent;
+
 
         UWBManager(Logger &logger, const MacAddress &mac);
 
@@ -46,5 +48,8 @@ namespace anchor
 
         void failRangingTag();
         void completeRangingTag();
+
+        void failScanTag();
+        void completeScanTag();
     };
 }
