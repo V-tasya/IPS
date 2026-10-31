@@ -21,6 +21,13 @@ class WifiNetworkCreate(BaseModel):
   measurements: list[WifiMeasurementCreate]
 
 
+class WifiMeasurementBriefResponse(BaseModel):
+  model_config = ConfigDict(from_attributes=True)
+
+  rssi_dbm: float
+  measured_at: datetime
+
+
 class WifiNetworkResponse(BaseModel):
   model_config = ConfigDict(from_attributes=True)
 
@@ -28,6 +35,7 @@ class WifiNetworkResponse(BaseModel):
   mac: str
   ssid: str | None
   channel: WifiChannel
+  last_measurement: WifiMeasurementBriefResponse | None = None
   created_at: datetime
   updated_at: datetime
 

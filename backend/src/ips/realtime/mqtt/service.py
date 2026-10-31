@@ -4,14 +4,16 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ips.domains.devices.errors import DeviceNotFoundError
-from ips.domains.devices.models import Device, DeviceType
+from ips.domains.devices.models import DeviceType
 from ips.domains.devices.repository import DeviceRepository
+from ips.domains.devices.service import DeviceService
 from ips.domains.maps.repository import MapRepository
 from ips.domains.positioning.repository import PositioningRepository
 from ips.domains.positioning.schemas import (
   UwbMeasurementCreate,
 )
 from ips.domains.positioning.service import PositioningService
+from ips.domains.telemetry.models import TelemetryMessageType
 from ips.domains.telemetry.repository import TelemetryRepository
 from ips.domains.telemetry.schemas import DeviceStateCreate, TelemetryCreate
 from ips.domains.telemetry.service import TelemetryService
@@ -48,15 +50,14 @@ class MqttService:
 
   async def _process_service_telemetry(self, payload_dict: dict[str, Any]) -> None:
     mac = payload_dict["mac"]
-    device = await self.devices.find_by_mac(mac)
-    if device is None:
-      device = Device(mac=mac, name=None, type=DeviceType(payload_dict["type"]))
-      # name = none??
-      await self.devices.add(device)
-      await self.db_session.flush()
+    dev_type = DeviceType(payload_dict["type"])
+
+    device_service = DeviceService(self.db_session)
+    device = await device_service.get_or_create_by_mac(mac=mac, device_type=dev_type)
+
     telemetry_data = TelemetryCreate(
       device_id=device.id,
-      type=payload_dict["type"],
+      type=TelemetryMessageType.SERVICE,
       reported_at=payload_dict["ts"],
       state=DeviceStateCreate(status=payload_dict["st"], battery_level=payload_dict.get("bat")),
     )

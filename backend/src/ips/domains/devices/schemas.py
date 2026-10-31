@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from ips.domains.devices.models import DeviceType
+from ips.domains.telemetry.models import DeviceStatus
 
 
 def normalize_mac(mac: str) -> str:
@@ -25,11 +26,7 @@ class DeviceCreate(BaseModel):
   mac: MacAddress
   name: DeviceName | None = None
   type: DeviceType
-
-
-# PATCH: a missing field stays as it is, `null` clears the name.
-class DeviceUpdate(BaseModel):
-  name: DeviceName | None = None
+  number: int
 
 
 # Meters from the top-left corner of the map. Both must fit within its width and height.
@@ -48,6 +45,14 @@ class AnchorPlacementResponse(BaseModel):
   updated_at: datetime
 
 
+class DeviceStatusResponse(BaseModel):
+  model_config = ConfigDict(from_attributes=True)
+
+  status: DeviceStatus
+  battery_level: int | None
+  reported_at: datetime
+
+
 class DeviceResponse(BaseModel):
   model_config = ConfigDict(from_attributes=True)
 
@@ -56,5 +61,6 @@ class DeviceResponse(BaseModel):
   name: str | None
   type: DeviceType
   placement: AnchorPlacementResponse | None
+  state: DeviceStatusResponse | None
+  last_seen_at: datetime | None
   created_at: datetime
-  updated_at: datetime

@@ -68,6 +68,7 @@ class PositioningService:
 
     position = TagPosition(
       telemetry_message=telemetry_message,
+      device_id=telemetry_message.device_id,
       map_id=map_id,
       positioning_config_id=positioning_config_id,
       measured_at=measured_at,

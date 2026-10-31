@@ -6,6 +6,7 @@ import structlog
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
 from ips.core.config import APP_VERSION, Settings, get_settings
 from ips.core.logging import configure_logging
@@ -72,7 +73,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     allow_headers=["*"],
     expose_headers=[REQUEST_ID_HEADER],
   )
-
+  app.add_middleware(GZipMiddleware, minimum_size=1000)
   register_exception_handlers(app)
   app.include_router(router)
   return app

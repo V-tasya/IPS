@@ -21,17 +21,17 @@ class TelemetryRepository:
   async def list_for_device(
     self,
     device_id: UUID,
-    message_type: TelemetryMessageType | None,
     limit: int,
     before: datetime | None = None,
+    type: TelemetryMessageType | None = None,
   ) -> Sequence[TelemetryMessage]:
     query = (
       select(TelemetryMessage)
       .options(selectinload(TelemetryMessage.state))
       .where(TelemetryMessage.device_id == device_id)
     )
-    if message_type is not None:
-      query = query.where(TelemetryMessage.type == message_type)
+    if type is not None:
+      query = query.where(TelemetryMessage.type == type)
     if before is not None:
       query = query.where(TelemetryMessage.reported_at < before)
     query = query.order_by(TelemetryMessage.reported_at.desc()).limit(limit)

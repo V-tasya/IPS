@@ -2,7 +2,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import ForeignKey, String
+from sqlalchemy import ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import MACADDR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -26,9 +26,9 @@ class Device(Base):
   # Postgres stores it as "aa:bb:cc:dd:ee:ff" and compares addresses, not strings.
   mac: Mapped[str] = mapped_column(MACADDR, unique=True)
   # Empty for a device that registered itself with its MAC only.
-  name: Mapped[str | None] = mapped_column(String(100))
+  name: Mapped[str] = mapped_column(String(100), nullable=False)
   type: Mapped[DeviceType] = mapped_column(pg_enum(DeviceType, "device_type"))
-
+  number: Mapped[int] = mapped_column(Integer, nullable=False)
   # Postgres deletes the placement together with the device (ON DELETE CASCADE),
   # so SQLAlchemy does not have to load it first.
   placement: Mapped["AnchorPlacement | None"] = relationship(
@@ -40,6 +40,8 @@ class Device(Base):
   uwb_measurements: Mapped[list["UwbMeasurement"]] = relationship(
     back_populates="anchor_device", passive_deletes="all"
   )
+
+  __table_args__ = (UniqueConstraint("type", "number", name="uq_device_type_number"),)
 
 
 class AnchorPlacement(Base):
