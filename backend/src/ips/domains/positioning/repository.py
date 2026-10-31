@@ -2,7 +2,6 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
-from aiosqlite import IntegrityError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import contains_eager
@@ -56,10 +55,7 @@ class PositioningRepository:
 
   async def add(self, uwb: UwbMeasurement) -> None:
     self.session.add(uwb)
-    try:
-      await self.session.flush()
-    except IntegrityError as exc:
-      raise exc
+    await self.session.flush()
 
   async def delete(self, uwb: UwbMeasurement) -> None:
     await self.session.delete(uwb)

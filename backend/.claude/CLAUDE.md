@@ -14,7 +14,7 @@ FastAPI, async SQLAlchemy (asyncpg), Postgres 18, structlog, FastMQTT. Python 3.
 ## Code style
 
 - Ruff: 2-space indentation, line width 100, rules in `pyproject.toml`. Pyright in `standard` mode.
-- Modern typing: `X | None`, `list[str]`, `Annotated` aliases for dependencies (`DeviceServiceDep`) and constrained fields (`DeviceName`, `Coordinate`).
+- Modern typing: `X | None`, `list[str]`, `Annotated` aliases for dependencies (`DeviceServiceDep`) and constrained fields (`MapName`, `Coordinate`).
 - Docstrings on schemas, routers and messages end up in `openapi.json` and the generated frontend client. Use `#` comments for backend-only notes.
 - Logging is `log = structlog.get_logger(__name__)` with `snake_case` events and data in fields: `log.info("device_created", device_id=device.id)`. No `print`.
 

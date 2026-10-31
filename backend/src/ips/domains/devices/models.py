@@ -25,7 +25,6 @@ class Device(Base):
   id: Mapped[UuidPk]
   # Postgres stores it as "aa:bb:cc:dd:ee:ff" and compares addresses, not strings.
   mac: Mapped[str] = mapped_column(MACADDR, unique=True)
-  # Empty for a device that registered itself with its MAC only.
   name: Mapped[str] = mapped_column(String(100), nullable=False)
   type: Mapped[DeviceType] = mapped_column(pg_enum(DeviceType, "device_type"))
   number: Mapped[int] = mapped_column(Integer, nullable=False)

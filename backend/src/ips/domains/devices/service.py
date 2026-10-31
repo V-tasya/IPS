@@ -13,7 +13,6 @@ from ips.domains.devices.repository import DeviceRepository
 from ips.domains.devices.schemas import (
   AnchorPlacementResponse,
   AnchorPlacementUpsert,
-  DeviceCreate,
   DeviceResponse,
   DeviceStatusResponse,
 )
@@ -93,13 +92,6 @@ class DeviceService:
       created_at=device.created_at,
     )
 
-  async def register_device(self, data: DeviceCreate) -> DeviceResponse:
-    # placement=None up front, so building the response does not try to load it.
-    device = Device(**data.model_dump(), placement=None)
-    await self.devices.add(device)
-    await self.session.commit()
-    return DeviceResponse.model_validate(device)
-
   async def set_placement(
     self, device_id: UUID, data: AnchorPlacementUpsert
   ) -> AnchorPlacementResponse:
@@ -111,7 +103,7 @@ class DeviceService:
     if map_ is None:
       raise MapNotFoundError(data.map_id)
     if map_.meters_per_pixel is None:
-      raise MapHasNoScaleError()  # fix error
+      raise MapHasNoScaleError()
 
     map_width_m = map_.image_width_px * map_.meters_per_pixel
     map_height_m = map_.image_height_px * map_.meters_per_pixel

@@ -3,7 +3,6 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import select, true
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -41,10 +40,7 @@ class WifiNetworkRepository:
 
   async def add_network(self, network: WifiNetwork) -> None:
     self.session.add(network)
-    try:
-      await self.session.flush()
-    except IntegrityError as exc:
-      raise exc
+    await self.session.flush()
 
   async def delete(self, network: WifiNetwork) -> None:
     await self.session.delete(network)

@@ -33,10 +33,6 @@ class Map(Base):
     back_populates="map", passive_deletes="all"
   )
 
-  @property
-  def has_image(self) -> bool:
-    return self.image_media_type is not None
-
 
 class PositioningConfig(Base):
   __tablename__ = "positioning_config"

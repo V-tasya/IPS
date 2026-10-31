@@ -5,7 +5,6 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
 MapName = Annotated[str, Field(min_length=1, max_length=100)]
-Meters = Annotated[float, Field(gt=0)]
 
 
 class MapUpdate(BaseModel):

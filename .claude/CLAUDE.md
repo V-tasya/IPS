@@ -11,7 +11,7 @@ Indoor positioning system. ESP32-S3 tags range the anchors over UWB and scan Wi-
 | `frontend/` | React 19 dashboard: map in Konva, Orval client, MSW mocks               | `frontend/.claude/CLAUDE.md`, `frontend/README.md`         |
 | `docs/`     | `workflow.md` (git), `linters.md`, MQTT contract and its JSON schemas   |                                                            |
 
-The READMEs of `backend/` and `frontend/` are detailed and current. Read the relevant sections before changing an area, and update them in the same change when behavior they describe changes. `docs/architecture.md`, the root `docker-compose.yml` and `requirements.txt` are empty or stale leftovers; do not rely on them.
+The READMEs of `backend/` and `frontend/` are detailed and current. Read the relevant sections before changing an area, and update them in the same change when behavior they describe changes. `docs/architecture.md` and `requirements.txt` are empty or stale leftovers; do not rely on them.
 
 ## How the parts connect
 
