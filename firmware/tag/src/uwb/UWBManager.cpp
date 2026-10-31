@@ -10,7 +10,7 @@ namespace tag
 
     UWBManager::UWBManager(Logger &logger, const MacAddress &mac) : common::UWBManager(logger, mac),
                                                                     uwbState(UWBTagRadioState::Idle),
-                                                                    anchorManager(3, 1), // FIXME: rewrite 1 -> 3
+                                                                    anchorManager(4, 3), 
                                                                     scanAnchorsState(UWBScanAnchorsState::Idle),
                                                                     scanSession(UWB_SCAN_SESSION_DURATION_MS),
                                                                     rangingState(UWBRangingState::Idle),
@@ -94,7 +94,6 @@ namespace tag
 
     void UWBManager::transmitFinalMessage(byte anchor_address[], uint16_t reply_delay, uint64_t timePollSent, uint64_t timeResponseToPollReceived)
     {
-        /* Calculation of future time */
         byte futureTimeBytes[LENGTH_TIMESTAMP];
 
         uint64_t timeFinalMessageSent = DW1000Ng::getSystemTimestamp();
@@ -353,7 +352,7 @@ namespace tag
         logger.log(LOG_DEBUG, [this]() -> String128
                    {
             String128 buf;
-            buf.add(F("(UWBManager::startRangingCurrentAnchor) Transmitting poll to anchor: '"));
+            buf.add(F("(UWBManager::nextRangingAnchor) Transmitting poll to anchor: '"));
             buf.add(rangingAnchorMacAddress.getShortMacStr());
             buf.add(F("'"));
             return buf; });
