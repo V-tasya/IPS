@@ -2,23 +2,23 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
 MapName = Annotated[str, Field(min_length=1, max_length=100)]
 
 
-class MapUpdate(BaseModel):
+class PatchBody(BaseModel):
+  @field_validator("*", mode="before")
+  @classmethod
+  def reject_null(cls, value: object) -> object:
+    if value is None:
+      raise ValueError("Must not be null")
+    return value
+
+
+class MapUpdate(PatchBody):
   name: str | None = Field(default=None, min_length=1, max_length=100)
   meters_per_pixel: float | None = Field(default=None, gt=0)
-
-  @model_validator(mode="before")
-  @classmethod
-  def reject_explicit_nulls(cls, values: dict) -> dict:
-    if isinstance(values, dict):
-      for field in ["name", "meters_per_pixel"]:
-        if field in values and values[field] is None:
-          raise ValueError(f"Pole '{field}' nie może być null")
-    return values
 
 
 class MapResponse(BaseModel):
@@ -52,7 +52,7 @@ class PositioningConfigCreate(BaseModel):
   parameters: dict[str, object]
 
 
-class PositioningConfigUpdate(BaseModel):
+class PositioningConfigUpdate(PatchBody):
   name: MapName | None = None
   parameters: dict[str, object] | None = None
 

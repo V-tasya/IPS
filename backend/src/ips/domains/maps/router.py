@@ -1,8 +1,8 @@
-from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, File, Form, Query, Response, UploadFile, status
+from pydantic import AwareDatetime
 
 from ips.domains.maps.dependencies import MapServiceDep, PositioningConfigServiceDep
 from ips.domains.maps.schemas import (
@@ -121,8 +121,8 @@ async def get_tag_positions_history(
   service: MapServiceDep,
   device_id: Annotated[UUID | None, Query(description="Filter by device ID")] = None,
   limit: Annotated[int, Query(ge=1, le=1000, description="Limit of records")] = 100,
-  since: Annotated[datetime | None, Query(description="Start of time range")] = None,
-  before: Annotated[datetime | None, Query(description="End of time range")] = None,
+  since: Annotated[AwareDatetime | None, Query(description="Start of time range")] = None,
+  before: Annotated[AwareDatetime | None, Query(description="End of time range")] = None,
 ) -> list[TagPositionResponse]:
   return await service.get_tag_positions_history(
     map_id=map_id,
@@ -138,9 +138,11 @@ async def get_wifi_scans(
   map_id: UUID,
   service: MapServiceDep,
   since: Annotated[
-    datetime | None, Query(description="Beginning of time range for pagination")
+    AwareDatetime | None, Query(description="Beginning of time range for pagination")
   ] = None,
-  before: Annotated[datetime | None, Query(description="End of time range for pagination")] = None,
+  before: Annotated[
+    AwareDatetime | None, Query(description="End of time range for pagination")
+  ] = None,
   limit: Annotated[int, Query(ge=1, le=5000, description="Limit of records (maximum 5000)")] = 1000,
 ) -> list[WifiScanResponse]:
   """Data for both heatmaps (networks and channels): tag position and all measured networks."""

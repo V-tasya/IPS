@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 from io import BytesIO
 from uuid import UUID
@@ -27,41 +28,13 @@ from ips.domains.maps.schemas import (
 from ips.domains.positioning.schemas import TagPositionResponse
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
+SVG_PIXELS = re.compile(r"(\d+(?:\.\d+)?)(?:px)?")
 
 
 class MapService:
   def __init__(self, session: AsyncSession) -> None:
     self.session = session
     self.maps = MapRepository(session)
-
-  def _get_image_dimensions(self, file_data: bytes, media_type: str) -> tuple[int, int]:
-    image_width_px = None
-    image_height_px = None
-
-    try:
-      if media_type in ("image/png", "image/jpeg"):
-        with Image.open(BytesIO(file_data)) as img:
-          image_width_px, image_height_px = img.size
-      elif media_type == "image/svg+xml":
-        root = ET.fromstring(file_data)
-        width_attr = root.attrib.get("width")
-        height_attr = root.attrib.get("height")
-        if width_attr and height_attr:
-          image_width_px = int(float(width_attr.replace("px", "")))
-          image_height_px = int(float(height_attr.replace("px", "")))
-        else:
-          view_box = root.attrib.get("viewBox")
-          if view_box:
-            _, _, w, h = map(float, view_box.split())
-            image_width_px, image_height_px = int(w), int(h)
-
-      if not image_width_px or not image_height_px:
-        raise MapImageSizeError()
-
-    except Exception as exc:
-      raise MapImageSizeError() from exc
-
-    return image_width_px, image_height_px
 
   async def list_maps(self) -> list[MapResponse]:
     return [MapResponse.model_validate(map_) for map_ in await self.maps.list_all()]
@@ -74,7 +47,7 @@ class MapService:
       raise MapImageTooLargeError()
 
     media_type = image_media_type(file_data)
-    image_width_px, image_height_px = self._get_image_dimensions(file_data, media_type)
+    image_width_px, image_height_px = image_dimensions(file_data, media_type)
 
     map_ = Map(
       name=name,
@@ -109,7 +82,7 @@ class MapService:
       raise MapImageTooLargeError()
 
     media_type = image_media_type(file_data)
-    image_width_px, image_height_px = self._get_image_dimensions(file_data, media_type)
+    image_width_px, image_height_px = image_dimensions(file_data, media_type)
 
     map_ = await self.find_map(map_id)
 
@@ -201,6 +174,37 @@ class MapService:
     return scans
 
 
+def image_dimensions(file_data: bytes, media_type: str) -> tuple[int, int]:
+  try:
+    if media_type == "image/svg+xml":
+      width, height = svg_dimensions(file_data)
+    else:
+      with Image.open(BytesIO(file_data)) as image:
+        width, height = image.size
+  except Exception as exc:
+    raise MapImageSizeError() from exc
+
+  if width <= 0 or height <= 0:
+    raise MapImageSizeError()
+  return width, height
+
+
+def svg_dimensions(file_data: bytes) -> tuple[int, int]:
+  root = ET.fromstring(file_data)
+  width = svg_pixels(root.attrib.get("width"))
+  height = svg_pixels(root.attrib.get("height"))
+  if width and height:
+    return width, height
+
+  _, _, view_width, view_height = root.attrib["viewBox"].replace(",", " ").split()
+  return int(float(view_width)), int(float(view_height))
+
+
+def svg_pixels(length: str | None) -> int | None:
+  match = SVG_PIXELS.fullmatch(length.strip()) if length else None
+  return int(float(match[1])) if match else None
+
+
 def image_media_type(data: bytes) -> str:
   if data.startswith(b"\x89PNG\r\n\x1a\n"):
     return "image/png"
@@ -240,7 +244,7 @@ class PositioningConfigService:
     self, map_id: UUID, config_id: UUID, data: PositioningConfigUpdate
   ) -> PositioningConfigResponse:
     config = await self.find_config(map_id, config_id)
-    for field, value in data.model_dump(exclude_unset=True, exclude_none=True).items():
+    for field, value in data.model_dump(exclude_unset=True).items():
       setattr(config, field, value)
     await self.session.commit()
     return PositioningConfigResponse.model_validate(config)
