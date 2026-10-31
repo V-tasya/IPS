@@ -1,4 +1,4 @@
-#include "tag/include/network/NetworkManager.h"
+#include "tag/include/network/NetworkManager.h" //TODO поменять путь доавить logger в begin
 
 namespace tag
 {

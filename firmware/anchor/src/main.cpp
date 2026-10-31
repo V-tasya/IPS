@@ -1,26 +1,23 @@
 #include <Arduino.h>
-#include "common/include/common.h"
-#include "GTimer.h"
+#include "common/include/logger/Logger.h"
+#include "common/include/network/NetworkManager.h"
+#include "uwb/UWBManager.h"
 
 Logger &logger = Logger::init();
 common::NetworkManager &network = common::NetworkManager::init(logger);
 MacAddress mac = MacAddress(network.getMacAddress());
-common::MQTTManager &mqtt = common::MQTTManager::init(logger, mac);
-GTimer<millis> telemetryTimer(5000, true, GTMode::Interval);
+anchor::UWBManager &uwb = anchor::UWBManager::init(logger, mac);
 
 void setup()
 {
-    commonSetup(logger, network, mqtt);
+    Serial.begin(115200);
+    delay(1000);
+    
+    uwb.begin();
 }
 
 void loop()
 {
-    commonLoop(logger, network, mqtt);
-    if (network.isConnected() && mqtt.isConnected())
-    {
-        if (telemetryTimer.tick())
-        {
-            mqtt.publishServiceTelemetry(ServiceTelemetryDTO(mac, millis(), "tag", "active", 1, 100));
-        }
-    }
+    uwb.tick();
 }
+

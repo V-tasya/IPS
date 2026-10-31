@@ -2,11 +2,17 @@
 
 namespace common
 {
-    volatile boolean sentAck = false;
-    volatile boolean receivedAck = false;
-
-    UWBManager::UWBManager(Logger &logger, const MacAddress &mac) : logger(logger), mac(mac), uwbReconnectTimer(UWB_RECONNECT_INTERVAL_MS, false, GTMode::Timeout), uwbState(UwbState::Idle)
+    UWBManager::UWBManager(Logger &logger, const MacAddress &mac) : logger(logger),
+                                                                    mac(mac),
+                                                                    uwbReconnectTimer(UWB_RECONNECT_INTERVAL_MS, false, GTMode::Timeout)
     {
+    }
+
+    void UWBManager::reset()
+    {
+        sentAck = false;
+        receivedAck = false;
+        uwbReconnectTimer.stop();
     }
 
     void UWBManager::begin()
@@ -22,7 +28,7 @@ namespace common
         byte eui[8];
         mac.getEUI64Bytes(eui);
         DW1000Ng::setEUI(eui);
-        
+
         DW1000Ng::setDeviceAddress(mac.getShortMacAddress());
         DW1000Ng::setNetworkId(NET_ID);
         DW1000Ng::setAntennaDelay(ANTEN_DELAY);
@@ -30,26 +36,60 @@ namespace common
                                     { sentAck = true; });
         DW1000Ng::attachReceivedHandler([]()
                                         { receivedAck = true; });
-    }
 
-    void UWBManager::reset()
-    {
-        sentAck = false;
-        receivedAck = false;
-        uwbState = UwbState::Idle;
+        char msg[128];
+        String256 buf;
+
+        DW1000Ng::getPrintableDeviceIdentifier(msg);
+        buf.clear();
+        buf += F("(UWBManager::begin) Device ID (DEV_ID): ");
+        buf += msg;
+        logger.log(LOG_DEBUG, [&buf]()
+                   { return buf; });
+
+        DW1000Ng::getPrintableExtendedUniqueIdentifier(msg);
+        buf.clear();
+        buf += F("(UWBManager::begin) EUI-64 (Unique MAC): ");
+        buf += msg;
+        logger.log(LOG_DEBUG, [&buf]()
+                   { return buf; });
+
+        DW1000Ng::getPrintableNetworkIdAndShortAddress(msg);
+        buf.clear();
+        buf += F("(UWBManager::begin) Network ID & Address: ");
+        buf += msg;
+        logger.log(LOG_DEBUG, [&buf]()
+                   { return buf; });
+
+        DW1000Ng::getPrintableDeviceMode(msg);
+        buf.clear();
+        buf += F("(UWBManager::begin) Device Mode (Config/c.f): ");
+        buf += msg;
+        logger.log(LOG_DEBUG, [&buf]()
+                   { return buf; });
     }
 
     void UWBManager::tick()
     {
-        if (uwbState == UwbState::Idle && !sentAck && !receivedAck)
+
+        if (isRadioBusy() && !sentAck && !receivedAck)
         {
+            if (!uwbReconnectTimer.running())
+            {
+                uwbReconnectTimer.start();
+            }
+
             if (uwbReconnectTimer.tick())
             {
-                uwbState = UwbState::Error;
-                // uwbReconnectTimer.stop();
                 reset();
             }
-            return;
+        }
+        else
+        {
+            if (uwbReconnectTimer.running())
+            {
+                uwbReconnectTimer.stop();
+            }
         }
     }
 

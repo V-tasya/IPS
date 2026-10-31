@@ -30,7 +30,7 @@ namespace common
         virtual void tick();
 
         bool isConnected();
-        const char *getMacAddress() const;
+        StringN<18> getMacAddress() const;
 
         virtual ~NetworkManager() = default;
         
