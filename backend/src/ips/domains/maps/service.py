@@ -1,5 +1,4 @@
 import re
-from datetime import datetime
 from io import BytesIO
 from uuid import UUID
 
@@ -22,10 +21,7 @@ from ips.domains.maps.schemas import (
   PositioningConfigCreate,
   PositioningConfigResponse,
   PositioningConfigUpdate,
-  WifiReadingResponse,
-  WifiScanResponse,
 )
-from ips.domains.positioning.schemas import TagPositionResponse
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 SVG_PIXELS = re.compile(r"(\d+(?:\.\d+)?)(?:px)?")
@@ -107,71 +103,6 @@ class MapService:
     if map_ is None:
       raise MapNotFoundError(map_id)
     return map_
-
-  async def get_latest_tag_positions(self, map_id: UUID) -> list[TagPositionResponse]:
-    await self.find_map(map_id)
-    positions = await self.maps.get_latest_for_map(map_id)
-
-    return [TagPositionResponse.model_validate(p) for p in positions]
-
-  async def get_tag_positions_history(
-    self,
-    map_id: UUID,
-    device_id: UUID | None = None,
-    limit: int = 100,
-    since: datetime | None = None,
-    before: datetime | None = None,
-  ) -> list[TagPositionResponse]:
-
-    await self.find_map(map_id)
-    positions = await self.maps.get_tag_positions_history(
-      map_id=map_id,
-      device_id=device_id,
-      limit=limit,
-      since=since,
-      before=before,
-    )
-
-    return [TagPositionResponse.model_validate(p) for p in positions]
-
-  async def get_wifi_scans(
-    self,
-    map_id: UUID,
-    since: datetime | None = None,
-    before: datetime | None = None,
-    limit: int = 1000,
-  ) -> list[WifiScanResponse]:
-
-    await self.find_map(map_id)
-
-    tag_positions = await self.maps.get_wifi_scans(
-      map_id=map_id,
-      since=since,
-      before=before,
-      limit=limit,
-    )
-
-    scans = []
-    for tp in tag_positions:
-      measurements = tp.telemetry_message.wifi_measurements if tp.telemetry_message else []
-
-      readings = [
-        WifiReadingResponse(wifi_network_id=m.wifi_network_id, rssi_dbm=m.rssi_dbm)
-        for m in measurements
-      ]
-
-      scans.append(
-        WifiScanResponse(
-          id=tp.telemetry_message_id,
-          device_id=tp.device_id,
-          measured_at=tp.measured_at,
-          x_m=tp.x_m,
-          y_m=tp.y_m,
-          readings=readings,
-        )
-      )
-
-    return scans
 
 
 def image_dimensions(file_data: bytes, media_type: str) -> tuple[int, int]:

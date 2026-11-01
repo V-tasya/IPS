@@ -11,10 +11,10 @@ from ips.domains.maps.schemas import (
   PositioningConfigCreate,
   PositioningConfigResponse,
   PositioningConfigUpdate,
-  WifiScanResponse,
 )
 from ips.domains.maps.service import MAX_IMAGE_BYTES
-from ips.domains.positioning.schemas import TagPositionResponse
+from ips.domains.positioning.dependencies import PositioningServiceDep
+from ips.domains.positioning.schemas import TagPositionResponse, WifiScanResponse
 
 router = APIRouter(prefix="/maps", tags=["maps"])
 
@@ -110,7 +110,7 @@ async def delete_positioning_config(
 @router.get("/{map_id}/tag-positions/latest")
 async def get_latest_tag_positions(
   map_id: UUID,
-  service: MapServiceDep,
+  service: PositioningServiceDep,
 ) -> list[TagPositionResponse]:
   return await service.get_latest_tag_positions(map_id)
 
@@ -118,7 +118,7 @@ async def get_latest_tag_positions(
 @router.get("/{map_id}/tag-positions")
 async def get_tag_positions_history(
   map_id: UUID,
-  service: MapServiceDep,
+  service: PositioningServiceDep,
   device_id: Annotated[UUID | None, Query(description="Filter by device ID")] = None,
   limit: Annotated[int, Query(ge=1, le=1000, description="Limit of records")] = 100,
   since: Annotated[AwareDatetime | None, Query(description="Start of time range")] = None,
@@ -136,7 +136,7 @@ async def get_tag_positions_history(
 @router.get("/{map_id}/wifi-scans")
 async def get_wifi_scans(
   map_id: UUID,
-  service: MapServiceDep,
+  service: PositioningServiceDep,
   since: Annotated[
     AwareDatetime | None, Query(description="Beginning of time range for pagination")
   ] = None,
