@@ -26,7 +26,7 @@ FastAPI, async SQLAlchemy (asyncpg), Postgres 18, structlog, FastMQTT. Python 3.
 - **`service.py`** holds the use cases, commits once at the end and returns Pydantic responses (`DeviceResponse.model_validate(device)`).
 - **`repository.py`** queries, `add`s and `flush`es, never commits. An expected `IntegrityError` becomes a `ConflictError`.
 - **`errors.py`** has one class per domain error, a subclass of `NotFoundError`, `InvalidRequestError` or `ConflictError` from `ips.errors.exceptions`, with a fixed English message. Keyword arguments only go to the log. Domain code never raises `HTTPException` or picks status codes. A new or changed message must also change `frontend/src/mocks/http/errors.ts`.
-- **`schemas.py`**: `<Name>Create`, `<Name>Update` (PATCH: apply `model_dump(exclude_unset=True)`) and `<Name>Response` with `from_attributes=True`. Put limits in `Field(...)`: the frontend validates with the Zod schemas generated from them.
+- **`schemas.py`**: `<Name>Create`, `<Name>Update` (PATCH: apply `model_dump(exclude_unset=True)`, and extend `PatchBody` from `maps/schemas.py` when no field can be cleared, so `null` gives a 422) and `<Name>Response` with `from_attributes=True`. Put limits in `Field(...)`: the frontend validates with the Zod schemas generated from them.
 - **`messages.py`** (optional): WebSocket events as `ServerMessageBase` subclasses with a unique `type`.
 - A new router is included in `src/ips/router.py`. Models and messages are discovered without registration.
 

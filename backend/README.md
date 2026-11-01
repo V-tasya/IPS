@@ -11,14 +11,14 @@ docker compose up --build
 
 API: [http://localhost:8000](http://localhost:8000), docs: [http://localhost:8000/docs](http://localhost:8000/docs). The API creates missing tables when it starts (see [Database](#database)).
 
-The Compose project is `ips`: containers `ips-api` and `ips-db`, volume `ips_pgdata`. Commands use the service names `api` and `db` (`docker compose logs -f api`).
+The Compose project is `ips`: containers `ips-api`, `ips-db` and `ips-mqtt`, volume `ips_pgdata`. Commands use the service names `api`, `db` and `mqtt` (`docker compose logs -f api`).
 
 A volume created by an older Postgres major version does not start on 18. Wipe it once with `docker compose down -v`.
 
-To run the API on the host with reload, keep only Postgres in Docker:
+To run the API on the host with reload, keep only Postgres and the broker in Docker:
 
 ```bash
-docker compose up -d db
+docker compose up -d db mqtt
 uv sync
 uv run ips
 ```
@@ -27,15 +27,16 @@ uv run ips
 
 | Command                                     | What it does                                            |
 | ------------------------------------------- | ------------------------------------------------------- |
-| `docker compose up --build`                 | Build the image, start Postgres and the API             |
+| `docker compose up --build`                 | Build the image, start Postgres, the broker and the API |
 | `docker compose up -d`                      | Start in the background                                 |
-| `docker compose up -d db`                   | Start only Postgres (for `uv run ips`)                  |
+| `docker compose up -d db mqtt`              | Start only Postgres and the broker (for `uv run ips`)   |
 | `docker compose ps`                         | Container status, including health                      |
 | `docker compose logs -f api`                | Follow API logs                                         |
 | `docker compose restart api`                | Restart the API                                         |
 | `docker compose stop`                       | Stop the containers                                     |
 | `docker compose down`                       | Remove the containers, keep the data                    |
 | `docker compose down -v`                    | Remove the containers and the database volume (wipe DB) |
+| `docker compose exec api seed`              | Seed the test map, devices and networks                 |
 | `docker compose exec db psql -U ips -d ips` | psql shell (user and database from `.env`)              |
 
 ## uv
@@ -45,7 +46,7 @@ uv run ips
 | `uv sync`                                         | Install dependencies from `uv.lock`             |
 | `uv run ips`                                      | API on `0.0.0.0:8000` with reload               |
 | `uv run export-openapi`                           | Write `openapi.json` without starting the API   |
-| `uv run seed`                                     | Create missing tables and seed test map/devices |
+| `uv run seed`                                     | Create missing tables and seed the test data    |
 | `uv run alembic revision --autogenerate -m "..."` | New migration from model changes (not used yet) |
 | `uv run alembic upgrade head`                     | Apply migrations                                |
 | `uv run ruff check` / `uv run ruff format`        | Lint / format (config in `pyproject.toml`)      |
@@ -66,6 +67,7 @@ Host commands need Postgres running. The API does not start without a database.
 | --------------------------------------------------- | ---------------------------------------------------------------- |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Database credentials                                             |
 | `POSTGRES_HOST`, `POSTGRES_PORT`                    | `localhost` for `uv run ips`. Compose sets `db:5432` for the API |
+| `MQTT_BROKER_HOST`, `MQTT_BROKER_PORT`              | `localhost` for `uv run ips`. Compose sets `mqtt:1883`           |
 | `LOG_LEVEL`                                         | `DEBUG`, `INFO`, `WARNING` or `ERROR`                            |
 | `LOG_FORMAT`                                        | `console` (readable) or `json` (one object per line)             |
 | `EXPORT_OPENAPI`                                    | Write `openapi.json` on startup (off in Compose)                 |
@@ -74,13 +76,18 @@ Host commands need Postgres running. The API does not start without a database.
 ## OpenAPI
 
 `openapi.json` is the contract for the frontend (`pnpm generate` in `frontend/`). Operation ids are endpoint function names, so `get_health` becomes `useGetHealth`. Docstrings on schemas and endpoints end up in the spec, so use `#` comments for backend-only notes. The exported file also contains the WebSocket messages (`ServerMessage`, `ClientMessage`), so the frontend gets their types.
+
 ## Health
 
-`GET /api/health` pings every dependency (currently the database). It returns `200` when all are `ok` and `503` with the same body otherwise. The Compose healthcheck uses it.
+`GET /api/health` checks every dependency (the database and the MQTT broker). It returns `200` when all are `ok` and `503` with the same body otherwise. The Compose healthcheck uses it.
 
 ## Map image
 
-`PUT /api/maps/{id}/image` takes one file (`multipart/form-data`, field `file`): PNG, JPEG or SVG, up to 10 MB. The type comes from the file contents, not from the name. The bytes are a `bytea` column on `map` and are not part of `MapResponse`; `has_image` says whether one is stored. `GET /api/maps/{id}/image` returns the file, so the frontend uses that URL as the image source. `DELETE` clears it.
+Every map has an image. `POST /api/maps` creates a map from `multipart/form-data` with `name` and `file`, and `PUT /api/maps/{id}/image` replaces the image with a new `file`. A file is a PNG, JPEG or SVG, up to 10 MB. The type comes from the file contents, not from the name.
+
+The size in pixels comes from the file too. An SVG uses `width` and `height` when both are plain numbers or `px`, and `viewBox` otherwise. A file with neither is rejected.
+
+The bytes are a `bytea` column on `map` and are not part of `MapResponse`. `GET /api/maps/{id}/image` returns the file, so the frontend uses that URL as the image source.
 
 The column is left out of the other queries, so listing maps does not load the file.
 
@@ -134,7 +141,7 @@ The server sends two independent events, one for each kind of data a device repo
 | `uwb:<map_id>` | `uwb`     | `position` (`TagPositionResponse`)       | `PositioningService.record_tag_position` saves a tag position computed from UWB ranging |
 | `service`      | `service` | `telemetry` (`TelemetryMessageResponse`) | `TelemetryService.record_service_message` saves a device's status and battery           |
 
-The payloads are the REST response models, so the frontend puts them into the same cache as the REST answers (`GET /api/positioning/tag-positions` and `GET /api/telemetry?type=service`). An event does not repeat its topic. Nothing is replayed: after a reconnect the client reads the current state over REST. A UWB telemetry message itself is not published (`record_uwb_message`), only the position computed from it. These use cases are what MQTT ingestion and positioning call once they exist.
+The payloads are the REST response models, so the frontend puts them into the same cache as the REST answers (`GET /api/maps/{id}/tag-positions` and `GET /api/devices/{id}/telemetry?type=service`). An event does not repeat its topic. Nothing is replayed: after a reconnect the client reads the current state over REST. A UWB telemetry message itself is not published (`record_uwb_message`), only the position computed from it. MQTT ingestion does not call these use cases yet, so nothing from the devices reaches the WebSocket.
 
 An event is a `ServerMessageBase` subclass with a unique `type`, in `src/ips/domains/<name>/messages.py`, next to a function or constant for its topic. Nothing else has to be registered: the OpenAPI export imports every `messages.py` (like Alembic imports `models.py`), adds the event to `ServerMessage`, and the frontend gets its type. Two messages with the same `type` make the export fail.
 
@@ -224,17 +231,17 @@ src/ips/
 ├── openapi.py   # spec export
 ├── core/        # settings, logging, request middleware
 ├── errors/      # error codes, exceptions, handlers
-├── db/          # Base, Database, session dependencies, migrations
+├── db/          # Base, Database, session dependencies, migrations, seeds
 ├── realtime/    # transports that push or receive live data
 │   ├── mqtt/    # broker client and listener, device payload schemas, saving messages
 │   └── ws/      # /api/ws: hub, message schemas, protocol
 └── domains/     # one package per domain
     ├── health/     # GET /api/health
-    ├── maps/       # floor maps, with the floor plan image in the row
-    ├── devices/    # tags and anchors, anchor placement on a map
-    ├── telemetry/  # messages from devices and the device state they carry (read only)
-    ├── positioning/  # tag positions and UWB measurements (read only)
-    └── wifi_networks/  # access points and their Wi-Fi measurements (read only)
+    ├── maps/       # floor maps with their image, positioning configs
+    ├── devices/    # tags and anchors, registration, anchor placement on a map
+    ├── telemetry/  # messages from devices and the device state they carry
+    ├── positioning/  # tag positions, Wi-Fi scans and UWB measurements, served under /maps
+    └── wifi_networks/  # access points and their Wi-Fi measurements
 ```
 
 ## Adding a domain
