@@ -90,6 +90,8 @@ services:
     restart: unless-stopped
     environment:
       DOMAIN: ${DOMAIN:?}
+      BASIC_AUTH_USER: ${BASIC_AUTH_USER:?}
+      BASIC_AUTH_HASH: ${BASIC_AUTH_HASH:?}
     ports:
       - "80:80"
       - "443:443"
