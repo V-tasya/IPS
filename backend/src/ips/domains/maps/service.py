@@ -1,4 +1,4 @@
-from datetime import datetime
+import re
 from io import BytesIO
 from uuid import UUID
 
@@ -21,47 +21,16 @@ from ips.domains.maps.schemas import (
   PositioningConfigCreate,
   PositioningConfigResponse,
   PositioningConfigUpdate,
-  WifiReadingResponse,
-  WifiScanResponse,
 )
-from ips.domains.positioning.schemas import TagPositionResponse
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
+SVG_PIXELS = re.compile(r"(\d+(?:\.\d+)?)(?:px)?")
 
 
 class MapService:
   def __init__(self, session: AsyncSession) -> None:
     self.session = session
     self.maps = MapRepository(session)
-
-  def _get_image_dimensions(self, file_data: bytes, media_type: str) -> tuple[int, int]:
-    image_width_px = None
-    image_height_px = None
-
-    try:
-      if media_type in ("image/png", "image/jpeg"):
-        with Image.open(BytesIO(file_data)) as img:
-          image_width_px, image_height_px = img.size
-      elif media_type == "image/svg+xml":
-        root = ET.fromstring(file_data)
-        width_attr = root.attrib.get("width")
-        height_attr = root.attrib.get("height")
-        if width_attr and height_attr:
-          image_width_px = int(float(width_attr.replace("px", "")))
-          image_height_px = int(float(height_attr.replace("px", "")))
-        else:
-          view_box = root.attrib.get("viewBox")
-          if view_box:
-            _, _, w, h = map(float, view_box.split())
-            image_width_px, image_height_px = int(w), int(h)
-
-      if not image_width_px or not image_height_px:
-        raise MapImageSizeError()
-
-    except Exception as exc:
-      raise MapImageSizeError() from exc
-
-    return image_width_px, image_height_px
 
   async def list_maps(self) -> list[MapResponse]:
     return [MapResponse.model_validate(map_) for map_ in await self.maps.list_all()]
@@ -74,7 +43,7 @@ class MapService:
       raise MapImageTooLargeError()
 
     media_type = image_media_type(file_data)
-    image_width_px, image_height_px = self._get_image_dimensions(file_data, media_type)
+    image_width_px, image_height_px = image_dimensions(file_data, media_type)
 
     map_ = Map(
       name=name,
@@ -109,7 +78,7 @@ class MapService:
       raise MapImageTooLargeError()
 
     media_type = image_media_type(file_data)
-    image_width_px, image_height_px = self._get_image_dimensions(file_data, media_type)
+    image_width_px, image_height_px = image_dimensions(file_data, media_type)
 
     map_ = await self.find_map(map_id)
 
@@ -135,70 +104,36 @@ class MapService:
       raise MapNotFoundError(map_id)
     return map_
 
-  async def get_latest_tag_positions(self, map_id: UUID) -> list[TagPositionResponse]:
-    await self.find_map(map_id)
-    positions = await self.maps.get_latest_for_map(map_id)
 
-    return [TagPositionResponse.model_validate(p) for p in positions]
+def image_dimensions(file_data: bytes, media_type: str) -> tuple[int, int]:
+  try:
+    if media_type == "image/svg+xml":
+      width, height = svg_dimensions(file_data)
+    else:
+      with Image.open(BytesIO(file_data)) as image:
+        width, height = image.size
+  except Exception as exc:
+    raise MapImageSizeError() from exc
 
-  async def get_tag_positions_history(
-    self,
-    map_id: UUID,
-    device_id: UUID | None = None,
-    limit: int = 100,
-    since: datetime | None = None,
-    before: datetime | None = None,
-  ) -> list[TagPositionResponse]:
+  if width <= 0 or height <= 0:
+    raise MapImageSizeError()
+  return width, height
 
-    await self.find_map(map_id)
-    positions = await self.maps.get_tag_positions_history(
-      map_id=map_id,
-      device_id=device_id,
-      limit=limit,
-      since=since,
-      before=before,
-    )
 
-    return [TagPositionResponse.model_validate(p) for p in positions]
+def svg_dimensions(file_data: bytes) -> tuple[int, int]:
+  root = ET.fromstring(file_data)
+  width = svg_pixels(root.attrib.get("width"))
+  height = svg_pixels(root.attrib.get("height"))
+  if width and height:
+    return width, height
 
-  async def get_wifi_scans(
-    self,
-    map_id: UUID,
-    since: datetime | None = None,
-    before: datetime | None = None,
-    limit: int = 1000,
-  ) -> list[WifiScanResponse]:
+  _, _, view_width, view_height = root.attrib["viewBox"].replace(",", " ").split()
+  return int(float(view_width)), int(float(view_height))
 
-    await self.find_map(map_id)
 
-    tag_positions = await self.maps.get_wifi_scans(
-      map_id=map_id,
-      since=since,
-      before=before,
-      limit=limit,
-    )
-
-    scans = []
-    for tp in tag_positions:
-      measurements = tp.telemetry_message.wifi_measurements if tp.telemetry_message else []
-
-      readings = [
-        WifiReadingResponse(wifi_network_id=m.wifi_network_id, rssi_dbm=m.rssi_dbm)
-        for m in measurements
-      ]
-
-      scans.append(
-        WifiScanResponse(
-          id=tp.telemetry_message_id,
-          device_id=tp.device_id,
-          measured_at=tp.measured_at,
-          x_m=tp.x_m,
-          y_m=tp.y_m,
-          readings=readings,
-        )
-      )
-
-    return scans
+def svg_pixels(length: str | None) -> int | None:
+  match = SVG_PIXELS.fullmatch(length.strip()) if length else None
+  return int(float(match[1])) if match else None
 
 
 def image_media_type(data: bytes) -> str:
@@ -240,7 +175,7 @@ class PositioningConfigService:
     self, map_id: UUID, config_id: UUID, data: PositioningConfigUpdate
   ) -> PositioningConfigResponse:
     config = await self.find_config(map_id, config_id)
-    for field, value in data.model_dump(exclude_unset=True, exclude_none=True).items():
+    for field, value in data.model_dump(exclude_unset=True).items():
       setattr(config, field, value)
     await self.session.commit()
     return PositioningConfigResponse.model_validate(config)

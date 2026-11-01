@@ -14,6 +14,8 @@ from ips.domains.positioning.schemas import (
   TagPositionResponse,
   UwbMeasurementCreate,
   UwbMeasurementResponse,
+  WifiReadingResponse,
+  WifiScanResponse,
 )
 from ips.domains.telemetry.errors import TelemetryMessageNotFoundError
 from ips.domains.telemetry.models import TelemetryMessage, TelemetryMessageType
@@ -34,19 +36,47 @@ class PositioningService:
     self.networks = WifiNetworkRepository(session)
     self.telemetry = TelemetryRepository(session)
 
-  async def list_tag_positions(
+  async def get_latest_tag_positions(self, map_id: UUID) -> list[TagPositionResponse]:
+    if await self.maps.get(map_id) is None:
+      raise MapNotFoundError(map_id)
+    positions = await self.positions.get_latest_for_map(map_id)
+    return [TagPositionResponse.model_validate(position) for position in positions]
+
+  async def get_tag_positions_history(
     self,
     map_id: UUID,
     device_id: UUID | None,
     limit: int,
+    since: datetime | None,
     before: datetime | None,
   ) -> list[TagPositionResponse]:
     if await self.maps.get(map_id) is None:
       raise MapNotFoundError(map_id)
-    if device_id is not None and not await self.devices.exists(device_id):
-      raise DeviceNotFoundError(device_id)
-    positions = await self.positions.list_tag_positions(map_id, device_id, limit, before)
+    positions = await self.positions.get_tag_positions_history(
+      map_id, device_id, limit, since, before
+    )
     return [TagPositionResponse.model_validate(position) for position in positions]
+
+  async def get_wifi_scans(
+    self, map_id: UUID, limit: int, since: datetime | None, before: datetime | None
+  ) -> list[WifiScanResponse]:
+    if await self.maps.get(map_id) is None:
+      raise MapNotFoundError(map_id)
+    positions = await self.positions.get_wifi_scans(map_id, limit, since, before)
+    return [
+      WifiScanResponse(
+        id=position.telemetry_message_id,
+        device_id=position.device_id,
+        measured_at=position.measured_at,
+        x_m=position.x_m,
+        y_m=position.y_m,
+        readings=[
+          WifiReadingResponse(wifi_network_id=reading.wifi_network_id, rssi_dbm=reading.rssi_dbm)
+          for reading in position.telemetry_message.wifi_measurements
+        ],
+      )
+      for position in positions
+    ]
 
   async def record_tag_position(
     self,
@@ -82,20 +112,6 @@ class PositioningService:
     if self.hub is not None:
       self.hub.publish(uwb_topic(map_id), UwbMessage(position=response))
     return response
-
-  async def list_uwb_measurements(
-    self,
-    anchor_device_id: UUID | None,
-    telemetry_message_id: UUID | None,
-    limit: int,
-    before: datetime | None,
-  ) -> list[UwbMeasurementResponse]:
-    if anchor_device_id is not None and not await self.devices.exists(anchor_device_id):
-      raise DeviceNotFoundError(anchor_device_id)
-    measurements = await self.positions.list_uwb_measurements(
-      anchor_device_id, telemetry_message_id, limit, before
-    )
-    return [UwbMeasurementResponse.model_validate(item) for item in measurements]
 
   async def create_uwb_scan_telemetry(
     self, device_id: UUID, data: UwbMeasurementCreate

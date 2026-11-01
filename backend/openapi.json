@@ -602,7 +602,6 @@
           "maps"
         ],
         "summary": "Get Latest Tag Positions",
-        "description": "Ostatnia pozycja każdego taga na mapie",
         "operationId": "get_latest_tag_positions",
         "parameters": [
           {
@@ -1469,14 +1468,7 @@
             "title": "Mac"
           },
           "name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "Name"
           },
           "type": {
@@ -1495,7 +1487,7 @@
           "state": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ips__domains__devices__schemas__DeviceStateResponse"
+                "$ref": "#/components/schemas/DeviceStatusResponse"
               },
               {
                 "type": "null"
@@ -1533,6 +1525,30 @@
         ],
         "title": "DeviceResponse"
       },
+      "DeviceStateResponse": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/DeviceStatus"
+          },
+          "battery_level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery Level"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "battery_level"
+        ],
+        "title": "DeviceStateResponse"
+      },
       "DeviceStatus": {
         "type": "string",
         "enum": [
@@ -1541,6 +1557,36 @@
           "error"
         ],
         "title": "DeviceStatus"
+      },
+      "DeviceStatusResponse": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/DeviceStatus"
+          },
+          "battery_level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery Level"
+          },
+          "reported_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Reported At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "battery_level",
+          "reported_at"
+        ],
+        "title": "DeviceStatusResponse"
       },
       "DeviceType": {
         "type": "string",
@@ -1943,7 +1989,7 @@
           "state": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ips__domains__telemetry__schemas__DeviceStateResponse"
+                "$ref": "#/components/schemas/DeviceStateResponse"
               },
               {
                 "type": "null"
@@ -2167,60 +2213,6 @@
         ],
         "title": "WifiScanResponse"
       },
-      "ips__domains__devices__schemas__DeviceStateResponse": {
-        "properties": {
-          "status": {
-            "$ref": "#/components/schemas/DeviceStatus"
-          },
-          "battery_level": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Battery Level"
-          },
-          "reported_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Reported At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "status",
-          "battery_level",
-          "reported_at"
-        ],
-        "title": "DeviceStateResponse"
-      },
-      "ips__domains__telemetry__schemas__DeviceStateResponse": {
-        "properties": {
-          "status": {
-            "$ref": "#/components/schemas/DeviceStatus"
-          },
-          "battery_level": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Battery Level"
-          }
-        },
-        "type": "object",
-        "required": [
-          "status",
-          "battery_level"
-        ],
-        "title": "DeviceStateResponse"
-      },
       "ConnectedMessage": {
         "properties": {
           "type": {
@@ -2244,30 +2236,6 @@
           "version"
         ],
         "title": "ConnectedMessage",
-        "type": "object"
-      },
-      "DeviceStateResponse": {
-        "properties": {
-          "status": {
-            "$ref": "#/components/schemas/DeviceStatus"
-          },
-          "battery_level": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Battery Level"
-          }
-        },
-        "required": [
-          "status",
-          "battery_level"
-        ],
-        "title": "DeviceStateResponse",
         "type": "object"
       },
       "ErrorMessage": {

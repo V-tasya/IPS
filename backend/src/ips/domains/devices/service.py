@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,12 +14,12 @@ from ips.domains.devices.repository import DeviceRepository
 from ips.domains.devices.schemas import (
   AnchorPlacementResponse,
   AnchorPlacementUpsert,
-  DeviceCreate,
   DeviceResponse,
   DeviceStatusResponse,
 )
 from ips.domains.maps.errors import MapHasNoScaleError, MapNotFoundError
 from ips.domains.maps.repository import MapRepository
+from ips.domains.telemetry.models import DeviceState
 
 
 class DeviceService:
@@ -30,75 +31,14 @@ class DeviceService:
   async def list_devices(
     self, device_type: DeviceType | None = None, map_id: UUID | None = None
   ) -> list[DeviceResponse]:
-
-    devices_data = await self.devices.list_devices_with_details(
-      device_type=device_type, map_id=map_id
-    )
-
-    devices_response = []
-    for device, last_seen_at, device_state in devices_data:
-      state_response = None
-      if device_state and device_state.telemetry_message:
-        state_response = DeviceStatusResponse(
-          status=device_state.status,
-          battery_level=device_state.battery_level,
-          reported_at=device_state.telemetry_message.reported_at,
-        )
-      placement_response = None
-      if device.placement:
-        placement_response = AnchorPlacementResponse.model_validate(device.placement)
-
-      devices_response.append(
-        DeviceResponse(
-          id=device.id,
-          mac=str(device.mac),
-          name=device.name,
-          type=device.type,
-          placement=placement_response,
-          state=state_response,
-          last_seen_at=last_seen_at,
-          created_at=device.created_at,
-        )
-      )
-
-    return devices_response
+    devices = await self.devices.list_devices_with_details(device_type, map_id)
+    return [device_response(*details) for details in devices]
 
   async def get_device(self, device_id: UUID) -> DeviceResponse:
-    device_data = await self.devices.get_device_with_details(device_id)
-
-    if not device_data:
+    details = await self.devices.get_device_with_details(device_id)
+    if details is None:
       raise DeviceNotFoundError(device_id)
-    device, last_seen_at, device_state = device_data
-
-    state_response = None
-    if device_state and device_state.telemetry_message:
-      state_response = DeviceStatusResponse(
-        status=device_state.status,
-        battery_level=device_state.battery_level,
-        reported_at=device_state.telemetry_message.reported_at,
-      )
-
-    placement_response = None
-    if device.placement:
-      placement_response = AnchorPlacementResponse.model_validate(device.placement)
-
-    return DeviceResponse(
-      id=device.id,
-      mac=str(device.mac),
-      name=device.name,
-      type=device.type,
-      placement=placement_response,
-      state=state_response,
-      last_seen_at=last_seen_at,
-      created_at=device.created_at,
-    )
-
-  async def register_device(self, data: DeviceCreate) -> DeviceResponse:
-    # placement=None up front, so building the response does not try to load it.
-    device = Device(**data.model_dump(), placement=None)
-    await self.devices.add(device)
-    await self.session.commit()
-    return DeviceResponse.model_validate(device)
+    return device_response(*details)
 
   async def set_placement(
     self, device_id: UUID, data: AnchorPlacementUpsert
@@ -111,7 +51,7 @@ class DeviceService:
     if map_ is None:
       raise MapNotFoundError(data.map_id)
     if map_.meters_per_pixel is None:
-      raise MapHasNoScaleError()  # fix error
+      raise MapHasNoScaleError()
 
     map_width_m = map_.image_width_px * map_.meters_per_pixel
     map_height_m = map_.image_height_px * map_.meters_per_pixel
@@ -162,3 +102,26 @@ class DeviceService:
     await self.devices.add(device)
     await self.session.flush()
     return device
+
+
+def device_response(
+  device: Device, last_seen_at: datetime | None, state: DeviceState | None
+) -> DeviceResponse:
+  return DeviceResponse(
+    id=device.id,
+    mac=str(device.mac),
+    name=device.name,
+    type=device.type,
+    placement=AnchorPlacementResponse.model_validate(device.placement)
+    if device.placement
+    else None,
+    state=DeviceStatusResponse(
+      status=state.status,
+      battery_level=state.battery_level,
+      reported_at=state.telemetry_message.reported_at,
+    )
+    if state
+    else None,
+    last_seen_at=last_seen_at,
+    created_at=device.created_at,
+  )

@@ -3,7 +3,6 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -40,10 +39,7 @@ class TelemetryRepository:
 
   async def add(self, message: TelemetryMessage) -> None:
     self.session.add(message)
-    try:
-      await self.session.flush()
-    except IntegrityError as exc:
-      raise exc
+    await self.session.flush()
 
   async def delete(self, message: TelemetryMessage) -> None:
     await self.session.delete(message)
