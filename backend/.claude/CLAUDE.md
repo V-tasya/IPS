@@ -10,6 +10,7 @@ FastAPI, async SQLAlchemy (asyncpg), Postgres 18, structlog, FastMQTT. Python 3.
 - `uv run ruff check`, `uv run ruff format`, `uv run pyright`: the CI checks.
 - `uv run export-openapi`: writes `openapi.json`. Run it after any change to routes, schemas, errors or WebSocket messages, and commit the file. The frontend generates its client from it.
 - There are no tests yet. Check a change by running the API and calling the endpoints.
+- A new setting in `core/config.py` without a default goes to `.env.example` and to `api.environment` in `deploy/docker-compose.yml` (plus `deploy/.env.example` when it differs per server). Otherwise the next deploy fails to start.
 
 ## Code style
 
@@ -32,7 +33,7 @@ FastAPI, async SQLAlchemy (asyncpg), Postgres 18, structlog, FastMQTT. Python 3.
 
 ## Database
 
-- No migrations yet. The API runs `create_all` at startup, which never alters existing tables. After changing a model, wipe the database with `docker compose down -v`. Do not write Alembic migrations unless asked.
+- No migrations yet. The API runs `create_all` at startup, which never alters existing tables. After changing a model, wipe the database with `docker compose down -v`. Do not write Alembic migrations unless asked. Production deletes its database on every deploy for the same reason (`deploy/deploy.sh`).
 - Async sessions cannot lazy-load: load relationships with `selectinload`, and set them on a new object before reading them after a flush (`Device(..., placement=None)`).
 - Primary keys are `id: Mapped[UuidPk]` (UUID v7 from Postgres). Every `Mapped[datetime]` is a `timestamptz`. Enums are a `StrEnum` stored with `pg_enum(...)`.
 - Large columns that lists must not load are `deferred`, like `Map.image`.
