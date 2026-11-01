@@ -20,3 +20,11 @@ export function metersToUnit(
     ny: clamp01(point.y_m / map.height_m)
   }
 }
+
+export function unitToMeters(point: UnitPoint, map: Pick<MapResponse, 'width_m' | 'height_m'>) {
+  if (map.width_m === null || map.height_m === null) {
+    return null
+  }
+
+  return { x_m: point.nx * map.width_m, y_m: point.ny * map.height_m }
+}

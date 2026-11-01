@@ -8,6 +8,7 @@ import {
   useListDevices,
   useSetDevicePlacement
 } from '@/api/generated/devices/devices'
+import type { DeviceResponse } from '@/api/generated/model/deviceResponse'
 import type { DeviceType } from '@/api/generated/model/deviceType'
 import type { ListDevicesParams } from '@/api/generated/model/listDevicesParams'
 import { useFallbackRefetchInterval } from '@/hooks/ws/use-fallback-refetch-interval'
@@ -40,7 +41,16 @@ export function useDeviceMutations() {
   }
 
   const setPlacement = useSetDevicePlacement({
-    mutation: { onSuccess: (_placement, variables) => refreshOne(variables.deviceId) }
+    mutation: {
+      onSuccess: (placement, { deviceId }) => {
+        queryClient.setQueriesData<DeviceResponse[]>(
+          { queryKey: getListDevicesQueryKey() },
+          (devices) =>
+            devices?.map((device) => (device.id === deviceId ? { ...device, placement } : device))
+        )
+        refreshOne(deviceId)
+      }
+    }
   })
   const deletePlacement = useDeleteDevicePlacement({
     mutation: { onSuccess: (_placement, variables) => refreshOne(variables.deviceId) }

@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
 
+import { errorMessage } from '@/api/error'
 import { getListDevicesQueryKey } from '@/api/generated/devices/devices'
 import {
+  createMap,
   deleteMap,
   getGetLatestTagPositionsQueryKey,
   getGetMapQueryKey,
@@ -14,13 +16,8 @@ import { updateMapBodyNameOneMax } from '@/api/generated/maps/maps.zod'
 import type { MapResponse } from '@/api/generated/model'
 import { queryClient } from '@/api/query-client'
 import { mapImageUrl } from '@/hooks/api/use-maps'
-import {
-  clearFloorPlanFile,
-  loadFloorPlanFile,
-  readStoredFloorPlan,
-  saveFloorPlanFile,
-  writeStoredFloorPlan
-} from '@/lib/storage/floor-plan-storage'
+import { readStoredFloorPlan, writeStoredFloorPlan } from '@/lib/storage/floor-plan-storage'
+import { toast } from '@/lib/toast'
 import { useFloorPlanStore } from '@/stores/data/floor-plan-store'
 import { useSelectionStore } from '@/stores/data/selection-store'
 import { useMapCalibrationStore } from '@/stores/ui/map-calibration-store'
@@ -28,9 +25,14 @@ import { useMapCalibrationStore } from '@/stores/ui/map-calibration-store'
 // The longest map name the API takes, from the spec.
 export const FLOOR_PLAN_NAME_MAX_LENGTH = updateMapBodyNameOneMax
 
-// Runs one floor plan action. A failure is kept in the store instead of thrown, so callers stay
-// fire-and-forget and the UI can read why the last action failed.
-async function runAction(run: () => Promise<void>, { loading }: { loading: boolean }) {
+const UPLOAD_TIMEOUT_MS = 120_000
+
+// Runs one floor plan action. A failure is kept in the store and shown instead of thrown, so
+// callers stay fire-and-forget.
+async function runAction(
+  run: () => Promise<void>,
+  { loading, silent = false }: { loading: boolean; silent?: boolean }
+) {
   const store = useFloorPlanStore.getState()
   store.setError(null)
   if (loading) {
@@ -40,6 +42,9 @@ async function runAction(run: () => Promise<void>, { loading }: { loading: boole
     await run()
   } catch (error) {
     store.setError(error instanceof Error ? error : new Error(String(error)))
+    if (!silent) {
+      toast.error(errorMessage(error))
+    }
   } finally {
     if (loading) {
       store.setLoading(false)
@@ -64,30 +69,11 @@ function readImageSize(url: string) {
   })
 }
 
-async function showFile(file: Blob, name: string, metersPerPixel: number | null) {
-  const url = URL.createObjectURL(file)
-  try {
-    const size = await readImageSize(url)
-    useFloorPlanStore.getState().setImageSource({
-      kind: 'image',
-      url,
-      name,
-      naturalWidth: size.width,
-      naturalHeight: size.height,
-      mapId: null,
-      metersPerPixel
-    })
-  } catch (error) {
-    URL.revokeObjectURL(url)
-    throw error
-  }
-}
-
-// Shown in the browser only: the file is not uploaded and belongs to no map of the API.
-async function openFloorPlanFile(file: File, name: string) {
-  await showFile(file, name, null)
-  writeStoredFloorPlan({ kind: 'file', name, metersPerPixel: null })
-  await saveFloorPlanFile(file).catch(() => undefined)
+function storeMap(map: MapResponse) {
+  queryClient.setQueryData<MapResponse[]>(getListMapsQueryKey(), (maps) =>
+    maps?.map((item) => (item.id === map.id ? map : item))
+  )
+  queryClient.setQueryData(getGetMapQueryKey(map.id), map)
 }
 
 async function openFloorPlanMap(map: MapResponse) {
@@ -102,12 +88,13 @@ async function openFloorPlanMap(map: MapResponse) {
     name: map.name,
     naturalWidth: size.width,
     naturalHeight: size.height,
+    imageWidthPx: map.image_width_px,
     mapId: map.id,
     metersPerPixel: map.width_m === null ? null : map.width_m / size.width
   })
 }
 
-// The file is opened once it has a name: see FloorPlanNameDialog.
+// The file is uploaded once it has a name: see FloorPlanNameDialog.
 export function pickFloorPlanFile(file: File) {
   useFloorPlanStore.getState().setPendingFile(file)
 }
@@ -123,32 +110,56 @@ export async function confirmFloorPlanFile(name: string) {
     return
   }
 
-  await runAction(() => openFloorPlanFile(file, name), { loading: true })
+  await runAction(
+    async () => {
+      const map = await createMap({ name, file }, { timeout: UPLOAD_TIMEOUT_MS })
+      await queryClient.invalidateQueries({ queryKey: getListMapsQueryKey() })
+      await openFloorPlanMap(map)
+    },
+    { loading: true }
+  )
 }
 
-// A map of the API is renamed there. A local file only has a name in the browser.
 export async function renameFloorPlan(name: string) {
   const { source, renameSource } = useFloorPlanStore.getState()
   if (source.kind !== 'image') {
     return
   }
 
-  if (source.mapId === null) {
-    const stored = readStoredFloorPlan()
-    if (stored?.kind === 'file') {
-      writeStoredFloorPlan({ ...stored, name })
-    }
-    renameSource(name)
-    return
-  }
-
   const { mapId } = source
   await runAction(
     async () => {
-      await updateMap(mapId, { name })
+      storeMap(await updateMap(mapId, { name }))
       renameSource(name)
-      void queryClient.invalidateQueries({ queryKey: getListMapsQueryKey() })
-      void queryClient.invalidateQueries({ queryKey: getGetMapQueryKey(mapId) })
+    },
+    { loading: false }
+  )
+}
+
+// The scale in the store is per pixel of the image as the browser sized it, which for an SVG can
+// differ from the size the API read. A failed save puts the last saved scale back.
+export async function saveFloorPlanScale(metersPerPixel: number) {
+  const { source, setMetersPerPixel } = useFloorPlanStore.getState()
+  if (source.kind !== 'image') {
+    return
+  }
+
+  const { mapId, naturalWidth, imageWidthPx, metersPerPixel: saved } = source
+  const metersPerApiPixel = (metersPerPixel * naturalWidth) / imageWidthPx
+  await runAction(
+    async () => {
+      try {
+        storeMap(await updateMap(mapId, { meters_per_pixel: metersPerApiPixel }))
+        setMetersPerPixel(metersPerPixel)
+      } catch (error) {
+        const calibration = useMapCalibrationStore.getState()
+        if (saved === null) {
+          calibration.reset()
+        } else {
+          calibration.setScale(saved)
+        }
+        throw error
+      }
     },
     { loading: false }
   )
@@ -163,7 +174,6 @@ export function closeFloorPlan() {
   useFloorPlanStore.getState().setError(null)
   useSelectionStore.getState().selectMap(null)
   writeStoredFloorPlan(null)
-  void clearFloorPlanFile().catch(() => undefined)
 }
 
 // Deletes a map of the API and closes it. The API deletes with it the anchors placed on it and the
@@ -184,15 +194,12 @@ export async function deleteFloorPlan(mapId: string) {
 
 async function restoreFloorPlan() {
   const stored = readStoredFloorPlan()
+  if (!stored) {
+    return
+  }
+
   try {
-    if (stored?.kind === 'map') {
-      await openFloorPlanMap(await queryClient.fetchQuery(getGetMapQueryOptions(stored.mapId)))
-    } else if (stored?.kind === 'file') {
-      const file = await loadFloorPlanFile()
-      if (file) {
-        await showFile(file, stored.name, stored.metersPerPixel)
-      }
-    }
+    await openFloorPlanMap(await queryClient.fetchQuery(getGetMapQueryOptions(stored.mapId)))
   } catch (error) {
     // A plan that cannot be opened again is forgotten, and the reason kept.
     writeStoredFloorPlan(null)
@@ -202,23 +209,13 @@ async function restoreFloorPlan() {
 
 let restored = false
 
-// Brings back the floor plan that was open before a reload, and keeps the scale marked on a
-// local file. A map of the API needs none: its scale comes from the map.
+// Brings back the floor plan that was open before a reload. Nobody asked for it, so a map that is
+// gone is forgotten without a message.
 export function useRestoreFloorPlan() {
   useEffect(() => {
     if (!restored) {
       restored = true
-      void runAction(restoreFloorPlan, { loading: true })
+      void runAction(restoreFloorPlan, { loading: true, silent: true })
     }
-
-    return useMapCalibrationStore.subscribe((state, previous) => {
-      const stored = readStoredFloorPlan()
-      if (state.calibration !== previous.calibration && stored?.kind === 'file') {
-        writeStoredFloorPlan({
-          ...stored,
-          metersPerPixel: state.calibration?.metersPerPixel ?? null
-        })
-      }
-    })
   }, [])
 }

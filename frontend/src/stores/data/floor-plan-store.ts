@@ -8,9 +8,10 @@ export type MapSource =
       name: string
       naturalWidth: number
       naturalHeight: number
-      // Set for the image of a map from the API. A file picked from disk belongs to no map.
-      mapId: string | null
-      // Known for a map from the API that has a scale.
+      // The width the API read from the image. Its scale is per pixel of this width.
+      imageWidthPx: number
+      mapId: string
+      // Known once the map has a scale.
       metersPerPixel: number | null
     }
 
@@ -25,14 +26,9 @@ type FloorPlanStore = {
   setError: (error: Error | null) => void
   setPendingFile: (file: File | null) => void
   renameSource: (name: string) => void
+  setMetersPerPixel: (metersPerPixel: number) => void
   setImageSource: (source: Extract<MapSource, { kind: 'image' }>) => void
   clearSource: () => void
-}
-
-function revokeIfLocalFile(source: MapSource) {
-  if (source.kind === 'image' && source.url.startsWith('blob:')) {
-    URL.revokeObjectURL(source.url)
-  }
 }
 
 export function getMapWorldSize(source: MapSource) {
@@ -71,12 +67,16 @@ export const useFloorPlanStore = create<FloorPlanStore>((set, get) => ({
       set({ source: { ...source, name } })
     }
   },
+  setMetersPerPixel: (metersPerPixel) => {
+    const { source } = get()
+    if (source.kind === 'image') {
+      set({ source: { ...source, metersPerPixel } })
+    }
+  },
   setImageSource: (source) => {
-    revokeIfLocalFile(get().source)
     set({ source })
   },
   clearSource: () => {
-    revokeIfLocalFile(get().source)
     set({ source: { kind: 'none' } })
   }
 }))
