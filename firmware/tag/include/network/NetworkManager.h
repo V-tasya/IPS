@@ -10,7 +10,7 @@ namespace tag
     public:
         static NetworkManager &init(Logger &logger);
 
-        bool scanWiFiNetworksAsync() const;
+        bool scanWiFiNetworksAsync(uint8_t channel = 0, const uint8_t *bssid = nullptr) const;
         std::vector<WiFiNetworkDTO> getScanWiFiNetworksAsyncResults() const;
 
         ScanState getScanState() const;
