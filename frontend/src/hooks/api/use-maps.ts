@@ -5,10 +5,8 @@ import {
   getListMapsQueryKey,
   useCreateMap,
   useDeleteMap,
-  useDeleteMapImage,
   useGetMap,
   useListMaps,
-  useSetMapImage,
   useUpdateMap
 } from '@/api/generated/maps/maps'
 import { apiUrl } from '@/env'
@@ -48,24 +46,6 @@ export function useMap(mapId: string | null) {
   return useGetMap(mapId ?? '', {
     query: { enabled: mapId !== null && mapId !== '' }
   })
-}
-
-export function useMapImage(mapId: string | null) {
-  const queryClient = useQueryClient()
-
-  const refresh = (id: string) => {
-    void queryClient.invalidateQueries({ queryKey: getListMapsQueryKey() })
-    void queryClient.invalidateQueries({ queryKey: getGetMapQueryKey(id) })
-  }
-
-  const setImage = useSetMapImage({
-    mutation: { onSuccess: (_map, variables) => refresh(variables.mapId) }
-  })
-  const deleteImage = useDeleteMapImage({
-    mutation: { onSuccess: (_map, variables) => refresh(variables.mapId) }
-  })
-
-  return { url: mapId ? mapImageUrl(mapId) : null, setImage, deleteImage }
 }
 
 // The first map stands in until one is chosen.

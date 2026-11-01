@@ -1,63 +1,71 @@
 import { http } from 'msw'
 
 import {
-  ListTagPositionsQueryParams,
-  ListUwbMeasurementsQueryParams
-} from '@/api/generated/positioning/positioning.zod'
+  GetLatestTagPositionsParams,
+  GetTagPositionsHistoryParams,
+  GetTagPositionsHistoryQueryParams,
+  GetWifiScansParams,
+  GetWifiScansQueryParams
+} from '@/api/generated/maps/maps.zod'
 import { db } from '@/mocks/db/db'
-import { tagPositionsOf, uwbMeasurements } from '@/mocks/db/series'
-import { deviceNotFound, mapNotFound } from '@/mocks/http/errors'
+import { latestTagPositionsOf, tagPositionsOf, wifiScansOf } from '@/mocks/db/series'
+import { mapNotFound } from '@/mocks/http/errors'
 import { page } from '@/mocks/http/paging'
 import { json, latency } from '@/mocks/http/responses'
 import { api } from '@/mocks/http/routes'
 import { validate } from '@/mocks/http/validation'
 
 export const positioningHandlers = [
-  http.get(api('/positioning/tag-positions'), async ({ request }) => {
+  http.get(api('/maps/:map_id/tag-positions/latest'), async ({ params }) => {
     await latency()
     const input = await validate({
-      query: { schema: ListTagPositionsQueryParams, url: new URL(request.url) }
+      params: { schema: GetLatestTagPositionsParams, value: params }
     })
     if (!input.ok) {
       return input.response
     }
 
-    const { map_id: mapId, device_id: deviceId = null, limit, before } = input.query
+    const mapId = input.params.map_id
+    return db.maps.has(mapId) ? json(latestTagPositionsOf(mapId)) : mapNotFound()
+  }),
+
+  http.get(api('/maps/:map_id/tag-positions'), async ({ params, request }) => {
+    await latency()
+    const input = await validate({
+      params: { schema: GetTagPositionsHistoryParams, value: params },
+      query: { schema: GetTagPositionsHistoryQueryParams, url: new URL(request.url) }
+    })
+    if (!input.ok) {
+      return input.response
+    }
+
+    const mapId = input.params.map_id
     if (!db.maps.has(mapId)) {
       return mapNotFound()
     }
-    if (deviceId !== null && !db.devices.has(deviceId)) {
-      return deviceNotFound()
-    }
     return json(
-      page(tagPositionsOf(mapId, deviceId), { limit, before }, (position) => position.measured_at)
+      page(
+        tagPositionsOf(mapId, input.query.device_id ?? null),
+        input.query,
+        (position) => position.measured_at
+      )
     )
   }),
 
-  http.get(api('/positioning/uwb-measurements'), async ({ request }) => {
+  http.get(api('/maps/:map_id/wifi-scans'), async ({ params, request }) => {
     await latency()
     const input = await validate({
-      query: { schema: ListUwbMeasurementsQueryParams, url: new URL(request.url) }
+      params: { schema: GetWifiScansParams, value: params },
+      query: { schema: GetWifiScansQueryParams, url: new URL(request.url) }
     })
     if (!input.ok) {
       return input.response
     }
 
-    const {
-      anchor_device_id: anchorId = null,
-      telemetry_message_id: messageId = null,
-      limit,
-      before
-    } = input.query
-    if (anchorId !== null && !db.devices.has(anchorId)) {
-      return deviceNotFound()
+    const mapId = input.params.map_id
+    if (!db.maps.has(mapId)) {
+      return mapNotFound()
     }
-
-    const measurements = uwbMeasurements().filter(
-      (measurement) =>
-        (anchorId === null || measurement.anchor_device_id === anchorId) &&
-        (messageId === null || measurement.telemetry_message_id === messageId)
-    )
-    return json(page(measurements, { limit, before }, (measurement) => measurement.measured_at))
+    return json(page(wifiScansOf(mapId), input.query, (scan) => scan.measured_at))
   })
 ]

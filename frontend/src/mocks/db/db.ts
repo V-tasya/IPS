@@ -46,14 +46,3 @@ export function deleteMap(mapId: string) {
     }
   }
 }
-
-// The backend stores a MAC in lower case with colons, whichever form it was sent in.
-export function normalizeMac(mac: string) {
-  return mac.toLowerCase().replaceAll('-', ':')
-}
-
-export function isMacTaken(mac: string, exceptDeviceId?: string) {
-  return [...db.devices.values()].some(
-    (device) => device.id !== exceptDeviceId && device.mac === normalizeMac(mac)
-  )
-}

@@ -12,13 +12,6 @@ export const STORAGE_KEYS = {
   workspaceFloorPlan: 'ips.workspace.floor-plan'
 } as const
 
-// IndexedDB holds what does not fit into localStorage.
-export const WORKSPACE_DATABASE = {
-  name: 'ips.workspace',
-  floorPlanFiles: 'floor-plan-files',
-  currentFloorPlanFile: 'current'
-} as const
-
 export function readRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
 }

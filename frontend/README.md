@@ -53,26 +53,24 @@ Run from `frontend/`:
 
 Domain data stays in the TanStack Query cache. The hooks in `src/hooks/api` call the Orval hooks and refresh the related queries after a mutation. The hooks in `src/hooks/map` join that data with the state of the map. `useSelectionStore` (`src/stores/data/selection-store.ts`) only remembers which map and which device are selected. Query parameters stay `snake_case` (`device_id`, `map_id`).
 
-| Hook                                        | What it does                                                                                      |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `useMapList()`                              | The list of maps                                                                                  |
-| `useMapMutations()`                         | Create, update and delete a map                                                                   |
-| `useMap(id)`                                | One map. Does not request without an id                                                           |
-| `useMapImage(id)`                           | Upload and delete the floor plan. `mapImageUrl(id)` is the address for an `<img>`                 |
-| `useSelectedMap()`                          | The map chosen in the store                                                                       |
-| `useActiveMap()`                            | The map the dashboard works on: the chosen one, or the first until one is chosen                  |
-| `useDeviceList({ type, mapId })`            | The list of devices                                                                               |
-| `useDeviceMutations()`                      | Create, update and delete a device, set and delete an anchor placement                            |
-| `useDevice(id)`                             | One device. Does not request without an id                                                        |
-| `useSelectedDevice()`                       | The device chosen in the store                                                                    |
-| `useDeviceStates(deviceIds)`                | Newest status, battery and last message time of each device, by device id                         |
-| `useMapDevices()`                           | Devices with a position on the active map, as fractions of its width and height                   |
-| `useTelemetry(deviceId, { limit, before })` | Messages of one device, newest first                                                              |
-| `useWifiNetworks()`, `useWifiNetwork(id)`   | Access points                                                                                     |
-| `useWifiSignals(networkIds)`                | Newest measurement of each access point, by network id                                            |
-| `useHeatmapNetworks()`                      | The network chosen for the heatmap, and whether access points with one SSID are merged            |
-| `useHeatmapSamples(enabled)`                | Wi-Fi scans of the chosen network as points on the active map                                     |
-| `useChannelHeatmap(enabled)`                | Interference on the chosen Wi-Fi channel as points on the active map, and the ranking of channels |
+| Hook                             | What it does                                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `useMapList()`                   | The list of maps                                                                                  |
+| `useMapMutations()`              | Create, update and delete a map                                                                   |
+| `useMap(id)`                     | One map. Does not request without an id                                                           |
+| `mapImageUrl(id)`                | The address of a map's floor plan for an `<img>`                                                  |
+| `useSelectedMap()`               | The map chosen in the store                                                                       |
+| `useActiveMap()`                 | The map the dashboard works on: the chosen one, or the first until one is chosen                  |
+| `useDeviceList({ type, mapId })` | The list of devices, each with its status, battery and last message time                          |
+| `useDeviceMutations()`           | Set and delete an anchor placement                                                                |
+| `useDevice(id)`                  | One device. Does not request without an id                                                        |
+| `useSelectedDevice()`            | The device chosen in the store                                                                    |
+| `useMapDevices()`                | Devices with a position on the active map, as fractions of its width and height                   |
+| `useWifiNetworks()`              | Access points measured on the active map, each with its newest measurement there                  |
+| `useWifiNetwork(id)`             | One access point. Does not request without an id                                                  |
+| `useHeatmapNetworks()`           | The network chosen for the heatmap, and whether access points with one SSID are merged            |
+| `useHeatmapSamples(enabled)`     | Wi-Fi scans of the chosen network as points on the active map                                     |
+| `useChannelHeatmap(enabled)`     | Interference on the chosen Wi-Fi channel as points on the active map, and the ranking of channels |
 
 Every API call rejects with `ApiError` (`src/api/error.ts`), so the `error` of each generated hook has that type. The mutator in `src/api/client.ts` builds it from the Axios error, and Orval picks it up as `ErrorType`.
 
@@ -88,17 +86,17 @@ Errors of single fields have one shape whoever found them, `FieldErrors` (field 
 - `fieldErrors(error)` reads the `details` the server sent with a 422, or with a WebSocket `validation_error`.
 - `zodFieldErrors(zodError)` turns a failed client-side check into the same `FieldError[]`, and `toFieldErrors(details)` makes `FieldErrors` of it. Client-side checks use the Zod schemas Orval generates (`src/api/generated/**/*.zod.ts`), so the rules and limits are the backend's. The longest map name, for example, is `updateMapBodyNameOneMax`.
 
-Errors are not swallowed. What the floor plan actions (open a map or a file, rename, restore after a reload) fail with is kept in `error` in `useFloorPlanStore`, next to `loading`, and cleared when the next action starts.
+Errors are not swallowed. What the floor plan actions (upload, open, rename, set the scale, restore after a reload) fail with is kept in `error` in `useFloorPlanStore`, next to `loading`, and cleared when the next action starts. It is also shown in a toast, except after a reload: nobody asked for that one, so a map that is gone is forgotten without a message.
 
-The Floor plan section lists the maps of the API. Choosing one shows its image (`GET /api/maps/{id}/image`) and sets the scale from the map's `width_m`, so nothing has to be measured by hand. A map without an image shows none. A file picked from disk is only shown in the browser: it is not uploaded and belongs to no map, so its scale has to be marked on the map. It is named in a dialog before it opens. Clicking the name of the open floor plan renames it: a map of the API through `PATCH /api/maps/{id}`, a local file only in the browser.
+The Floor plan section lists the maps of the API. Choosing one shows its image (`GET /api/maps/{id}/image`) and sets the scale from the map's `width_m`, so nothing has to be measured by hand. A file picked from disk is named in a dialog, uploaded as a new map (`POST /api/maps`) and opened. A new map has no scale, so it has no `width_m` or `height_m`, and no devices or scans are drawn on it. Marking a known distance on the map saves its scale (`PATCH /api/maps/{id}`). Changing the scale does not change the positions saved in meters, so anchors and tags shift against the image. Clicking the name of the open floor plan renames it, also through `PATCH`.
 
 The open floor plan, the visible layers, the heatmap choices and which sidebar sections and rows are open are kept in the browser, so a reload brings the dashboard back as it was (see [Browser storage](#browser-storage)).
 
-A device has no status or battery of its own. Both come from its service messages, so `useDeviceStates` reads the newest service message of each device (`GET /api/telemetry?type=service&limit=1`): its state is the status and battery, its `reported_at` is Last seen. UWB messages do not change either. A new service message arrives over the WebSocket (`service`, see [WebSocket](#websocket)) and replaces the cached one when it is newer. It is also read again after 60 s without an update while the WebSocket is open, and after 15 s while it is not.
+A device has no status or battery of its own. Both come from its service messages: `GET /api/devices` gives each device the `state` of its newest service message and, as `last_seen_at`, the time of its newest message of any type. UWB messages do not change the state. A new service message arrives over the WebSocket (`service`, see [WebSocket](#websocket)) and updates the device in the cached lists when it is newer. The list is also read again after 60 s without an update while the WebSocket is open, and after 15 s while it is not.
 
-The API keeps positions in meters from the top-left corner of the map: `placement` for an anchor, the newest tag position for a tag. A tag's position arrives over the WebSocket (`uwb:<map_id>`) and replaces the newest one in the cache when it is newer. It is also read again after 60 s without an update while the WebSocket is open, and after 15 s while it is not. TanStack Query restarts `refetchInterval` whenever the data of a query changes, so while events arrive no request is sent. `useMapDevices` turns the positions into fractions of the map's `width_m` and `height_m`, which the map multiplies by the size of the floor plan image. With Smooth tag movement on (Settings, off by default), a tag's marker glides to each new position over about the average time between its last positions (`src/lib/map/marker-motion.ts`), so it arrives as the next one comes in. After a gap of more than 2 s, or when the map changes size, it jumps. Each marker keeps where it is drawn in `useDrawnMarkerStore`, so the box with the selected device's details moves along with it. Only anchors can be dragged or placed on the map. A moved anchor is drawn where it was left. That position stays in `useDevicePositionStore` and is not saved yet.
+The API keeps positions in meters from the top-left corner of the map: `placement` for an anchor, the newest tag position for a tag. `useMapDevices` reads the newest position of every tag on the map in one request (`GET /api/maps/{id}/tag-positions/latest`). A tag's position arrives over the WebSocket (`uwb:<map_id>`) and replaces its entry in the cache when it is newer. The list is also read again after 60 s without an update while the WebSocket is open, and after 15 s while it is not. TanStack Query restarts `refetchInterval` whenever the data of a query changes, so while events arrive no request is sent. `useMapDevices` turns the positions into fractions of the map's `width_m` and `height_m`, which the map multiplies by the size of the floor plan image. With Smooth tag movement on (Settings, off by default), a tag's marker glides to each new position over about the average time between its last positions (`src/lib/map/marker-motion.ts`), so it arrives as the next one comes in. After a gap of more than 2 s, or when the map changes size, it jumps. Each marker keeps where it is drawn in `useDrawnMarkerStore`, so the box with the selected device's details moves along with it. Only anchors can be dragged or placed on the map, and placing needs a scale. When the drag ends, the position is turned into meters and saved (`PUT /api/devices/{id}/placement`). Until then it stays in `useDevicePositionStore`, so the marker does not jump back. If saving fails, the anchor goes back and a toast says why.
 
-The heatmap shows one network at a time, chosen in the Network heatmap section. A sample is one Wi-Fi scan: a measurement of the network joined with the tag position that has the same `telemetry_message_id`. With Merge same SSID on, the samples of every access point with that SSID are put together, and each point takes its strongest access point. The measurements of every network are loaded at once, so choosing another network redraws the heatmap without a request, and the values on the map can list all networks. Each list is read with `limit=500`, so older scans are left out for now.
+The heatmap shows one network at a time, chosen in the Network heatmap section. A sample is one Wi-Fi scan from `GET /api/maps/{id}/wifi-scans`: where the tag was and how strong each network was there. With Merge same SSID on, the samples of every access point with that SSID are put together, and each point takes its strongest access point. A scan carries every network, so choosing another network redraws the heatmap without a request, and the values on the map can list all networks. The list is read with the largest `limit` of the API, 5000, so older scans are left out for now.
 
 The Channel heatmap section answers which channel to put an access point on. For the chosen channel (1 to 13) each scan adds up the networks it saw, each weakened by how little of its band overlaps the channel. Channels are taken as 20 MHz wide and 5 MHz apart, so a network on the same channel counts in full, the next ones 75%, 50% and 25%, and one four or more channels away not at all (`src/lib/wifi/channels.ts`). The signals are added as power in mW and shown in dBm. The scale is reversed: a strong signal is the busy end. The ranking lists the average over all scans of the map and marks the quietest channel.
 
@@ -118,8 +116,8 @@ The requests still go through Axios, the Orval hooks and `useWsStore`, and show 
 
 - Paths, query parameters and bodies are checked with the Zod schemas Orval generates (`src/api/generated/**/*.zod.ts`). A request the backend would reject gets the same `422` with the same fields in `details`.
 - Domain errors (`src/mocks/http/errors.ts`) repeat the status, `code` and `message` of `backend/src/ips/domains/*/errors.py`.
-- Writes behave like the backend: what `PATCH` leaves alone, a MAC that is already taken, the order of the placement checks, what deleting a map cascades to.
-- The WebSocket handler (`src/mocks/handlers/ws.ts`) follows `backend/src/ips/realtime/ws`: `connected`, `ping`/`pong`, subscriptions and the same validation errors. Orval generates no schemas for WebSocket messages, so its rules are copied from there. While a topic is subscribed it sends its events: every 250 ms, the newest position of every tag on `uwb:<map_id>`, from the same generator as the REST answers, and a service message of every device on `service`.
+- Writes behave like the backend: what `PATCH` leaves alone and rejects, the checks of an uploaded image, the scale a new image clears, the order of the placement checks, what deleting a map cascades to.
+- The WebSocket handler (`src/mocks/handlers/ws.ts`) follows `backend/src/ips/realtime/ws`: `connected`, `ping`/`pong`, subscriptions and the same validation errors. Orval generates no schemas for WebSocket messages, so its rules are copied from there. While a topic is subscribed it sends its events: every 250 ms the newest position of every tag on `uwb:<map_id>`, from the same generator as the REST answers, and every 5 s a service message of every device on `service`.
 
 ```text
 src/mocks/
@@ -133,7 +131,7 @@ src/mocks/
 └── assets/           the floor plan of the first mock map
 ```
 
-Maps, images, positioning configs, devices and Wi-Fi networks live in `db` and change with writes until the page is reloaded. Telemetry, tag positions and Wi-Fi and UWB measurements are generated when asked for, so they stay relative to now, and only for entities still in `db`.
+Maps, images, positioning configs, devices and Wi-Fi networks live in `db` and change with writes until the page is reloaded. Telemetry, tag positions, Wi-Fi measurements and scans are generated when asked for, so they stay relative to now, and only for entities still in `db`.
 
 Scenarios, picked under Settings → Mock API scenario (shown on the dev server with mocks on), or for one page with `?mock=` in the address. The worker reads the scenario when it starts, so a change reloads the page:
 
@@ -165,9 +163,7 @@ What the app keeps in the browser falls into three kinds, and the kind is part o
 | `ips.view.layers`          | `src/stores/ui/map-layers-store.ts`     | Which map layers are visible                                            |
 | `ips.view.heatmap`         | `src/stores/ui/heatmap-store.ts`        | Chosen network and channel, and the switches of the heatmap sections    |
 | `ips.view.sidebar`         | `src/stores/ui/sidebar-store.ts`        | Which sections and rows are open                                        |
-| `ips.workspace.floor-plan` | `src/lib/storage/floor-plan-storage.ts` | The open floor plan: a map id, or the name and scale of a local file    |
-
-The bytes of a local floor plan file do not fit into `localStorage`. They are in IndexedDB: database `ips.workspace`, store `floor-plan-files`.
+| `ips.workspace.floor-plan` | `src/lib/storage/floor-plan-storage.ts` | The open floor plan: its map id                                         |
 
 A value added to the Settings dialog goes to `useSettingsStore`. A switch in a sidebar or on the map goes to the store of its feature. Of server data only ids are stored. Every store checks what it reads back, so a value from an older version falls back to its default. `index.html` reads the theme from `ips.settings` before the app loads.
 
@@ -198,12 +194,12 @@ const pong = await request({ type: 'ping' })
 
 The server sends two independent events, handled separately:
 
-| Topic          | Event     | Hook               | Written to                                                       |
-| -------------- | --------- | ------------------ | ---------------------------------------------------------------- |
-| `uwb:<map_id>` | `uwb`     | `useUwbEvents`     | the newest position of the tag (`latestTagPositionParams`)       |
-| `service`      | `service` | `useServiceEvents` | the newest service message of the device (`latestServiceParams`) |
+| Topic          | Event     | Hook               | Written to                                                   |
+| -------------- | --------- | ------------------ | ------------------------------------------------------------ |
+| `uwb:<map_id>` | `uwb`     | `useUwbEvents`     | the tag's entry in the newest positions of the map           |
+| `service`      | `service` | `useServiceEvents` | `state` and `last_seen_at` of the device in the device lists |
 
-An event carries the same model as the REST answer, so it goes into the TanStack Query cache under the key of that query, and the components read it as if it came from REST. The query parameters are built in one function in `src/lib/` that the query and the event hook share, so the keys cannot drift apart. The server does not replay events: the queries keep a refetch from `useFallbackRefetchInterval`, 60 s while the WebSocket is open and 15 s while it is not. Do not put high-frequency events in `useState`.
+An event carries the models of the REST answers, so it goes into the TanStack Query cache of the matching query, and the components read it as if it came from REST. The server does not replay events: once a query has data it keeps a refetch from `useFallbackRefetchInterval`, 60 s while the WebSocket is open and 15 s while it is not. Do not put high-frequency events in `useState`.
 
 `request` adds an `id` and waits for the reply with the same `request_id`. It rejects with a `WsError` (`src/api/error.ts`), shaped like `ApiError`: `kind` is `server` (the server answered with an `ErrorMessage`, kept in `body`, with `code` and `details`), `timeout` (no reply within 10 s) or `disconnected`. `messageId` is the `id` the client gave the message, not a request id from the backend logs. `errorMessage(error)` turns it into text, as for REST. It can serve as a `mutationFn` for `useMutation`. Each client message type has a reply type in `WsReplies` in the store. A new client message type will not compile until it gets an entry there.
 

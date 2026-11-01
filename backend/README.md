@@ -36,7 +36,7 @@ uv run ips
 | `docker compose stop`                       | Stop the containers                                     |
 | `docker compose down`                       | Remove the containers, keep the data                    |
 | `docker compose down -v`                    | Remove the containers and the database volume (wipe DB) |
-| `docker compose exec api seed`              | Seed the test map, devices and networks                 |
+| `docker compose exec api seed`              | Seed the test map, devices, networks and telemetry      |
 | `docker compose exec db psql -U ips -d ips` | psql shell (user and database from `.env`)              |
 
 ## uv

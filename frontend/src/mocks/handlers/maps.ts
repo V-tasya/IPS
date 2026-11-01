@@ -2,7 +2,6 @@ import { http } from 'msw'
 
 import {
   CreateMapBody,
-  DeleteMapImageParams,
   DeleteMapParams,
   GetMapImageParams,
   GetMapParams,
@@ -11,15 +10,15 @@ import {
   UpdateMapBody,
   UpdateMapParams
 } from '@/api/generated/maps/maps.zod'
-import type { MapResponse } from '@/api/generated/model'
 import { db, deleteMap, now } from '@/mocks/db/db'
-import { mapImageNotFound, mapImageTooLarge, mapImageType, mapNotFound } from '@/mocks/http/errors'
+import { withMapSize } from '@/mocks/fixtures/maps'
+import { mapImageSize, mapImageTooLarge, mapImageType, mapNotFound } from '@/mocks/http/errors'
 import { created, file, json, latency, noContent } from '@/mocks/http/responses'
 import { api } from '@/mocks/http/routes'
-import { validate } from '@/mocks/http/validation'
+import { validate, validationFailed } from '@/mocks/http/validation'
 
 // MAX_IMAGE_BYTES of the backend.
-const MAX_IMAGE_BYTES = 50 * 1024 * 1024
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
 // image_media_type of the backend: the type comes from the first bytes, not from the upload.
 function imageMediaType(data: ArrayBuffer) {
@@ -39,10 +38,32 @@ function imageMediaType(data: ArrayBuffer) {
   return null
 }
 
-function withImage(map: MapResponse, hasImage: boolean): MapResponse {
-  const updated = { ...map, has_image: hasImage, updated_at: now() }
-  db.maps.set(map.id, updated)
-  return updated
+async function imageSize(data: ArrayBuffer, mediaType: string) {
+  const url = URL.createObjectURL(new Blob([data], { type: mediaType }))
+  try {
+    const image = new Image()
+    image.src = url
+    await image.decode()
+    return { width: image.naturalWidth, height: image.naturalHeight }
+  } catch {
+    return null
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
+// What the backend reads from an upload, or the response it fails with.
+async function readImage(upload: Blob) {
+  const data = await upload.arrayBuffer()
+  if (data.byteLength > MAX_IMAGE_BYTES) {
+    return mapImageTooLarge()
+  }
+  const mediaType = imageMediaType(data)
+  if (!mediaType) {
+    return mapImageType()
+  }
+  const size = await imageSize(data, mediaType)
+  return size ? { data, mediaType, ...size } : mapImageSize()
 }
 
 export const mapHandlers = [
@@ -53,20 +74,28 @@ export const mapHandlers = [
 
   http.post(api('/maps'), async ({ request }) => {
     await latency()
-    const input = await validate({ body: { schema: CreateMapBody, request } })
+    const input = await validate({ body: { schema: CreateMapBody, request, multipart: true } })
     if (!input.ok) {
       return input.response
     }
 
+    const image = await readImage(input.body.file)
+    if (image instanceof Response) {
+      return image
+    }
+
     const timestamp = now()
-    const map: MapResponse = {
+    const map = withMapSize({
       id: crypto.randomUUID(),
-      ...input.body,
-      has_image: false,
+      name: input.body.name,
+      image_width_px: image.width,
+      image_height_px: image.height,
+      meters_per_pixel: null,
       created_at: timestamp,
       updated_at: timestamp
-    }
+    })
     db.maps.set(map.id, map)
+    db.images.set(map.id, { kind: 'upload', data: image.data, mediaType: image.mediaType })
     return created(map)
   }),
 
@@ -81,7 +110,7 @@ export const mapHandlers = [
     return map ? json(map) : mapNotFound()
   }),
 
-  // A missing field and `null` both leave the value as it is.
+  // PatchBody of the backend: a field left out keeps its value, and `null` is an error.
   http.patch(api('/maps/:map_id'), async ({ params, request }) => {
     await latency()
     const input = await validate({
@@ -92,15 +121,28 @@ export const mapHandlers = [
       return input.response
     }
 
+    const nulls = Object.entries(input.body).filter(([, value]) => value === null)
+    if (nulls.length > 0) {
+      return validationFailed(
+        nulls.map(([field]) => ({
+          field,
+          message: 'Value error, Must not be null',
+          type: 'value_error'
+        }))
+      )
+    }
+
     const map = db.maps.get(input.params.map_id)
     if (!map) {
       return mapNotFound()
     }
 
-    const changes = Object.fromEntries(
-      Object.entries(input.body).filter(([, value]) => value !== null && value !== undefined)
-    )
-    const updated: MapResponse = { ...map, ...changes, updated_at: now() }
+    const updated = withMapSize({
+      ...map,
+      name: input.body.name ?? map.name,
+      meters_per_pixel: input.body.meters_per_pixel ?? map.meters_per_pixel,
+      updated_at: now()
+    })
     db.maps.set(map.id, updated)
     return json(updated)
   }),
@@ -126,12 +168,9 @@ export const mapHandlers = [
       return input.response
     }
 
-    if (!db.maps.has(input.params.map_id)) {
-      return mapNotFound()
-    }
     const image = db.images.get(input.params.map_id)
     if (!image) {
-      return mapImageNotFound()
+      return mapNotFound()
     }
 
     const { data, mediaType } =
@@ -144,7 +183,7 @@ export const mapHandlers = [
     return file(data, mediaType)
   }),
 
-  // The backend checks the size and the type of the file before it looks for the map.
+  // The backend checks the file before it looks for the map, and a new image clears the scale.
   http.put(api('/maps/:map_id/image'), async ({ params, request }) => {
     await latency()
     const input = await validate({
@@ -155,36 +194,24 @@ export const mapHandlers = [
       return input.response
     }
 
-    const data = await input.body.file.arrayBuffer()
-    if (data.byteLength > MAX_IMAGE_BYTES) {
-      return mapImageTooLarge()
-    }
-    const mediaType = imageMediaType(data)
-    if (!mediaType) {
-      return mapImageType()
+    const image = await readImage(input.body.file)
+    if (image instanceof Response) {
+      return image
     }
     const map = db.maps.get(input.params.map_id)
     if (!map) {
       return mapNotFound()
     }
 
-    db.images.set(map.id, { kind: 'upload', data, mediaType })
-    return json(withImage(map, true))
-  }),
-
-  http.delete(api('/maps/:map_id/image'), async ({ params }) => {
-    await latency()
-    const input = await validate({ params: { schema: DeleteMapImageParams, value: params } })
-    if (!input.ok) {
-      return input.response
-    }
-
-    const map = db.maps.get(input.params.map_id)
-    if (!map) {
-      return mapNotFound()
-    }
-
-    db.images.delete(map.id)
-    return json(withImage(map, false))
+    const updated = withMapSize({
+      ...map,
+      image_width_px: image.width,
+      image_height_px: image.height,
+      meters_per_pixel: null,
+      updated_at: now()
+    })
+    db.maps.set(map.id, updated)
+    db.images.set(map.id, { kind: 'upload', data: image.data, mediaType: image.mediaType })
+    return json(updated)
   })
 ]

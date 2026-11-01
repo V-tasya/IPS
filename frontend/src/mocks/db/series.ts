@@ -1,17 +1,16 @@
 import type {
+  DeviceResponse,
   TagPositionResponse,
   TelemetryMessageResponse,
-  UwbMeasurementResponse,
-  WifiMeasurementResponse
+  WifiMeasurementResponse,
+  WifiNetworkResponse,
+  WifiScanResponse
 } from '@/api/generated/model'
 import { db } from '@/mocks/db/db'
-import {
-  mockLatestTagPosition,
-  mockTagPositions,
-  mockUwbMeasurements
-} from '@/mocks/fixtures/positioning'
+import { MOCK_MAP_ID } from '@/mocks/fixtures/maps'
+import { mockLatestTagPosition, mockTagPositions } from '@/mocks/fixtures/positioning'
 import { mockServiceMessage, mockTelemetry } from '@/mocks/fixtures/telemetry'
-import { mockWifiMeasurements } from '@/mocks/fixtures/wifi-networks'
+import { mockWifiMeasurements, mockWifiScans } from '@/mocks/fixtures/wifi-networks'
 
 // Time series are generated when asked for, so they stay relative to now. They only exist for
 // entities that are still in the database, as the backend's foreign keys would have it.
@@ -22,6 +21,18 @@ export function telemetryOf(deviceId: string): TelemetryMessageResponse[] {
 
 export function serviceMessageOf(deviceId: string): TelemetryMessageResponse | null {
   return db.devices.has(deviceId) ? mockServiceMessage(deviceId) : null
+}
+
+// The backend reads the state and when the device was last seen from its telemetry.
+export function withDeviceState(device: DeviceResponse): DeviceResponse {
+  const messages = telemetryOf(device.id)
+  const service = messages.find((message) => message.state !== null)
+
+  return {
+    ...device,
+    state: service?.state ? { ...service.state, reported_at: service.reported_at } : null,
+    last_seen_at: messages.at(0)?.reported_at ?? null
+  }
 }
 
 function tagIds() {
@@ -46,10 +57,33 @@ export function tagPositionsOf(mapId: string, deviceId: string | null): TagPosit
   return tags.size === 0 ? [] : mockTagPositions(mapId, deviceId)
 }
 
-export function wifiMeasurementsOf(networkId: string): WifiMeasurementResponse[] {
-  return db.networks.has(networkId) ? mockWifiMeasurements(networkId) : []
+export function wifiMeasurementsOf(networkId: string, at = Date.now()): WifiMeasurementResponse[] {
+  return db.networks.has(networkId) ? mockWifiMeasurements(networkId, at) : []
 }
 
-export function uwbMeasurements(): UwbMeasurementResponse[] {
-  return mockUwbMeasurements([...db.devices.values()])
+export function withLastMeasurement(
+  network: WifiNetworkResponse,
+  at = Date.now()
+): WifiNetworkResponse {
+  const latest = wifiMeasurementsOf(network.id, at).at(0)
+
+  return {
+    ...network,
+    last_measurement: latest ? { rssi_dbm: latest.rssi_dbm, measured_at: latest.measured_at } : null
+  }
+}
+
+// All the scans are on the first map. With a map, only the networks measured on it are listed.
+export function wifiNetworksOf(mapId: string | null): WifiNetworkResponse[] {
+  const at = Date.now()
+  const networks = [...db.networks.values()].map((network) => withLastMeasurement(network, at))
+  if (mapId === null) {
+    return networks
+  }
+
+  return mapId === MOCK_MAP_ID ? networks.filter((network) => network.last_measurement) : []
+}
+
+export function wifiScansOf(mapId: string): WifiScanResponse[] {
+  return mapId === MOCK_MAP_ID ? mockWifiScans(new Set(db.networks.keys())) : []
 }

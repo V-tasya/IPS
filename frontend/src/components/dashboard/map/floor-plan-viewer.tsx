@@ -127,6 +127,7 @@ export function FloorPlanViewer({
               contextMenu={
                 <MapContextMenuContent
                   anchors={anchors}
+                  scaled={tools.calibration !== null}
                   measuring={tools.hasMeasurement}
                   onPlace={(id) => interaction.placeDevice(id, contextPointRef.current)}
                   onMeasure={() => tools.beginMeasure(contextPointRef.current)}

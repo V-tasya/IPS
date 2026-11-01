@@ -1,5 +1,6 @@
-import type { WifiMeasurementResponse, WifiNetworkResponse } from '@/api/generated/model'
+import type { WifiNetworkResponse } from '@/api/generated/model'
 import { formatMac } from '@/lib/format'
+import { isNewer } from '@/lib/time'
 
 export type WifiSignalLevel = 0 | 1 | 2 | 3 | 4
 
@@ -81,15 +82,15 @@ export function wifiHeatmapOptions(
   })
 }
 
-export function latestScanId(
-  measurements: Iterable<WifiMeasurementResponse | null | undefined>
-): string | null {
-  let latest: WifiMeasurementResponse | null = null
-  for (const measurement of measurements) {
-    if (measurement && (!latest || measurement.measured_at > latest.measured_at)) {
-      latest = measurement
+// When the newest scan was taken. The measurements of one scan share this time.
+export function latestScanTime(networks: WifiNetworkResponse[]) {
+  let latest: string | undefined
+  for (const network of networks) {
+    const measuredAt = network.last_measurement?.measured_at
+    if (measuredAt && isNewer(measuredAt, latest)) {
+      latest = measuredAt
     }
   }
 
-  return latest?.telemetry_message_id ?? null
+  return latest
 }

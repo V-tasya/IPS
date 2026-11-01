@@ -58,42 +58,26 @@ export function FloorPlanPicker() {
             or
             <span aria-hidden className="h-px flex-1 bg-border" />
           </div>
-          <div className="space-y-1.5">
-            <Select
-              value={chosenMap?.id ?? ''}
-              onValueChange={(mapId) => {
-                const map = maps.data.find((item) => item.id === mapId)
-                if (map) {
-                  void pickFloorPlanMap(map)
-                }
-              }}
-            >
-              <SelectTrigger
-                size="sm"
-                className="w-full"
-                aria-label="Choose an existing floor plan"
-              >
-                <SelectValue className="min-w-0" placeholder="Choose an existing one" />
-              </SelectTrigger>
-              <SelectContent>
-                {maps.data.map((map) => (
-                  <SelectItem key={map.id} value={map.id}>
-                    <span className="truncate">
-                      {map.name}
-                      {map.has_image ? null : (
-                        <span className="text-muted-foreground"> no image</span>
-                      )}
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {chosenMap ? (
-              <p className="text-xs text-muted-foreground">
-                {chosenMap.name} has no floor plan image.
-              </p>
-            ) : null}
-          </div>
+          <Select
+            value={chosenMap?.id ?? ''}
+            onValueChange={(mapId) => {
+              const map = maps.data.find((item) => item.id === mapId)
+              if (map) {
+                void pickFloorPlanMap(map)
+              }
+            }}
+          >
+            <SelectTrigger size="sm" className="w-full" aria-label="Choose an existing floor plan">
+              <SelectValue className="min-w-0" placeholder="Choose an existing one" />
+            </SelectTrigger>
+            <SelectContent>
+              {maps.data.map((map) => (
+                <SelectItem key={map.id} value={map.id}>
+                  <span className="truncate">{map.name}</span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </>
       ) : null}
     </div>

@@ -6,18 +6,20 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger
 } from '@/components/ui/context-menu'
-import { deviceLabel } from '@/lib/devices'
 
 const itemClass = 'cursor-pointer'
 
 export function MapContextMenuContent({
   anchors,
+  scaled,
   measuring,
   onPlace,
   onMeasure,
   onClearMeasure
 }: {
   anchors: DeviceResponse[]
+  // An anchor is placed in meters, so the map needs a scale first.
+  scaled: boolean
   measuring: boolean
   onPlace: (id: string) => void
   onMeasure: () => void
@@ -25,24 +27,28 @@ export function MapContextMenuContent({
 }) {
   return (
     <ContextMenuContent>
-      <ContextMenuSub>
-        <ContextMenuSubTrigger className={itemClass}>Place anchor</ContextMenuSubTrigger>
-        <ContextMenuSubContent>
-          {anchors.length === 0 ? (
-            <ContextMenuItem disabled>No anchors</ContextMenuItem>
-          ) : (
-            anchors.map((anchor) => (
-              <ContextMenuItem
-                key={anchor.id}
-                className={itemClass}
-                onSelect={() => onPlace(anchor.id)}
-              >
-                <span className="font-mono">{deviceLabel(anchor)}</span>
-              </ContextMenuItem>
-            ))
-          )}
-        </ContextMenuSubContent>
-      </ContextMenuSub>
+      {scaled ? (
+        <ContextMenuSub>
+          <ContextMenuSubTrigger className={itemClass}>Place anchor</ContextMenuSubTrigger>
+          <ContextMenuSubContent>
+            {anchors.length === 0 ? (
+              <ContextMenuItem disabled>No anchors</ContextMenuItem>
+            ) : (
+              anchors.map((anchor) => (
+                <ContextMenuItem
+                  key={anchor.id}
+                  className={itemClass}
+                  onSelect={() => onPlace(anchor.id)}
+                >
+                  <span className="font-mono">{anchor.name}</span>
+                </ContextMenuItem>
+              ))
+            )}
+          </ContextMenuSubContent>
+        </ContextMenuSub>
+      ) : (
+        <ContextMenuItem disabled>Set the scale to place anchors</ContextMenuItem>
+      )}
       <ContextMenuItem className={itemClass} onSelect={onMeasure}>
         Measure distance
       </ContextMenuItem>
