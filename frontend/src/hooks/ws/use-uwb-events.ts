@@ -1,14 +1,21 @@
 import { useQueryClient } from '@tanstack/react-query'
 
+import { getGetLatestTagPositionsQueryKey } from '@/api/generated/maps/maps'
 import type { TagPositionResponse } from '@/api/generated/model'
-import { getListTagPositionsQueryKey } from '@/api/generated/positioning/positioning'
 import { useWsMessage } from '@/hooks/ws/use-ws-message'
 import { useWsTopics } from '@/hooks/ws/use-ws-topics'
-import { latestTagPositionParams } from '@/lib/map/device-position'
 import { isNewer } from '@/lib/time'
 import { uwbTopic } from '@/lib/ws-topics'
 
-// Writes the tag positions of the map, as they are computed, into the cache of its REST queries.
+function withPosition(positions: TagPositionResponse[], position: TagPositionResponse) {
+  const current = positions.find((item) => item.device_id === position.device_id)
+
+  return isNewer(position.measured_at, current?.measured_at)
+    ? [...positions.filter((item) => item.device_id !== position.device_id), position]
+    : positions
+}
+
+// Writes the tag positions of the map, as they are computed, into the cache of its REST query.
 export function useUwbEvents(mapId: string) {
   const queryClient = useQueryClient()
   useWsTopics(mapId === '' ? [] : [uwbTopic(mapId)])
@@ -19,8 +26,8 @@ export function useUwbEvents(mapId: string) {
     }
 
     queryClient.setQueryData<TagPositionResponse[]>(
-      getListTagPositionsQueryKey(latestTagPositionParams(mapId, position.device_id)),
-      (current) => (isNewer(position.measured_at, current?.[0]?.measured_at) ? [position] : current)
+      getGetLatestTagPositionsQueryKey(mapId),
+      (positions) => positions && withPosition(positions, position)
     )
   })
 }

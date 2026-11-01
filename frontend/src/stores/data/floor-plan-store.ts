@@ -10,7 +10,7 @@ export type MapSource =
       naturalHeight: number
       // Set for the image of a map from the API. A file picked from disk belongs to no map.
       mapId: string | null
-      // Known for a map from the API, which stores its size in meters.
+      // Known for a map from the API that has a scale.
       metersPerPixel: number | null
     }
 

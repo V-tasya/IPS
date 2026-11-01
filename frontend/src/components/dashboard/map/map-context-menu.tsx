@@ -6,7 +6,6 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger
 } from '@/components/ui/context-menu'
-import { deviceLabel } from '@/lib/devices'
 
 const itemClass = 'cursor-pointer'
 
@@ -37,7 +36,7 @@ export function MapContextMenuContent({
                 className={itemClass}
                 onSelect={() => onPlace(anchor.id)}
               >
-                <span className="font-mono">{deviceLabel(anchor)}</span>
+                <span className="font-mono">{anchor.name}</span>
               </ContextMenuItem>
             ))
           )}

@@ -3,14 +3,15 @@ import { useEffect } from 'react'
 import { getListDevicesQueryKey } from '@/api/generated/devices/devices'
 import {
   deleteMap,
+  getGetLatestTagPositionsQueryKey,
   getGetMapQueryKey,
   getGetMapQueryOptions,
+  getGetWifiScansQueryKey,
   getListMapsQueryKey,
   updateMap
 } from '@/api/generated/maps/maps'
 import { updateMapBodyNameOneMax } from '@/api/generated/maps/maps.zod'
 import type { MapResponse } from '@/api/generated/model'
-import { getListTagPositionsQueryKey } from '@/api/generated/positioning/positioning'
 import { queryClient } from '@/api/query-client'
 import { mapImageUrl } from '@/hooks/api/use-maps'
 import {
@@ -92,10 +93,6 @@ async function openFloorPlanFile(file: File, name: string) {
 async function openFloorPlanMap(map: MapResponse) {
   useSelectionStore.getState().selectMap(map.id)
   writeStoredFloorPlan({ kind: 'map', mapId: map.id })
-  if (!map.has_image) {
-    useFloorPlanStore.getState().clearSource()
-    return
-  }
 
   const url = mapImageUrl(map.id)
   const size = await readImageSize(url)
@@ -106,7 +103,7 @@ async function openFloorPlanMap(map: MapResponse) {
     naturalWidth: size.width,
     naturalHeight: size.height,
     mapId: map.id,
-    metersPerPixel: map.width_m / size.width
+    metersPerPixel: map.width_m === null ? null : map.width_m / size.width
   })
 }
 
@@ -173,11 +170,16 @@ export function closeFloorPlan() {
 // tag positions measured on it. Throws, so the dialog that asked can tell why it failed.
 export async function deleteFloorPlan(mapId: string) {
   await deleteMap(mapId)
+  // Moves the active map off this one first, or its open queries would ask for a deleted map.
+  queryClient.setQueryData<MapResponse[]>(getListMapsQueryKey(), (maps) =>
+    maps?.filter((map) => map.id !== mapId)
+  )
   closeFloorPlan()
   queryClient.removeQueries({ queryKey: getGetMapQueryKey(mapId) })
+  queryClient.removeQueries({ queryKey: getGetLatestTagPositionsQueryKey(mapId) })
+  queryClient.removeQueries({ queryKey: getGetWifiScansQueryKey(mapId) })
   void queryClient.invalidateQueries({ queryKey: getListMapsQueryKey() })
   void queryClient.invalidateQueries({ queryKey: getListDevicesQueryKey() })
-  void queryClient.invalidateQueries({ queryKey: getListTagPositionsQueryKey() })
 }
 
 async function restoreFloorPlan() {

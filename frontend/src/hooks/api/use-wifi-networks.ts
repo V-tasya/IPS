@@ -1,43 +1,22 @@
-import { useQueries } from '@tanstack/react-query'
-
-import type { WifiMeasurementResponse } from '@/api/generated/model'
-import {
-  getListWifiMeasurementsQueryOptions,
-  useGetWifiNetwork,
-  useListWifiNetworks
-} from '@/api/generated/wifi-networks/wifi-networks'
+import { useGetWifiNetwork, useListWifiNetworks } from '@/api/generated/wifi-networks/wifi-networks'
+import { useActiveMap } from '@/hooks/api/use-maps'
 
 const SIGNAL_REFETCH_MS = 15_000
 
-function latestMeasurement(measurements: WifiMeasurementResponse[]) {
-  return measurements[0] ?? null
-}
-
+// The networks measured on the open map, each with its newest measurement there.
 export function useWifiNetworks() {
-  return useListWifiNetworks()
+  const { map, maps } = useActiveMap()
+
+  return useListWifiNetworks(map ? { map_id: map.id } : undefined, {
+    query: {
+      enabled: !maps.isPending,
+      refetchInterval: ({ state }) => (state.data === undefined ? false : SIGNAL_REFETCH_MS)
+    }
+  })
 }
 
 export function useWifiNetwork(networkId: string | null) {
   return useGetWifiNetwork(networkId ?? '', {
     query: { enabled: networkId !== null && networkId !== '' }
-  })
-}
-
-export function useWifiSignals(networkIds: readonly string[]) {
-  return useQueries({
-    queries: networkIds.map((networkId) =>
-      getListWifiMeasurementsQueryOptions(
-        networkId,
-        { limit: 1 },
-        { query: { select: latestMeasurement, refetchInterval: SIGNAL_REFETCH_MS } }
-      )
-    ),
-    combine: (results): Record<string, WifiMeasurementResponse | null | undefined> =>
-      Object.fromEntries(
-        results.map((result, index) => [
-          networkIds[index],
-          result.isPending ? undefined : (result.data ?? null)
-        ])
-      )
   })
 }

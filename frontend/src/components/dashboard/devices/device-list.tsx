@@ -6,7 +6,6 @@ import { DeviceRow } from '@/components/dashboard/devices/device-row'
 import { SidebarListState } from '@/components/dashboard/sidebar/sidebar-list-state'
 import { SidebarSection } from '@/components/dashboard/sidebar/sidebar-section'
 import { Accordion } from '@/components/ui/accordion'
-import { useDeviceStates } from '@/hooks/api/use-device-states'
 import { useDeviceList } from '@/hooks/api/use-devices'
 import { useMapDevices } from '@/hooks/map/use-map-devices'
 import { useSidebarStore } from '@/stores/ui/sidebar-store'
@@ -26,8 +25,6 @@ export function DeviceList() {
   const devices = useDeviceList()
   const openRows = useSidebarStore((state) => state.rows)
   const setOpenRow = useSidebarStore((state) => state.setOpenRow)
-  const deviceIds = useMemo(() => (devices.data ?? []).map((device) => device.id), [devices.data])
-  const states = useDeviceStates(deviceIds)
   const mapDevices = useMapDevices()
   const onMapIds = useMemo(() => new Set(mapDevices.map((item) => item.device.id)), [mapDevices])
 
@@ -51,12 +48,7 @@ export function DeviceList() {
             onValueChange={(deviceId) => setOpenRow(group.id, deviceId)}
           >
             {groupDevices?.map((device) => (
-              <DeviceRow
-                key={device.id}
-                device={device}
-                latest={states[device.id]}
-                onMap={onMapIds.has(device.id)}
-              />
+              <DeviceRow key={device.id} device={device} onMap={onMapIds.has(device.id)} />
             ))}
           </Accordion>
         </SidebarListState>

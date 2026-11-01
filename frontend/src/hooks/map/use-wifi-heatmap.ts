@@ -1,9 +1,8 @@
-import { useQueries } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
+import { useGetWifiScans } from '@/api/generated/maps/maps'
+import { getWifiScansQueryLimitMax } from '@/api/generated/maps/maps.zod'
 import type { WifiNetworkResponse } from '@/api/generated/model'
-import { useListTagPositions } from '@/api/generated/positioning/positioning'
-import { getListWifiMeasurementsQueryOptions } from '@/api/generated/wifi-networks/wifi-networks'
 import { useActiveMap } from '@/hooks/api/use-maps'
 import { useWifiNetworks } from '@/hooks/api/use-wifi-networks'
 import {
@@ -16,8 +15,8 @@ import { channelRanking, channelSamples } from '@/lib/wifi/channels'
 import { wifiAccessPoints, wifiHeatmapOptions } from '@/lib/wifi/networks'
 import { useHeatmapStore } from '@/stores/ui/heatmap-store'
 
-// The most one request returns. Older scans are left out until the lists are paged.
-const PAGE_SIZE = 500
+// Older scans are left out until the list is paged.
+const PAGE_SIZE = getWifiScansQueryLimitMax
 const NO_NETWORKS: WifiNetworkResponse[] = []
 
 export function useHeatmapNetworks() {
@@ -51,52 +50,34 @@ export function useHeatmapNetworks() {
   }
 }
 
-// A scan is where the tag was and how strong each network was there. A measurement and a tag
-// position belong together when they come from the same message. Every network is loaded, so
+// A scan is where the tag was and how strong each network was there. It carries every network, so
 // choosing another network or channel does not wait for a request.
 function useHeatmapScans(enabled: boolean) {
   const { map } = useActiveMap()
-  const networks = useWifiNetworks().data ?? NO_NETWORKS
-  const positions = useListTagPositions(
-    { map_id: map?.id ?? '', limit: PAGE_SIZE },
+  const scans = useGetWifiScans(
+    map?.id ?? '',
+    { limit: PAGE_SIZE },
     { query: { enabled: enabled && map !== null } }
   )
-  const measurements = useQueries({
-    queries: networks.map((network) =>
-      getListWifiMeasurementsQueryOptions(network.id, { limit: PAGE_SIZE }, { query: { enabled } })
-    ),
-    combine: (results) => results.map((result) => result.data)
-  })
 
   return useMemo(() => {
-    if (!map || !positions.data) {
+    if (!map || !scans.data) {
       return []
     }
 
-    const byPosition = new Map<string, HeatmapSamplePoint>()
-    const positionByMessage = new Map(
-      positions.data.map((position) => [position.telemetry_message_id, position])
-    )
-    for (const measurement of measurements.flatMap((items) => items ?? [])) {
-      const position = positionByMessage.get(measurement.telemetry_message_id)
-      if (!position) {
-        continue
+    return scans.data.flatMap((scan): HeatmapSamplePoint[] => {
+      const point = metersToUnit(scan, map)
+      if (!point) {
+        return []
       }
 
-      const reading = { networkId: measurement.wifi_network_id, rssi: measurement.rssi_dbm }
-      const scan = byPosition.get(position.id)
-      if (scan) {
-        scan.readings.push(reading)
-      } else {
-        byPosition.set(position.id, {
-          id: position.id,
-          ...metersToUnit(position, map),
-          readings: [reading]
-        })
-      }
-    }
-    return [...byPosition.values()]
-  }, [map, measurements, positions.data])
+      const readings = scan.readings.map((reading) => ({
+        networkId: reading.wifi_network_id,
+        rssi: reading.rssi_dbm
+      }))
+      return [{ id: scan.id, ...point, readings }]
+    })
+  }, [map, scans.data])
 }
 
 export function useHeatmapSamples(enabled: boolean) {

@@ -46,11 +46,12 @@ function check<T>(schema: ZodType<T> | undefined, value: unknown, details: Field
   return result.data
 }
 
+export function validationFailed(details: FieldError[]) {
+  return apiError(422, ErrorCode.validation_error, 'Request validation failed', details)
+}
+
 function invalid(details: FieldError[]): { ok: false; response: Response } {
-  return {
-    ok: false,
-    response: apiError(422, ErrorCode.validation_error, 'Request validation failed', details)
-  }
+  return { ok: false, response: validationFailed(details) }
 }
 
 // Checks the path, query and body against the Zod schemas Orval generates, all at once, like
