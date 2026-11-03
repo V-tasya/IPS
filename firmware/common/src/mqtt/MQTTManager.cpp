@@ -14,7 +14,7 @@ namespace common
 
     void MQTTManager::begin()
     {
-        logger.log(LOG_INFO, []()
+        logger.log(LOG_INFO, []() -> String128
                    { return F("(MQTTManager::begin) Initializing..."); });
 
         mqttClient.setServer(MQTT_SERVER, MQTT_PORT);
@@ -33,12 +33,12 @@ namespace common
         {
             if (!mqttReconnectTimer.running())
             {
-                logger.log(LOG_WARN, [this]()
+                logger.log(LOG_WARN, [this]() -> String256
                            { String256 buf;
-                        buf += F("(MQTTManager::tick) MQTT not connected. Attempting to reconnect to MQTT broker. Server: '");
-                        buf += MQTT_SERVER;
-                        buf += F("' Port: ");
-                        buf += MQTT_PORT;
+                        buf.add(F("(MQTTManager::tick) MQTT not connected. Attempting to reconnect to MQTT broker. Server: '"));
+                        buf.add(MQTT_SERVER);
+                        buf.add(F("' Port: "));
+                        buf.add(MQTT_PORT);
                         return buf; });
 
                 mqttReconnectTimer.start();
@@ -56,24 +56,24 @@ namespace common
                     mqttReconnectTimer.stop();
                     mqttClient.subscribe(mac.getEUI48Str());
 
-                    logger.log(LOG_INFO, [this]()
+                    logger.log(LOG_INFO, [this]() -> String256
                                { String256 buf;
-                    buf += F("(MQTTManager::tick) Successfully connected to MQTT broker. Server: '");
-                    buf += MQTT_SERVER;
-                    buf += F("' Port: ");
-                    buf += MQTT_PORT;
+                    buf.add(F("(MQTTManager::tick) Successfully connected to MQTT broker. Server: '"));
+                    buf.add(MQTT_SERVER);
+                    buf.add(F("' Port: "));
+                    buf.add(MQTT_PORT);
                     return buf; });
                 }
                 else
                 {
-                    logger.log(LOG_WARN, [this]()
+                    logger.log(LOG_WARN, [this]() -> String256
                                { String256 buf;
-                    buf += F("(MQTTManager::tick) Failed to connect to MQTT broker. Server: '");
-                    buf += MQTT_SERVER;
-                    buf += F("' Port: ");
-                    buf += MQTT_PORT;
-                    buf += F("' State: ");
-                    buf += mqttClient.state();
+                    buf.add(F("(MQTTManager::tick) Failed to connect to MQTT broker. Server: '"));
+                    buf.add(MQTT_SERVER);
+                    buf.add(F("' Port: "));
+                    buf.add(MQTT_PORT);
+                    buf.add(F("' State: "));
+                    buf.add(mqttClient.state());
                     return buf; });
                 }
             }
@@ -87,7 +87,7 @@ namespace common
 
     void MQTTManager::publishServiceTelemetry(const ServiceTelemetryDTO &payload)
     {
-        logger.log(LOG_DEBUG, []()
+        logger.log(LOG_DEBUG, []() -> String128
                    { return F("(MQTTManager::publishServiceTelemetry) Publishing service-telemetry payload to MQTT broker..."); });
 
         gson::Str rawJson;
@@ -102,18 +102,15 @@ namespace common
 
         const Text rawJsonStr = rawJson;
 
-        StringN<64> topic;
-        topic += F("ips/v1/device/");
-        topic += payload.macAddress.getEUI48Str();
-        topic += F("/service");
+        const StringN<64> topic = utils::makeTopic(topics::BASE, payload.macAddress.getEUI48Str(), topics::SERVICE_TELEMETRY);
 
-        logger.log(LOG_DEBUG, [&topic, &rawJsonStr]()
+        logger.log(LOG_DEBUG, [&topic, &rawJsonStr]() -> String256
                    { String256 buf;
-            buf += F("(MQTTManager::publishServiceTelemetry) Publishing to topic: '");
-            buf += topic;
-            buf += F("' Payload: '");
-            buf += rawJsonStr.c_str();
-            buf += F("'");
+            buf.add(F("(MQTTManager::publishServiceTelemetry) Publishing to topic: '"));
+            buf.add(topic);
+            buf.add(F("' Payload: '"));
+            buf.add(rawJsonStr.c_str());
+            buf.add(F("'"));
             return buf; });
 
         mqttClient.publish(topic.c_str(), rawJsonStr.c_str(), false);

@@ -4,6 +4,8 @@
 #include <GSON.h>
 #include <GTimer.h>
 #include <WiFi.h>
+#include "TopicUtils.h"
+#include "common/include/mqtt/MQTTTopics.h"
 #include "common/include/logger/Logger.h"
 #include "common/include/types/MacAddress.h"
 #include "common/include/dto/ServiceTelemetryDTO.h"
