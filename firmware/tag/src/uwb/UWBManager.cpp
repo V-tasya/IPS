@@ -10,7 +10,7 @@ namespace tag
 
     UWBManager::UWBManager(Logger &logger, const MacAddress &mac) : common::UWBManager(logger, mac),
                                                                     uwbState(UWBTagRadioState::Idle),
-                                                                    anchorManager(4, 1),
+                                                                    anchorManager(3, 3),
                                                                     scanAnchorsState(UWBScanAnchorsState::Idle),
                                                                     scanSession(UWB_SCAN_SESSION_DURATION_MS),
                                                                     rangingState(UWBRangingState::Idle),
@@ -40,7 +40,7 @@ namespace tag
             return false;
         }
 
-        anchorManager.clear(); // TODO: надо ли это тут
+        anchorManager.clear();
         scanSession.start();
         scanAnchorsState = UWBScanAnchorsState::Scanning;
 
