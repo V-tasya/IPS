@@ -97,6 +97,11 @@ size_t UWBAnchorManager::getActiveCount() const
     return activeCount;
 }
 
+uint8_t UWBAnchorManager::getMinRequiredCount() const
+{
+    return minRequiredCount;
+}
+
 bool UWBAnchorManager::isValid() const
 {
     return activeCount >= minRequiredCount;

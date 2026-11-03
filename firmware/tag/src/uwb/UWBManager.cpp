@@ -10,7 +10,7 @@ namespace tag
 
     UWBManager::UWBManager(Logger &logger, const MacAddress &mac) : common::UWBManager(logger, mac),
                                                                     uwbState(UWBTagRadioState::Idle),
-                                                                    anchorManager(4, 3), 
+                                                                    anchorManager(4, 1),
                                                                     scanAnchorsState(UWBScanAnchorsState::Idle),
                                                                     scanSession(UWB_SCAN_SESSION_DURATION_MS),
                                                                     rangingState(UWBRangingState::Idle),
@@ -26,7 +26,7 @@ namespace tag
         logger.log(LOG_DEBUG, []() -> String128
                    {
             String128 buf;
-            buf.add(F("(UWBManager::startScanAnchorsAsync) Starting asynchronous anchor scan..."));
+            buf.add(F("(UWBManager::startScanAnchorsAsync) Starting anchor scan cycle..."));
             return buf; });
 
         if (isBusy())
@@ -34,7 +34,7 @@ namespace tag
             logger.log(LOG_WARN, []() -> String128
                        {
                 String128 buf;
-                buf.add(F("(UWBManager::startScanAnchorsAsync) Cannot start anchor scan: UWB is busy."));
+                buf.add(F("(UWBManager::startScanAnchorsAsync) Cannot start anchor scan cycle: UWB is busy."));
                 return buf; });
 
             return false;
@@ -61,7 +61,7 @@ namespace tag
         logger.log(LOG_INFO, []() -> String128
                    {
             String128 buf;
-            buf.add(F("(UWBManager::startScanAnchorsAsync) Asynchronous anchor scan started."));
+            buf.add(F("(UWBManager::startScanAnchorsAsync) Anchor scan cycle started."));
             return buf; });
 
         return true;
@@ -120,47 +120,45 @@ namespace tag
     {
         scanSession.complete();
         anchorManager.tick();
-        if (anchorManager.isValid())
-        {
-            scanAnchorsState = UWBScanAnchorsState::Completed;
-        }
-        else
-        {
-            scanAnchorsState = UWBScanAnchorsState::Error;
-        }
 
+        const bool isValid = anchorManager.isValid();
+        const auto activeCount = anchorManager.getActiveCount();
+
+        scanAnchorsState = isValid ? UWBScanAnchorsState::Completed : UWBScanAnchorsState::Error;
         uwbState = UWBTagRadioState::Idle;
 
-        if (!anchorManager.isValid())
+        if (!isValid)
         {
-            logger.log(LOG_WARN, [this]() -> String128
+            logger.log(LOG_WARN, [this, activeCount]() -> String128
                        {
             String128 buf;
-            buf.add(F("(UWBManager::completeScanAnchors) Scan completed, but valid anchors count is insufficient: '"));
-            buf.add(anchorManager.getActiveCount());
+            buf.add(F("(UWBManager::completeScanAnchors) Anchor scan cycle completed, but active anchor count is insufficient. Active: '"));
+            buf.add(activeCount);
+            buf.add(F("', required: '"));
+            buf.add(anchorManager.getMinRequiredCount());
             buf.add(F("'"));
             return buf; });
         }
 
-        if (anchorManager.getActiveCount() > 0)
+        if (activeCount > 0)
         {
-            logger.log(LOG_DEBUG, [this]() -> String256
+            logger.log(LOG_DEBUG, [this, activeCount]() -> String256
                        {
-                            String256 buf;
-                            buf.add(F("(UWBManager::completeScanAnchors) Total anchors: '"));
-                            buf.add(anchorManager.getActiveCount());       
-                            buf.add(F("'\nAnchor list:\n"));   
+            String256 buf;
+            buf.add(F("(UWBManager::completeScanAnchors) Anchor scan cycle completed. Total active anchors: '"));
+            buf.add(activeCount);       
+            buf.add(F("'\nAnchor list:\n"));   
 
-                           for (const auto& anchor : anchorManager)
-                            {
-                                buf.add(F("Mac: '"));
-                                buf.add(anchor.macAddress.getEUI48Str());
-                                buf.add(F("'\nShortMac: '"));
-                                buf.add(anchor.macAddress.getShortMacStr());
-                                buf.add(F("'\n\n")); 
-                            }
+            for (const auto& anchor : anchorManager)
+            {
+                buf.add(F("Mac: '"));
+                buf.add(anchor.macAddress.getEUI48Str());
+                buf.add(F("'\nShortMac: '"));
+                buf.add(anchor.macAddress.getShortMacStr());
+                buf.add(F("'\n\n")); 
+            }
 
-                            return buf; });
+            return buf; });
         }
     }
 
@@ -169,43 +167,45 @@ namespace tag
         scanSession.reset();
         anchorManager.tick();
 
-        if (anchorManager.isValid())
-        {
-            scanAnchorsState = UWBScanAnchorsState::Completed;
-        }
-        else
-        {
-            scanAnchorsState = UWBScanAnchorsState::Error;
-        }
+        const bool isValid = anchorManager.isValid();
+        const auto activeCount = anchorManager.getActiveCount();
+        const auto minRequired = anchorManager.getMinRequiredCount();
+
+        scanAnchorsState = UWBScanAnchorsState::Error;
         uwbState = UWBTagRadioState::Idle;
 
-        logger.log(anchorManager.isValid() ? LOG_WARN : LOG_ERROR, [this]() -> String128
+        logger.log(isValid ? LOG_WARN : LOG_ERROR, [this, activeCount, minRequired]() -> String128
                    {
-                String128 buf;
-                buf.add(F("(UWBManager::failScanAnchors) Anchor scan failed (timeout). Total anchors: '"));
-                buf.add(anchorManager.getActiveCount());       
-                buf.add(F("'"));   
-                return buf; });
+                    String128 buf;
+                    buf.add(F("(UWBManager::failScanAnchors) Anchor scan cycle failed (timeout). Active anchors: '"));
+                    buf.add(activeCount);
+                    buf.add(F("', required: '"));
+                    buf.add(minRequired);
+                    buf.add(F("'"));
+                    return buf; });
 
-        if (anchorManager.getActiveCount() > 0)
+        if (activeCount > 0)
         {
-            logger.log(LOG_DEBUG, [this]() -> String256
+            logger.log(LOG_DEBUG, [this, activeCount]() -> String256
                        {
-                            String256 buf;
-                            buf.add(F("Anchor list:\n"));     
+            String256 buf;
+            buf.add(F("(UWBManager::failScanAnchors) Anchor scan cycle failed (timeout). Total active anchors: '"));
+            buf.add(activeCount);       
+            buf.add(F("'\nAnchor list:\n"));     
 
-                            for (const auto& anchor : anchorManager)
-                            {
-                                buf.add(F("Mac: '"));
-                                buf.add(anchor.macAddress.getEUI48Str());
-                                buf.add(F("'\n"));
-                                buf.add(F("ShortMac: '"));
-                                buf.add(anchor.macAddress.getShortMacStr());
-                                buf.add(F("'\n"));
-                            }
+            for (const auto& anchor : anchorManager)
+            {
+                buf.add(F("Mac: '"));
+                buf.add(anchor.macAddress.getEUI48Str());
+                buf.add(F("'\nShortMac: '"));
+                buf.add(anchor.macAddress.getShortMacStr());
+                buf.add(F("'\n\n"));
+            }
 
-                            return buf; });
+            return buf; });
         }
+
+        DW1000Ng::forceTRxOff();
     }
 
     bool UWBManager::startRangingAnchorsAsync()
@@ -213,7 +213,7 @@ namespace tag
         logger.log(LOG_DEBUG, []() -> String128
                    {
             String128 buf;
-            buf.add(F("(UWBManager::startRangingAnchorsAsync) Starting asynchronous ranging..."));
+            buf.add(F("(UWBManager::startRangingAnchorsAsync) Starting ranging cycle..."));
             return buf; });
 
         if (isBusy())
@@ -221,7 +221,7 @@ namespace tag
             logger.log(LOG_WARN, []() -> String128
                        {
                 String128 buf;
-                buf.add(F("(UWBManager::startRangingAnchorsAsync) Cannot start ranging: UWB is busy."));
+                buf.add(F("(UWBManager::startRangingAnchorsAsync) Cannot start ranging cycle: UWB is busy."));
                 return buf; });
             return false;
         }
@@ -231,7 +231,7 @@ namespace tag
             logger.log(LOG_WARN, []() -> String128
                        {
                 String128 buf;
-                buf.add(F("(UWBManager::startRangingAnchorsAsync) Cannot start ranging: No active anchors available."));
+                buf.add(F("(UWBManager::startRangingAnchorsAsync) Cannot start ranging cycle: no active anchors available."));
                 return buf; });
             return false;
         }
@@ -246,7 +246,7 @@ namespace tag
         logger.log(LOG_INFO, [this]() -> String128
                    {
             String128 buf;
-            buf.add(F("(UWBManager::startRangingAnchorsAsync) Asynchronous ranging started with "));
+            buf.add(F("(UWBManager::startRangingAnchorsAsync) Ranging cycle started with "));
             buf.add(anchorManager.getActiveCount());
             buf.add(F(" anchors."));
             return buf; });
@@ -262,7 +262,7 @@ namespace tag
             logger.log(LOG_WARN, []() -> String128
                        {
                 String128 buf;
-                buf.add(F("(UWBManager::getRangingAsyncResults) Ranging has not been started."));
+                buf.add(F("(UWBManager::getRangingAsyncResults) Ranging cycle has not been started."));
                 return buf; });
             return {};
         }
@@ -272,7 +272,7 @@ namespace tag
             logger.log(LOG_INFO, []() -> String128
                        {
                 String128 buf;
-                buf.add(F("(UWBManager::getRangingAsyncResults) Asynchronous ranging is still running."));
+                buf.add(F("(UWBManager::getRangingAsyncResults) Ranging cycle is still running."));
                 return buf; });
             return {};
         }
@@ -282,7 +282,7 @@ namespace tag
             logger.log(LOG_ERROR, []() -> String128
                        {
                 String128 buf;
-                buf.add(F("(UWBManager::getRangingAsyncResults) Asynchronous ranging failed."));
+                buf.add(F("(UWBManager::getRangingAsyncResults) Ranging cycle failed."));
                 return buf; });
             return {};
         }
@@ -309,23 +309,34 @@ namespace tag
         if (rangingAnchorIndex >= anchorManager.getActiveCount())
         {
             anchorManager.tick();
-            rangingState = UWBRangingState::Completed;
+
+            const auto resultsCount = rangingResults.size();
+            const bool isSuccess = (resultsCount > 0);
+
+            rangingState = isSuccess ? UWBRangingState::Completed : UWBRangingState::Error;
             uwbState = UWBTagRadioState::Idle;
 
-            logger.log(LOG_INFO, [this]() -> String128
+            logger.log(isSuccess ? LOG_INFO : LOG_ERROR, [this, resultsCount, isSuccess]() -> String128
                        {
-                            String128 buf;
-                            buf.add(F("(UWBManager::nextRangingAnchor) Ranging finished with '"));
-                            buf.add(rangingResults.size());
-                            buf.add(F("' successful measurement(s)."));
-                            return buf; });
+            String128 buf;
+            if (isSuccess)
+            {
+                buf.add(F("(UWBManager::nextRangingAnchor) Ranging cycle completed. Successful anchor sessions: '"));
+                buf.add(resultsCount);
+                buf.add(F("'"));
+            }
+            else
+            {
+                buf.add(F("(UWBManager::nextRangingAnchor) Ranging cycle failed: no valid anchor session responses received."));
+            }
+            return buf; });
 
             if (!rangingResults.empty())
             {
                 logger.log(LOG_DEBUG, [this]() -> String256
                            {
                             String256 buf;
-                            buf.add(F("Ranging results list:\n"));
+                            buf.add(F("Ranging cycle results:\n"));
 
                             for (const auto& result : rangingResults)
                             {
@@ -369,7 +380,7 @@ namespace tag
         logger.log(LOG_DEBUG, [this]() -> String128
                    {
         String128 buf;
-        buf.add(F("(UWBManager::completeRangingAnchor) Ranging step completed for anchor: '"));
+        buf.add(F("(UWBManager::completeRangingAnchor) Ranging session completed with anchor: ShortMac: '"));
         buf.add(rangingAnchorMacAddress.getShortMacStr());
         buf.add(F("'"));
         return buf; });
@@ -383,11 +394,13 @@ namespace tag
         rangingSession.reset();
         logger.log(LOG_WARN, [this]() -> String128
                    {
-            String128 buf;
-            buf.add(F("(UWBManager::failRangingAnchor) Ranging step timed out for anchor: '"));
-            buf.add(rangingAnchorMacAddress.getShortMacStr());
-            buf.add(F("'"));
-            return buf; });
+        String128 buf;
+        buf.add(F("(UWBManager::failRangingAnchor) Ranging session failed (timeout) with anchor: ShortMac='"));
+        buf.add(rangingAnchorMacAddress.getShortMacStr());
+        buf.add(F("'"));
+        return buf; });
+
+        DW1000Ng::forceTRxOff();
 
         ++rangingAnchorIndex;
         nextRangingAnchor();

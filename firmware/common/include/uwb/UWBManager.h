@@ -56,15 +56,15 @@ namespace common
         inline constexpr static device_configuration_t DEFAULT_CONFIG = {
             false,
             true,
+            false,  
             true,
             true,
-            false,
             SFDMode::STANDARD_SFD,
             Channel::CHANNEL_5,
-            DataRate::RATE_850KBPS,
-            PulseFrequency::FREQ_16MHZ,
+            DataRate::RATE_110KBPS,
+            PulseFrequency::FREQ_64MHZ,
             PreambleLength::LEN_512,
-            PreambleCode::CODE_4};
+            PreambleCode::CODE_3};
 
         inline constexpr static interrupt_configuration_t DEFAULT_INTERRUPT_CONFIG = {
             true,

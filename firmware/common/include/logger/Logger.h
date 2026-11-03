@@ -2,12 +2,18 @@
 #include <Arduino.h>
 #include <StringN.h>
 
-enum LogLevel
+
+#ifndef LOGGER_LEVEL
+#define LOGGER_LEVEL LOG_INFO | LOG_WARN | LOG_DEBUG | LOG_ERROR
+#endif
+
+enum LogLevel : uint8_t
 {
-    LOG_INFO,
-    LOG_WARN,
-    LOG_ERROR,
-    LOG_DEBUG,
+    LOG_INFO = 0x01,
+    LOG_WARN = 0x02,
+    LOG_DEBUG = 0x04,
+    LOG_ERROR = 0x08,
+    LOG_NONE= 0x00,
 };
 
 class Logger

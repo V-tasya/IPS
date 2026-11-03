@@ -36,9 +36,11 @@ public:
     const_iterator end() const;
 
     size_t getActiveCount() const;
+    uint8_t getMinRequiredCount() const;
     uint8_t getErrorsCount(uint16_t shortMacAddress) const;
-    bool exists(uint16_t shortMacAddress) const;
     MacAddress getMacAddress(uint16_t shortMacAddress) const;
+
+    bool exists(uint16_t shortMacAddress) const;
 
 private:
     std::array<AnchorInfo, UWB_ANCHOR_MANAGER_MAX_ANCHORS> anchors;
