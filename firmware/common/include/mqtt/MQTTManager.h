@@ -12,6 +12,14 @@
 #define MQTT_SERVER "broker.mqtt-dashboard.com"
 #endif
 
+#ifndef MQTT_USERNAME
+#define MQTT_USERNAME ""
+#endif
+
+#ifndef MQTT_PASSWORD
+#define MQTT_PASSWORD ""
+#endif
+
 #ifndef MQTT_PORT
 #define MQTT_PORT 1883
 #endif

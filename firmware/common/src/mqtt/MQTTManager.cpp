@@ -47,7 +47,11 @@ namespace common
 
             if (mqttReconnectTimer.tick())
             {
-                if (mqttClient.connect(mac.getEUI48Str()))
+                const char *user = (MQTT_USERNAME[0] != '\0') ? MQTT_USERNAME : NULL;
+                const char *pass = (MQTT_PASSWORD[0] != '\0') ? MQTT_PASSWORD : NULL;
+                auto clientId = mac.getEUI48Str();
+
+                if (mqttClient.connect(clientId, user, pass))
                 {
                     mqttReconnectTimer.stop();
                     mqttClient.subscribe(mac.getEUI48Str());
