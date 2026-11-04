@@ -17,11 +17,14 @@ namespace tag
     {
         common::MQTTManager::begin();
 
-        mqttClient.setCallback([this](char *topic, uint8_t *payload, unsigned int length)
-                               { receiveCallback(topic, payload, length); });
-
         logger.log(LOG_INFO, []() -> String128
                    { return F("(MQTTManager::begin) initialized."); });
+    }
+
+    void MQTTManager::subscribeToTopics()
+    {
+        const StringN<64> topic = common::utils::makeTopic(topics::BASE, mac.getEUI48Str(), topics::SCAN_CONFIG);
+        mqttClient.subscribe(topic.c_str());
     }
 
     void MQTTManager::receiveCallback(char *topic, uint8_t *payload, unsigned int length)

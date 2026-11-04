@@ -8,7 +8,7 @@ namespace common
         return instance;
     }
 
-    MQTTManager::MQTTManager(Logger &logger, const MacAddress &mac) : logger(logger), mac(mac), mqttClient(wifiClient), mqttReconnectTimer(MQTT_RECONNECT_INTERVAL, false, GTMode::Interval)
+    MQTTManager::MQTTManager(Logger &logger, const MacAddress &mac) : logger(logger), mac(mac), mqttClient(wifiClient), mqttReconnectTimer(MQTT_RECONNECT_INTERVAL_MS, false, GTMode::Interval)
     {
     }
 
@@ -19,8 +19,10 @@ namespace common
 
         mqttClient.setServer(MQTT_SERVER, MQTT_PORT);
         mqttClient.setBufferSize(MQTT_BUFFER_SIZE);
-        mqttClient.setSocketTimeout(MQTT_SOCKET_TIMEOUT);
-        mqttClient.setKeepAlive(MQTT_KEEPALIVE);
+        mqttClient.setSocketTimeout(MQTT_SOCKET_TIMEOUT_SEC);
+        mqttClient.setKeepAlive(MQTT_KEEPALIVE_SEC);
+        mqttClient.setCallback([this](char *topic, uint8_t *payload, unsigned int length)
+                               { receiveCallback(topic, payload, length); });
     }
 
     void MQTTManager::tick()
@@ -54,7 +56,7 @@ namespace common
                 if (mqttClient.connect(clientId, user, pass))
                 {
                     mqttReconnectTimer.stop();
-                    mqttClient.subscribe(mac.getEUI48Str());
+                    subscribeToTopics();
 
                     logger.log(LOG_INFO, [this]() -> String256
                                { String256 buf;
@@ -78,6 +80,16 @@ namespace common
                 }
             }
         }
+    }
+
+    void MQTTManager::subscribeToTopics()
+    {
+        return;
+    }
+
+    void MQTTManager::receiveCallback(char * , uint8_t *payload, unsigned int length)
+    {
+        return;
     }
 
     bool MQTTManager::isConnected()

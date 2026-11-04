@@ -30,16 +30,16 @@
 #define MQTT_BUFFER_SIZE 256
 #endif
 
-#ifndef MQTT_KEEPALIVE
-#define MQTT_KEEPALIVE 15
+#ifndef MQTT_KEEPALIVE_SEC
+#define MQTT_KEEPALIVE_SEC 15
 #endif
 
-#ifndef MQTT_SOCKET_TIMEOUT
-#define MQTT_SOCKET_TIMEOUT 5
+#ifndef MQTT_SOCKET_TIMEOUT_SEC
+#define MQTT_SOCKET_TIMEOUT_SEC 5
 #endif
 
-#ifndef MQTT_RECONNECT_INTERVAL
-#define MQTT_RECONNECT_INTERVAL 5000
+#ifndef MQTT_RECONNECT_INTERVAL_MS
+#define MQTT_RECONNECT_INTERVAL_MS 5000
 #endif
 
 namespace common
@@ -64,7 +64,10 @@ namespace common
     PubSubClient mqttClient;  
 
     GTimer<millis> mqttReconnectTimer;
-
+    
     MQTTManager(Logger &logger, const MacAddress &mac);
+
+    virtual void subscribeToTopics();
+    virtual void receiveCallback(char *topic, uint8_t *payload, unsigned int length);
   };
 }

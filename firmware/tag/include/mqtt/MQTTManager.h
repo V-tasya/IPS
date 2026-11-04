@@ -26,7 +26,9 @@ namespace tag
   private:
     std::function<void(const ScanConfigDTO &)> scanConfigCallback;
 
-    void receiveCallback(char *topic, byte *payload, unsigned int length);
+    void subscribeToTopics() override;
+    void receiveCallback(char *topic, byte *payload, unsigned int length) override;
+    
     void processScanConfig(const Text &rawJson);
 
     MQTTManager() = delete;
