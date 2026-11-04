@@ -1,14 +1,6 @@
 #pragma once
 #include "common/include/uwb/UWBManager.h"
 
-#ifndef UWB_SCAN_SESSION_DURATION_MS
-#define UWB_SCAN_SESSION_DURATION_MS 4000
-#endif
-
-#ifndef UWB_RANGING_SESSION_DURATION_MS
-#define UWB_RANGING_SESSION_DURATION_MS 4000
-#endif
-
 namespace anchor
 {
     class UWBManager : public common::UWBManager

@@ -10,7 +10,7 @@ namespace anchor
 
     UWBManager::UWBManager(Logger &logger, const MacAddress &mac) : common::UWBManager(logger, mac),
                                                                     uwbState(UWBAnchorRadioState::Idle),
-                                                                    scanSession(UWB_RANGING_SESSION_DURATION_MS),
+                                                                    scanSession(UWB_SCAN_SESSION_DURATION_MS),
                                                                     rangingSession(UWB_RANGING_SESSION_DURATION_MS),
                                                                     rangingTagShortMacAddress(0),
                                                                     timePollReceived(0),

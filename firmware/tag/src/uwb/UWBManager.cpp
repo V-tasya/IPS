@@ -10,7 +10,8 @@ namespace tag
 
     UWBManager::UWBManager(Logger &logger, const MacAddress &mac) : common::UWBManager(logger, mac),
                                                                     uwbState(UWBTagRadioState::Idle),
-                                                                    anchorManager(3, 3),
+                                                                    anchorManager(UWB_MAX_ANCHOR_ERRORS_COUNT,
+                                                                                  UWB_MIN_REQUIRED_ANCHORS_COUNT),
                                                                     scanAnchorsState(UWBScanAnchorsState::Idle),
                                                                     scanSession(UWB_SCAN_SESSION_DURATION_MS),
                                                                     rangingState(UWBRangingState::Idle),
@@ -19,6 +20,50 @@ namespace tag
                                                                     rangingAnchorIndex(0),
                                                                     rangingAnchorMacAddress()
     {
+    }
+
+    void UWBManager::transmitDiscoveryReq(byte broadcast[])
+    {
+        byte Req[] = {DATA, SHORT_SRC_AND_DEST, DW1000NgRTLS::increaseSequenceNumber(), 0, 0, 0, 0, 0, 0, DISCOVERY_TAG_REQ};
+        DW1000Ng::getNetworkId(&Req[3]);
+        memcpy(&Req[5], broadcast, 2);
+        DW1000Ng::getDeviceAddress(&Req[7]);
+        DW1000Ng::setTransmitData(Req, sizeof(Req));
+        DW1000Ng::startTransmit();
+    }
+
+    void UWBManager::transmitPoll(byte anchor_address[])
+    {
+        byte Poll[] = {DATA, SHORT_SRC_AND_DEST, DW1000NgRTLS::increaseSequenceNumber(), 0, 0, 0, 0, 0, 0, RANGING_TAG_POLL};
+        DW1000Ng::getNetworkId(&Poll[3]);
+        memcpy(&Poll[5], anchor_address, 2);
+        DW1000Ng::getDeviceAddress(&Poll[7]);
+        DW1000Ng::setTransmitData(Poll, sizeof(Poll));
+        DW1000Ng::startTransmit();
+    }
+
+    void UWBManager::transmitFinalMessage(byte anchor_address[], uint16_t reply_delay, uint64_t timePollSent, uint64_t timeResponseToPollReceived)
+    {
+        byte futureTimeBytes[LENGTH_TIMESTAMP];
+
+        uint64_t timeFinalMessageSent = DW1000Ng::getSystemTimestamp();
+        timeFinalMessageSent += DW1000NgTime::microsecondsToUWBTime(reply_delay);
+        DW1000NgUtils::writeValueToBytes(futureTimeBytes, timeFinalMessageSent, LENGTH_TIMESTAMP);
+        DW1000Ng::setDelayedTRX(futureTimeBytes);
+        timeFinalMessageSent += DW1000Ng::getTxAntennaDelay();
+
+        byte finalMessage[] = {DATA, SHORT_SRC_AND_DEST, DW1000NgRTLS::increaseSequenceNumber(), 0, 0, 0, 0, 0, 0, RANGING_TAG_FINAL_RESPONSE_EMBEDDED,
+                               0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+
+        DW1000Ng::getNetworkId(&finalMessage[3]);
+        memcpy(&finalMessage[5], anchor_address, 2);
+        DW1000Ng::getDeviceAddress(&finalMessage[7]);
+
+        DW1000NgUtils::writeValueToBytes(finalMessage + 10, timePollSent, LENGTH_TIMESTAMP);
+        DW1000NgUtils::writeValueToBytes(finalMessage + 15, timeResponseToPollReceived, LENGTH_TIMESTAMP);
+        DW1000NgUtils::writeValueToBytes(finalMessage + 20, timeFinalMessageSent, LENGTH_TIMESTAMP);
+        DW1000Ng::setTransmitData(finalMessage, sizeof(finalMessage));
+        DW1000Ng::startTransmit(TransmitMode::DELAYED);
     }
 
     bool UWBManager::startScanAnchorsAsync()
@@ -72,50 +117,6 @@ namespace tag
         return scanAnchorsState;
     }
 
-    void UWBManager::transmitDiscoveryReq(byte broadcast[])
-    {
-        byte Req[] = {DATA, SHORT_SRC_AND_DEST, DW1000NgRTLS::increaseSequenceNumber(), 0, 0, 0, 0, 0, 0, DISCOVERY_TAG_REQ};
-        DW1000Ng::getNetworkId(&Req[3]);
-        memcpy(&Req[5], broadcast, 2);
-        DW1000Ng::getDeviceAddress(&Req[7]);
-        DW1000Ng::setTransmitData(Req, sizeof(Req));
-        DW1000Ng::startTransmit();
-    }
-
-    void UWBManager::transmitPoll(byte anchor_address[])
-    {
-        byte Poll[] = {DATA, SHORT_SRC_AND_DEST, DW1000NgRTLS::increaseSequenceNumber(), 0, 0, 0, 0, 0, 0, RANGING_TAG_POLL};
-        DW1000Ng::getNetworkId(&Poll[3]);
-        memcpy(&Poll[5], anchor_address, 2);
-        DW1000Ng::getDeviceAddress(&Poll[7]);
-        DW1000Ng::setTransmitData(Poll, sizeof(Poll));
-        DW1000Ng::startTransmit();
-    }
-
-    void UWBManager::transmitFinalMessage(byte anchor_address[], uint16_t reply_delay, uint64_t timePollSent, uint64_t timeResponseToPollReceived)
-    {
-        byte futureTimeBytes[LENGTH_TIMESTAMP];
-
-        uint64_t timeFinalMessageSent = DW1000Ng::getSystemTimestamp();
-        timeFinalMessageSent += DW1000NgTime::microsecondsToUWBTime(reply_delay);
-        DW1000NgUtils::writeValueToBytes(futureTimeBytes, timeFinalMessageSent, LENGTH_TIMESTAMP);
-        DW1000Ng::setDelayedTRX(futureTimeBytes);
-        timeFinalMessageSent += DW1000Ng::getTxAntennaDelay();
-
-        byte finalMessage[] = {DATA, SHORT_SRC_AND_DEST, DW1000NgRTLS::increaseSequenceNumber(), 0, 0, 0, 0, 0, 0, RANGING_TAG_FINAL_RESPONSE_EMBEDDED,
-                               0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-
-        DW1000Ng::getNetworkId(&finalMessage[3]);
-        memcpy(&finalMessage[5], anchor_address, 2);
-        DW1000Ng::getDeviceAddress(&finalMessage[7]);
-
-        DW1000NgUtils::writeValueToBytes(finalMessage + 10, timePollSent, LENGTH_TIMESTAMP);
-        DW1000NgUtils::writeValueToBytes(finalMessage + 15, timeResponseToPollReceived, LENGTH_TIMESTAMP);
-        DW1000NgUtils::writeValueToBytes(finalMessage + 20, timeFinalMessageSent, LENGTH_TIMESTAMP);
-        DW1000Ng::setTransmitData(finalMessage, sizeof(finalMessage));
-        DW1000Ng::startTransmit(TransmitMode::DELAYED);
-    }
-
     void UWBManager::completeScanAnchors()
     {
         scanSession.complete();
@@ -127,18 +128,15 @@ namespace tag
         scanAnchorsState = isValid ? UWBScanAnchorsState::Completed : UWBScanAnchorsState::Error;
         uwbState = UWBTagRadioState::Idle;
 
-        if (!isValid)
-        {
-            logger.log(LOG_WARN, [this, activeCount]() -> String128
-                       {
-            String128 buf;
-            buf.add(F("(UWBManager::completeScanAnchors) Anchor scan cycle completed, but active anchor count is insufficient. Active: '"));
-            buf.add(activeCount);
-            buf.add(F("', required: '"));
-            buf.add(anchorManager.getMinRequiredCount());
-            buf.add(F("'"));
-            return buf; });
-        }
+        logger.log(isValid ? LOG_INFO : LOG_ERROR, [this, activeCount]() -> String128
+                   {
+                    String128 buf;
+                    buf.add(F("(UWBManager::failScanAnchors) Anchor scan cycle completed. Active anchors: '"));
+                    buf.add(activeCount);
+                    buf.add(F("', required: '"));
+                    buf.add(anchorManager.getMinRequiredCount());
+                    buf.add(F("'"));
+                    return buf; });
 
         if (activeCount > 0)
         {

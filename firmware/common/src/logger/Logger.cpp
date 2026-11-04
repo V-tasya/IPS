@@ -8,8 +8,6 @@ Logger &Logger::init()
 
 Logger::Logger() {}
 
-#ifdef DEBUG_MODE
-
 const __FlashStringHelper *Logger::levelToString(LogLevel level) const
 {
   switch (level)
@@ -26,5 +24,3 @@ const __FlashStringHelper *Logger::levelToString(LogLevel level) const
     return F("[UNKNOWN] ");
   }
 }
-
-#endif

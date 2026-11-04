@@ -40,6 +40,14 @@
 #define UWB_REPLY_DELAY_US 3000
 #endif
 
+#ifndef UWB_SCAN_SESSION_DURATION_MS
+#define UWB_SCAN_SESSION_DURATION_MS 1000
+#endif
+
+#ifndef UWB_RANGING_SESSION_DURATION_MS
+#define UWB_RANGING_SESSION_DURATION_MS 1000
+#endif
+
 namespace common
 {
     class UWBManager
@@ -56,7 +64,7 @@ namespace common
         inline constexpr static device_configuration_t DEFAULT_CONFIG = {
             false,
             true,
-            false,  
+            false,
             true,
             true,
             SFDMode::STANDARD_SFD,
