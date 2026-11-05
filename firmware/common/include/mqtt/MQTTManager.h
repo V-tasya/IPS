@@ -1,9 +1,9 @@
 #pragma once
 #include <Arduino.h>
-#include <PubSubClient.h>
+#include <WiFi.h>
+#include <AsyncMqttClient.h>
 #include <GSON.h>
 #include <GTimer.h>
-#include <WiFi.h>
 #include "TopicUtils.h"
 #include "common/include/mqtt/MQTTTopics.h"
 #include "common/include/logger/Logger.h"
@@ -26,16 +26,8 @@
 #define MQTT_PORT 1883
 #endif
 
-#ifndef MQTT_BUFFER_SIZE
-#define MQTT_BUFFER_SIZE 256
-#endif
-
 #ifndef MQTT_KEEPALIVE_SEC
 #define MQTT_KEEPALIVE_SEC 15
-#endif
-
-#ifndef MQTT_SOCKET_TIMEOUT_SEC
-#define MQTT_SOCKET_TIMEOUT_SEC 5
 #endif
 
 #ifndef MQTT_RECONNECT_INTERVAL_MS
@@ -60,14 +52,16 @@ namespace common
     Logger &logger;
     const MacAddress &mac;
 
-    WiFiClient wifiClient;
-    PubSubClient mqttClient;  
+    // WiFiClient wifiClient;
+    AsyncMqttClient mqttClient;
+    String13 clientId;
+
 
     GTimer<millis> mqttReconnectTimer;
     
     MQTTManager(Logger &logger, const MacAddress &mac);
 
     virtual void subscribeToTopics();
-    virtual void receiveCallback(char *topic, uint8_t *payload, unsigned int length);
+    virtual void receiveCallback(char *topic, char *payload, size_t length);
   };
 }

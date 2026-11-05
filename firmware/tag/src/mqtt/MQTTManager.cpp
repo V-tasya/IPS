@@ -24,10 +24,10 @@ namespace tag
     void MQTTManager::subscribeToTopics()
     {
         const StringN<64> topic = common::utils::makeTopic(topics::BASE, mac.getEUI48Str(), topics::SCAN_CONFIG);
-        mqttClient.subscribe(topic.c_str());
+        mqttClient.subscribe(topic.c_str(), 0);
     }
 
-    void MQTTManager::receiveCallback(char *topic, uint8_t *payload, unsigned int length)
+    void MQTTManager::receiveCallback(char *topic, char *payload, size_t length)
     {
         const Text currentTopic(topic);
         const Text rawJson(payload, length);
@@ -162,7 +162,7 @@ namespace tag
             buf.add(F("'"));
             return buf; });
 
-        mqttClient.publish(topic.c_str(), rawJsonStr.c_str(), true);
+        mqttClient.publish(topic.c_str(), 0, false, rawJsonStr.c_str(), rawJsonStr.length());
     }
 
     void MQTTManager::publishUWBRealtimeTelemetry(const UWBRealtimeTelemetryDTO &payload)
@@ -209,7 +209,7 @@ namespace tag
             buf.add(F("'"));
             return buf; });
 
-        mqttClient.publish(topic.c_str(), rawJsonStr.c_str(), true);
+        mqttClient.publish(topic.c_str(), 0, false, rawJsonStr.c_str(), rawJsonStr.length());
     }
 
     void MQTTManager::publishUWBSnapshotTelemetry(const UWBSnapshotTelemetryDTO &payload)
@@ -269,7 +269,7 @@ namespace tag
             buf.add(F("'"));
             return buf; });
 
-        mqttClient.publish(topic.c_str(), rawJsonStr.c_str(), true);
+        mqttClient.publish(topic.c_str(), 0, false, rawJsonStr.c_str(), rawJsonStr.length());
     }
 
     void MQTTManager::publishUWBScanSnapshotTelemetry(const UWBScanSnapshotTelemetryDTO &payload)
@@ -361,7 +361,7 @@ namespace tag
             buf.add(F("'"));
             return buf; });
 
-        mqttClient.publish(topic.c_str(), rawJsonStr.c_str(), true);
+        mqttClient.publish(topic.c_str(), 0, false, rawJsonStr.c_str(), rawJsonStr.length());
     }
 
     void MQTTManager::setScanConfigCallback(std::function<void(const ScanConfigDTO &)> callback)

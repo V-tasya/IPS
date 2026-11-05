@@ -27,7 +27,7 @@ namespace tag
     std::function<void(const ScanConfigDTO &)> scanConfigCallback;
 
     void subscribeToTopics() override;
-    void receiveCallback(char *topic, byte *payload, unsigned int length) override;
+    void receiveCallback(char *topic, char *payload, size_t length) override;
     
     void processScanConfig(const Text &rawJson);
 
