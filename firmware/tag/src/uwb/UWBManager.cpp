@@ -131,7 +131,7 @@ namespace tag
         logger.log(isValid ? LOG_INFO : LOG_ERROR, [this, activeCount]() -> String128
                    {
                     String128 buf;
-                    buf.add(F("(UWBManager::failScanAnchors) Anchor scan cycle completed. Active anchors: '"));
+                    buf.add(F("(UWBManager::completeScanAnchors) Anchor scan cycle completed. Active anchors: '"));
                     buf.add(activeCount);
                     buf.add(F("', required: '"));
                     buf.add(anchorManager.getMinRequiredCount());
@@ -203,6 +203,8 @@ namespace tag
             return buf; });
         }
 
+        // interruptFlag = false;
+        // DW1000Ng::interruptServiceRoutine();
         DW1000Ng::forceTRxOff();
     }
 
@@ -398,6 +400,8 @@ namespace tag
         buf.add(F("'"));
         return buf; });
 
+        // interruptFlag = false;
+        // DW1000Ng::interruptServiceRoutine();
         DW1000Ng::forceTRxOff();
 
         ++rangingAnchorIndex;
@@ -503,8 +507,8 @@ namespace tag
                 {
                     if (respData[9] == ACTIVITY_CONTROL && respData[10] == RANGING_CONTINUE)
                     {
-                        timePollSent = DW1000Ng::getTransmitTimestamp();
-                        timePollAckReceived = DW1000Ng::getReceiveTimestamp();
+                        uint64_t timePollSent = DW1000Ng::getTransmitTimestamp();
+                        uint64_t timePollAckReceived = DW1000Ng::getReceiveTimestamp();
 
                         uint16_t responseAnchorShortMacAddress = MacAddress::fromLEShortMacBytes(&respData[7]);
                         if (responseAnchorShortMacAddress != rangingAnchorMacAddress.getShortMacAddress())

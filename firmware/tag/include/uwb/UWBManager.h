@@ -59,9 +59,6 @@ namespace tag
         size_t rangingAnchorIndex;
         MacAddress rangingAnchorMacAddress;
 
-        uint64_t timePollSent;
-        uint64_t timePollAckReceived;
-
         UWBManager(Logger &logger, const MacAddress &mac);
 
         bool isRadioBusy() const override;

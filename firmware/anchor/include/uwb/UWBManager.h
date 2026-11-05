@@ -40,6 +40,14 @@ namespace anchor
         void transmitDiscoveryResp(byte tag_address[]);
         void transmitResponseToPoll(byte tag_short_address[], uint16_t reply_delay);
         void transmitRangeReport(byte tag_address[], float distance);
+        
+        double computeRangeAsymmetric(
+            uint64_t timePollSent,
+            uint64_t timePollReceived,
+            uint64_t timePollAckSent,
+            uint64_t timePollAckReceived,
+            uint64_t timeRangeSent,
+            uint64_t timeRangeReceived);
 
         void failRangingTag();
         void completeRangingTag();

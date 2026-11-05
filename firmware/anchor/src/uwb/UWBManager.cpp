@@ -55,6 +55,30 @@ namespace anchor
         DW1000Ng::startTransmit();
     }
 
+    double UWBManager::computeRangeAsymmetric(
+        uint64_t timePollSent,
+        uint64_t timePollReceived,
+        uint64_t timePollAckSent,
+        uint64_t timePollAckReceived,
+        uint64_t timeRangeSent,
+        uint64_t timeRangeReceived)
+    {
+        uint64_t round1_ticks = (timePollAckReceived - timePollSent) & TIME_MAX;
+        uint64_t reply1_ticks = (timePollAckSent - timePollReceived) & TIME_MAX;
+        uint64_t round2_ticks = (timeRangeReceived - timePollAckSent) & TIME_MAX;
+        uint64_t reply2_ticks = (timeRangeSent - timePollAckReceived) & TIME_MAX;
+
+        double round1 = static_cast<double>(round1_ticks);
+        double reply1 = static_cast<double>(reply1_ticks);
+        double round2 = static_cast<double>(round2_ticks);
+        double reply2 = static_cast<double>(reply2_ticks);
+
+        double tof_uwb = ((round1 * round2 - reply1 * reply2) / (round1 + round2 + reply1 + reply2));
+        double distance = tof_uwb * DISTANCE_OF_RADIO;
+
+        return distance;
+    }
+
     void UWBManager::failRangingTag()
     {
         rangingSession.reset();
@@ -68,6 +92,9 @@ namespace anchor
 
         uwbState = UWBAnchorRadioState::Idle;
         rangingTagShortMacAddress = 0;
+
+        // interruptFlag = false;
+        // DW1000Ng::interruptServiceRoutine();
         DW1000Ng::forceTRxOff();
         DW1000Ng::startReceive();
     }
@@ -99,6 +126,9 @@ namespace anchor
                         return buf; });
 
         uwbState = UWBAnchorRadioState::Idle;
+
+        // interruptFlag = false;
+        // DW1000Ng::interruptServiceRoutine();
         DW1000Ng::forceTRxOff();
         DW1000Ng::startReceive();
     }
@@ -299,7 +329,7 @@ namespace anchor
                         uint64_t timePollAckReceived = DW1000NgUtils::bytesAsValue(&respData[15], LENGTH_TIMESTAMP);
                         uint64_t timeRangeSent = DW1000NgUtils::bytesAsValue(&respData[20], LENGTH_TIMESTAMP);
 
-                        double distanceMeters = DW1000NgRanging::computeRangeAsymmetric(
+                        double distanceMeters = computeRangeAsymmetric(
                             timePollSent,
                             timePollReceived,
                             timePollAckSent,

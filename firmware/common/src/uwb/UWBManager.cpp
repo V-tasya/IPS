@@ -21,6 +21,10 @@ namespace common
                    { return F("(UWBManager::begin) Initializing..."); });
 
         DW1000Ng::initialize(PIN_SS, PIN_IRQ, PIN_RST);
+        detachInterrupt(digitalPinToInterrupt(PIN_IRQ));
+        attachInterrupt(digitalPinToInterrupt(PIN_IRQ), []()
+                        { interruptFlag = true; }, RISING);
+
         DW1000Ng::applyConfiguration(getDefaultConfig());
         DW1000Ng::applyInterruptConfiguration(getDefaultInterruptConfig());
         DW1000Ng::enableFrameFiltering(getDefaultFrameFilteringConfig());
@@ -71,6 +75,11 @@ namespace common
 
     void UWBManager::tick()
     {
+        if (interruptFlag)
+        {
+            interruptFlag = false;
+            DW1000Ng::interruptServiceRoutine();
+        }
 
         if (isRadioBusy() && !sentAck && !receivedAck)
         {
