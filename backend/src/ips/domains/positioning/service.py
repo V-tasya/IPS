@@ -1,9 +1,9 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ips.domains.devices.errors import DeviceNotFoundError
+from ips.domains.devices.errors import DeviceNoneError, DeviceNotFoundError
 from ips.domains.devices.repository import DeviceRepository
 from ips.domains.maps.errors import MapNotFoundError, PositioningConfigNotFoundError
 from ips.domains.maps.repository import MapRepository, PositioningConfigRepository
@@ -21,6 +21,8 @@ from ips.domains.telemetry.errors import TelemetryMessageNotFoundError
 from ips.domains.telemetry.models import TelemetryMessage, TelemetryMessageType
 from ips.domains.telemetry.repository import TelemetryRepository
 from ips.domains.wifi_networks.repository import WifiNetworkRepository
+from ips.domains.wifi_networks.schemas import WifiMeasurementCreate, WifiNetworkCreate
+from ips.domains.wifi_networks.service import WifiNetworkService
 from ips.realtime.ws.hub import WebSocketHub
 
 
@@ -35,6 +37,7 @@ class PositioningService:
     self.devices = DeviceRepository(session)
     self.networks = WifiNetworkRepository(session)
     self.telemetry = TelemetryRepository(session)
+    self.wifi_service = WifiNetworkService(session)
 
   async def get_latest_tag_positions(self, map_id: UUID) -> list[TagPositionResponse]:
     if await self.maps.get(map_id) is None:
@@ -140,3 +143,87 @@ class PositioningService:
     await self.positions.add(uwb_measurement)
     await self.session.commit()
     return UwbMeasurementResponse.model_validate(uwb_measurement)
+
+  async def _process_uwb_telemetry(self, mac: str, base_ts: int, uwb_blocks: list) -> None:
+
+    device = await self.devices.find_by_mac(mac)
+    if device is None:
+      raise DeviceNoneError(mac)
+
+    for block in uwb_blocks:
+      measured_at = datetime.fromtimestamp((base_ts + block.dt) / 1000, tz=UTC)
+
+      for anchor in block.anc:
+        anchor_device = await self.devices.find_by_mac(anchor.mac)
+        if anchor_device is None:
+          continue
+
+        uwb_data = UwbMeasurementCreate(
+          anchor_device_id=anchor_device.id,
+          measured_at=measured_at,
+          distance_m=anchor.dist,
+          rssi_dbm=anchor.rssi,
+          fpp_dbm=anchor.fpp,
+        )
+
+        await self.create_uwb_scan_telemetry(device_id=device.id, data=uwb_data)
+
+  async def _process_uwb_scans(
+    self, mac: str, base_ts: int, uwb_blocks: list, scans_blocks: list
+  ) -> None:
+
+    device = await self.devices.find_by_mac(mac)
+    if device is None:
+      raise DeviceNoneError(mac)
+    for uwb_block in uwb_blocks:
+      measured_at = datetime.fromtimestamp((base_ts + uwb_block.dt) / 1000, tz=UTC)
+
+      for anchor in uwb_block.anc:
+        anchor_device = await self.devices.find_by_mac(anchor.mac)
+        if anchor_device is None:
+          continue
+
+        uwb_data = UwbMeasurementCreate(
+          anchor_device_id=anchor_device.id,
+          measured_at=measured_at,
+          distance_m=anchor.dist,
+          rssi_dbm=anchor.rssi,
+          fpp_dbm=anchor.fpp,
+        )
+        await self.create_uwb_scan_telemetry(device_id=device.id, data=uwb_data)
+    for scan_group in scans_blocks:
+      measured_at = datetime.fromtimestamp((base_ts + scan_group.dt) / 1000, tz=UTC)
+
+      if scan_group.type == "wifi":
+        for item in scan_group.net:
+          scan_data = WifiNetworkCreate(
+            mac=item.mac,
+            ssid=item.ssid,
+            channel=item.channel,
+            measurements=[
+              WifiMeasurementCreate(
+                measured_at=measured_at,
+                rssi_dbm=item.rssi,
+              )
+            ],
+          )
+          await self.wifi_service.create_wifi_scan(device_id=device.id, data=scan_data)
+
+  async def _process_uwb_realtime(self, mac: str, base_ts: int, anc_blocks: list) -> None:
+    device = await self.devices.find_by_mac(mac)
+    if device is None:
+      raise DeviceNoneError(mac)
+    measured_at = datetime.fromtimestamp(base_ts / 1000, tz=UTC)
+    for anchor in anc_blocks:
+      anchor_device = await self.devices.find_by_mac(anchor.mac)
+      if anchor_device is None:
+        continue
+
+      uwb_data = UwbMeasurementCreate(
+        anchor_device_id=anchor_device.id,
+        measured_at=measured_at,
+        distance_m=anchor.dist,
+        rssi_dbm=anchor.rssi,
+        fpp_dbm=anchor.fpp,
+      )
+      await self.create_uwb_scan_telemetry(device_id=device.id, data=uwb_data)

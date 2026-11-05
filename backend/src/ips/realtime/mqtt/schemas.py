@@ -3,7 +3,8 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
-class ServiceTelemetrySchema(BaseModel):
+# service-telemetry-schema
+class ServiceTelemetry(BaseModel):
   mac: str = Field(..., pattern="^[0-9A-F]{12}$")
   ts: int
   type: Literal["tag", "anchor"]
@@ -36,14 +37,16 @@ class UwbMeasurementSchema(BaseModel):
   anc: list[UwbAnchorSchema]
 
 
-class UwbScanTelemetrySchema(BaseModel):
+# uwb-scan-snapshot-telemetry
+class UwbScanSnapshotTelemetry(BaseModel):
   mac: str = Field(..., pattern="^[0-9A-F]{12}$")
   ts: int
   uwb: list[UwbMeasurementSchema]
   scans: list[ScanSchema]
 
 
-class ScanSnapshotSchema(BaseModel):
+# scan-snapshot-telemetry
+class ScanSnapshotTelemetry(BaseModel):
   mac: str = Field(..., pattern="^[0-9A-F]{12}$")
   ts: int
   scans: list[NetworkScanItemSchema]
@@ -55,17 +58,20 @@ class ScanConfigNet(BaseModel):
   channel: int = Field(..., ge=1, le=13)
 
 
-class ScanConfigSchema(BaseModel):
+# scan-config
+class ScanConfig(BaseModel):
   net: list[ScanConfigNet]
 
 
-class UwbAnchorSnapshotSchema(BaseModel):
+# uwb-snapshot-telemetry
+class UwbSnapshotTelemetry(BaseModel):
   mac: str = Field(..., pattern="^[0-9A-F]{12}$")
   ts: int
   uwb: list[UwbMeasurementSchema]
 
 
-class UwbRealtimeSchema(BaseModel):
+# uwb-realtime-telemetry
+class UwbRealtimeTelemetry(BaseModel):
   mac: str = Field(..., pattern="^[0-9A-F]{12}$")
   ts: int
   anc: list[UwbAnchorSchema]

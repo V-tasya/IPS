@@ -1,9 +1,9 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ips.domains.devices.errors import DeviceNotFoundError
+from ips.domains.devices.errors import DeviceNoneError, DeviceNotFoundError
 from ips.domains.devices.repository import DeviceRepository
 from ips.domains.telemetry.models import TelemetryMessage, TelemetryMessageType
 from ips.domains.telemetry.repository import TelemetryRepository
@@ -12,14 +12,17 @@ from ips.domains.wifi_networks.models import WifiMeasurement, WifiNetwork
 from ips.domains.wifi_networks.repository import WifiNetworkRepository
 from ips.domains.wifi_networks.schemas import (
   WifiMeasurementBriefResponse,
+  WifiMeasurementCreate,
   WifiMeasurementResponse,
   WifiNetworkCreate,
   WifiNetworkResponse,
 )
+from ips.realtime.ws.hub import WebSocketHub
 
 
 class WifiNetworkService:
-  def __init__(self, session: AsyncSession) -> None:
+  def __init__(self, session: AsyncSession, hub: WebSocketHub | None = None) -> None:
+    self.hub = hub
     self.session = session
     self.networks = WifiNetworkRepository(session)
     self.devices = DeviceRepository(session)
@@ -114,3 +117,24 @@ class WifiNetworkService:
 
     await self.telemetry.add(message)
     await self.session.commit()
+
+  async def _process_scans_telemetry(self, mac: str, base_ts: int, scans_blocks: list) -> None:
+    device = await self.devices.find_by_mac(mac)
+    if device is None:
+      raise DeviceNoneError(mac)
+
+    measured_at = datetime.fromtimestamp(base_ts / 1000, tz=UTC)
+
+    for item in scans_blocks:
+      scan_data = WifiNetworkCreate(
+        mac=item.mac,
+        ssid=item.ssid,
+        channel=item.channel,
+        measurements=[
+          WifiMeasurementCreate(
+            measured_at=measured_at,
+            rssi_dbm=item.rssi,
+          )
+        ],
+      )
+      await self.create_wifi_scan(device_id=device.id, data=scan_data)
