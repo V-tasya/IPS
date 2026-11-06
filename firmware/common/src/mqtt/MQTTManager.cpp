@@ -65,6 +65,9 @@ namespace common
                                         return buf; });
 
                                  mqttReconnectTimer.start(); });
+        
+        mqttReconnectTimer.start();
+        mqttReconnectTimer.force();
     }
 
     void MQTTManager::tick()
@@ -75,12 +78,6 @@ namespace common
         }
         else
         {
-            if (!mqttReconnectTimer.running())
-            {
-                mqttReconnectTimer.start();
-                mqttReconnectTimer.force();
-            }
-
             if (mqttReconnectTimer.tick())
             {
                 logger.log(LOG_INFO, [this]()
