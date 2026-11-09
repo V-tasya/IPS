@@ -9,7 +9,7 @@ def to_wire_mac(mac: str) -> str:
 
 def scan_config_topic(mac: str) -> str:
   wire_mac = to_wire_mac(mac)
-  return f"devices/{wire_mac}/config/scan"
+  return f"ips/v1/tag/{wire_mac}/config/scan"
 
 
 class MqttPublisher:

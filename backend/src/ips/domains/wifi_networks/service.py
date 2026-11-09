@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,6 +16,7 @@ from ips.domains.wifi_networks.schemas import (
   WifiMeasurementResponse,
   WifiNetworkCreate,
   WifiNetworkResponse,
+  WifiScanMeasurement,
 )
 from ips.realtime.ws.hub import WebSocketHub
 
@@ -118,22 +119,20 @@ class WifiNetworkService:
     await self.telemetry.add(message)
     await self.session.commit()
 
-  async def _process_scans_telemetry(self, mac: str, base_ts: int, scans_blocks: list) -> None:
+  async def _process_scans_telemetry(self, mac: str, scans: list[WifiScanMeasurement]) -> None:
     device = await self.devices.find_by_mac(mac)
     if device is None:
       raise DeviceNoneError(mac)
 
-    measured_at = datetime.fromtimestamp(base_ts / 1000, tz=UTC)
-
-    for item in scans_blocks:
+    for item in scans:
       scan_data = WifiNetworkCreate(
         mac=item.mac,
         ssid=item.ssid,
         channel=item.channel,
         measurements=[
           WifiMeasurementCreate(
-            measured_at=measured_at,
-            rssi_dbm=item.rssi,
+            measured_at=item.measured_at,
+            rssi_dbm=item.rssi_dbm,
           )
         ],
       )

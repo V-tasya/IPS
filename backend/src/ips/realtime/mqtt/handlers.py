@@ -5,9 +5,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ips.domains.devices.models import DeviceType
 from ips.domains.devices.service import DeviceService
+from ips.domains.positioning.schemas import ScanMeasurementItem, UwbRanging
 from ips.domains.positioning.service import PositioningService
 from ips.domains.telemetry.schemas import DeviceStatus
 from ips.domains.telemetry.service import TelemetryService
+from ips.domains.wifi_networks.schemas import WifiScanMeasurement
 from ips.domains.wifi_networks.service import WifiNetworkService
 from ips.realtime.mqtt.publisher import MqttPublisher
 from ips.realtime.mqtt.schemas import (
@@ -45,33 +47,79 @@ async def handle_service(ctx: MessageContext, mac: str, message: ServiceTelemetr
 async def handle_uwb(ctx: MessageContext, mac: str, message: UwbSnapshotTelemetry) -> None:
   await PositioningService(ctx.session, ctx.hub)._process_uwb_telemetry(
     mac=mac,
-    base_ts=message.ts,
-    uwb_blocks=message.uwb,
+    measurements=[
+      UwbRanging(
+        anchor_mac=anchor.mac,
+        measured_at=from_millis(message.ts + block.dt),
+        distance_m=anchor.dist,
+        rssi_dbm=anchor.rssi,
+        fpp_dbm=anchor.fpp,
+      )
+      for block in message.uwb
+      for anchor in block.anc
+    ],
   )
 
 
 async def handle_uwb_scan(ctx: MessageContext, mac: str, message: UwbScanSnapshotTelemetry) -> None:
   await PositioningService(ctx.session, ctx.hub)._process_uwb_scans(
     mac=mac,
-    base_ts=message.ts,
-    uwb_blocks=message.uwb,
-    scans_blocks=message.scans,
+    base_ts=from_millis(message.ts),
+    uwb_measurements=[
+      UwbRanging(
+        anchor_mac=anchor.mac,
+        measured_at=from_millis(message.ts + block.dt),
+        distance_m=anchor.dist,
+        rssi_dbm=anchor.rssi,
+        fpp_dbm=anchor.fpp,
+      )
+      for block in message.uwb
+      for anchor in block.anc
+    ],
+    scan_measurements=[
+      ScanMeasurementItem(
+        dt=scan_group.dt,
+        scan_type=scan_group.type,
+        net_mac=item.mac,
+        ssid=item.ssid,
+        channel=item.channel,
+        rssi_dbm=item.rssi,
+      )
+      for scan_group in message.scans
+      for item in scan_group.net
+    ],
   )
 
 
 async def handle_scan(ctx: MessageContext, mac: str, message: ScanSnapshotTelemetry) -> None:
   await WifiNetworkService(ctx.session, ctx.hub)._process_scans_telemetry(
     mac=mac,
-    base_ts=message.ts,
-    scans_blocks=message.scans,
+    scans=[
+      WifiScanMeasurement(
+        mac=item.mac,
+        ssid=item.ssid,
+        channel=item.channel,
+        measured_at=from_millis(message.ts),
+        rssi_dbm=item.rssi,
+      )
+      for item in message.scans
+    ],
   )
 
 
 async def handle_uwb_realtime(ctx: MessageContext, mac: str, message: UwbRealtimeTelemetry) -> None:
   await PositioningService(ctx.session, ctx.hub)._process_uwb_realtime(
     mac=mac,
-    base_ts=message.ts,
-    anc_blocks=message.anc,
+    measurements=[
+      UwbRanging(
+        anchor_mac=anchor.mac,
+        measured_at=from_millis(message.ts),
+        distance_m=anchor.dist,
+        rssi_dbm=anchor.rssi,
+        fpp_dbm=anchor.fpp,
+      )
+      for anchor in message.anc
+    ],
   )
 
 

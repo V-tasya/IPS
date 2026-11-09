@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class TagPositionResponse(BaseModel):
@@ -41,6 +41,23 @@ class UwbMeasurementCreate(BaseModel):
   distance_m: float
   rssi_dbm: float
   fpp_dbm: float
+
+
+class UwbRanging(BaseModel):
+  anchor_mac: str = Field(..., pattern="^[0-9A-F]{12}$")
+  measured_at: datetime
+  distance_m: float = Field(..., ge=0)
+  rssi_dbm: float = Field(..., ge=-120, le=0)
+  fpp_dbm: float = Field(..., ge=-120, le=0)
+
+
+class ScanMeasurementItem(BaseModel):
+  dt: int = Field(..., ge=0)
+  scan_type: str
+  net_mac: str = Field(..., pattern="^[0-9A-F]{12}$")
+  ssid: str
+  channel: int = Field(..., ge=1, le=13)
+  rssi_dbm: float = Field(..., ge=-120, le=0)
 
 
 class WifiReadingResponse(BaseModel):
