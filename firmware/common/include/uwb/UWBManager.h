@@ -40,6 +40,14 @@
 #define UWB_REPLY_DELAY_US 3000
 #endif
 
+#ifndef UWB_SCAN_SESSION_DURATION_MS
+#define UWB_SCAN_SESSION_DURATION_MS 1000
+#endif
+
+#ifndef UWB_RANGING_SESSION_DURATION_MS
+#define UWB_RANGING_SESSION_DURATION_MS 1000
+#endif
+
 namespace common
 {
     class UWBManager
@@ -53,24 +61,38 @@ namespace common
         // Activity codes
         inline constexpr static byte DISCOVERY_FINISHED = 0x03;
 
+        // inline constexpr static device_configuration_t DEFAULT_CONFIG = { // Speed mode
+        //     false,
+        //     true,
+        //     false,
+        //     true,
+        //     true,
+        //     SFDMode::STANDARD_SFD,
+        //     Channel::CHANNEL_5,
+        //     DataRate::RATE_6800KBPS,
+        //     PulseFrequency::FREQ_64MHZ,
+        //     PreambleLength::LEN_128,
+        //     PreambleCode::CODE_3};
+
         inline constexpr static device_configuration_t DEFAULT_CONFIG = {
             false,
             true,
-            true,
-            true,
             false,
+            true,
+            true,
             SFDMode::STANDARD_SFD,
             Channel::CHANNEL_5,
-            DataRate::RATE_850KBPS,
-            PulseFrequency::FREQ_16MHZ,
-            PreambleLength::LEN_512,
-            PreambleCode::CODE_4};
+            DataRate::RATE_110KBPS,
+            PulseFrequency::FREQ_64MHZ,
+            PreambleLength::LEN_1024,
+            PreambleCode::CODE_3};
 
         inline constexpr static interrupt_configuration_t DEFAULT_INTERRUPT_CONFIG = {
             true,
             true,
             true,
             false,
+            true,
             false};
 
         inline constexpr static frame_filtering_configuration_t FRAME_FILTER_CONFIG = {
@@ -83,8 +105,10 @@ namespace common
             false,
             false};
 
-        inline static volatile boolean sentAck = false;
-        inline static volatile boolean receivedAck = false;
+        inline static boolean sentAck = false;
+        inline static boolean receivedAck = false;
+        
+        inline static volatile boolean interruptFlag = false;
 
         using UWBExchangeSession = common::UWBExchangeSession;
         using UWBExchangeSessionState = common::UWBExchangeSessionState;

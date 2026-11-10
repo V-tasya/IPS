@@ -8,9 +8,10 @@ Logger &logger = Logger::init();
 tag::NetworkManager &network = tag::NetworkManager::init(logger);
 MacAddress mac = MacAddress(network.getMacAddress());
 tag::UWBManager &uwb = tag::UWBManager::init(logger, mac);
-GTimer<millis> telemetryTimer(3000, true, GTMode::Timeout); 
+GTimer<millis> telemetryTimer(500, true, GTMode::Interval);
 bool isInitialRangingStarted = false;
 bool rangingResultLogged = false;
+uint16_t value = 0;
 void setup()
 {
     Serial.begin(115200);
@@ -42,23 +43,24 @@ void loop()
 
             if (rangingState == UWBRangingState::Completed)
             {
+                value++;
                 auto results = uwb.getRangingAsyncResults();
                 for (const auto &result : results)
                 {
 
                     String256 buf;
-                    buf.add(F("(UWBManager::loop) Ranging result: Anchor '"));
-                    buf.add(result.macAddress.getEUI48Str());
-                    buf.add(F("' (ShortMac: '"));
+                    buf.add(F("(UWBManager::loop) Ranging cycle result: number '"));
+                    buf.add(value);
+                    buf.add(F("' ShortMac: '"));
                     buf.add(result.macAddress.getShortMacStr());
-                    buf.add(F("'), Distance: '"));
+                    buf.add(F("', Distance: '"));
                     buf.add(result.distance);
                     buf.add(F("' meters."));
                     Serial.println(buf);
                 }
             }
 
-            telemetryTimer.start(); 
+            telemetryTimer.start();
         }
 
         if (rangingResultLogged && telemetryTimer.tick())

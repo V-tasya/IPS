@@ -6,12 +6,12 @@
 #include "UWBRangingState.h"
 #include "UWBAnchorMeasurementDTO.h"
 
-#ifndef UWB_SCAN_SESSION_DURATION_MS
-#define UWB_SCAN_SESSION_DURATION_MS 4000
+#ifndef UWB_MIN_REQUIRED_ANCHORS_COUNT
+#define UWB_MIN_REQUIRED_ANCHORS_COUNT 3
 #endif
 
-#ifndef UWB_RANGING_SESSION_DURATION_MS
-#define UWB_RANGING_SESSION_DURATION_MS 4000
+#ifndef UWB_MAX_ANCHOR_ERRORS_COUNT
+#define UWB_MAX_ANCHOR_ERRORS_COUNT 3
 #endif
 
 namespace tag
@@ -27,11 +27,10 @@ namespace tag
         bool startRangingAnchorsAsync();
         std::vector<UWBAnchorMeasurementDTO> getRangingAsyncResults();
         UWBRangingState getRangingState() const;
-        
+
         void begin() override;
         void tick() override;
         bool isBusy() const override;
-
 
     private:
         enum class UWBTagRadioState : uint8_t
@@ -59,9 +58,6 @@ namespace tag
         std::vector<UWBAnchorMeasurementDTO> rangingResults;
         size_t rangingAnchorIndex;
         MacAddress rangingAnchorMacAddress;
-
-        uint64_t timePollSent;
-        uint64_t timePollAckReceived;
 
         UWBManager(Logger &logger, const MacAddress &mac);
 
