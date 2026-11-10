@@ -8,7 +8,10 @@ namespace common
         return instance;
     }
 
-    NetworkManager::NetworkManager(Logger &logger) : logger(logger), wm(), wifiReconnectTimer(WIFI_RECONNECT_INTERVAL_MS, false, GTMode::Interval), configPortalActive(false)
+    NetworkManager::NetworkManager(Logger &logger) : logger(logger),
+                                                     dnsServer(),
+                                                     server(80),
+                                                     iotWebConf(AP_SSID, &dnsServer, &server, AP_PASS)
     {
     }
 
@@ -20,99 +23,55 @@ namespace common
         WiFi.setAutoConnect(false);
         WiFi.setAutoReconnect(false);
 
-        wm.setWiFiAutoReconnect(false);
-        wm.setDebugOutput(false);
-        wm.setAPClientCheck(true);
+        iotWebConf.setWifiConnectionTimeoutMs(WIFI_CONNECT_TIMEOUT_MS);
+        iotWebConf.setApTimeoutMs(WIFI_RECONNECT_INTERVAL_MS);
+        iotWebConf.skipApStartup();
+        iotWebConf.disableBlink();
 
-        wm.setConnectTimeout(WIFI_CONNECT_TIMEOUT_SEC);
-        // wm.resetSettings();
-        wm.setEnableConfigPortal(false);
-        wm.setConfigPortalBlocking(true);
+        iotWebConf.setWifiConnectionCallback([this]()
+                                             { logger.log(LOG_INFO, [this]()
+                                                          {String256 buf;
+                                                            buf.add(F("(NetworkManager::begin) Successfully сonnected to WiFi. SSID: '"));
+                                                            buf.add(iotWebConf.getWifiAuthInfo().ssid);
+                                                            buf.add(F("'"));
+                                                            return buf; }); });
 
-        logger.log(LOG_INFO, [this]()
-                   { return F("(NetworkManager::begin) Atempting to connect to WiFi... "); });
+        iotWebConf.setWifiConnectionFailedHandler([this]()
+                                                  { logger.log(LOG_WARN, [this]()
+                                                                {String256 buf;
+                                                                    buf.add(F("(NetworkManager::begin) Failed to connect to WiFi. SSID: '"));
+                                                                    buf.add(iotWebConf.getWifiAuthInfo().ssid);
+                                                                    buf.add(F("'"));
+                                                                    return buf; });
+                                                    return nullptr; });
 
-        if (wm.autoConnect())
-        {
-            logger.log(LOG_INFO, [this]()
-                       {String256 buf;
-                    buf += F("(NetworkManager::begin) Successfully сonnected to WiFi. SSID: '");
-                    buf += wm.getWiFiSSID().c_str();
-                    buf += F("'");
-                    return buf; });
-        }
-        else
-        {
-            logger.log(LOG_WARN, [this]()
-                       {String256 buf;
-                    buf += F("(NetworkManager::begin) Failed to connect to WiFi. SSID: '");
-                    buf += wm.getWiFiSSID().c_str();
-                    buf += F("'");
-                    return buf; });
-        }
+        // iotWebConf.getSystemParameterGroup()->applyDefaultValue();
+        // iotWebConf.saveConfig();
 
-        wm.setEnableConfigPortal(true);
-        wm.setConfigPortalBlocking(false);
+        iotWebConf.init();
+        
+        // iotWebConf.getThingNameParameter()->visible = true;
+        // iotWebConf.getThingNameParameter()->defaultValue = AP_SSID;
+        // iotWebConf.getThingNameParameter()->applyDefaultValue();
+        iotWebConf.getApPasswordParameter()->visible = false;
+        iotWebConf.getApPasswordParameter()->defaultValue = AP_PASS;
+        iotWebConf.getApPasswordParameter()->applyDefaultValue();
+
+        server.on("/", [this]()
+                  {   if (iotWebConf.handleCaptivePortal()) return;
+                      iotWebConf.handleConfig(); });
+        server.onNotFound([this]()
+                          { iotWebConf.handleNotFound(); });
     }
 
     void NetworkManager::tick()
     {
-        wm.process();
-
-        if (WiFi.status() == WL_CONNECTED)
-        {
-            if (configPortalActive)
-            {
-                logger.log(LOG_INFO, [this]()
-                           { String256 buf;
-                        buf += F("(NetworkManager::tick) WiFi connection restored. SSID: '");
-                        buf += wm.getWiFiSSID().c_str();
-                        buf += F("'");
-                        return buf; });
-
-                if (wm.getConfigPortalActive())
-                {
-                    wm.stopConfigPortal();
-                }
-
-                configPortalActive = false;
-                wifiReconnectTimer.stop();
-            }
-        }
-        else
-        {
-            if (!configPortalActive)
-            {
-                logger.log(LOG_WARN, [this]()
-                           { String256 buf;
-                        buf += F("(NetworkManager::tick) WiFi not connected. Starting config portal. AP_SSID: '");
-                        buf += AP_SSID;
-                        buf += F("' PASS: '");
-                        buf += AP_PASS;
-                        buf += F("'");
-                        return buf; });
-
-                wm.startConfigPortal(AP_SSID, AP_PASS);
-                configPortalActive = true;
-                wifiReconnectTimer.start();
-            }
-            else if (wifiReconnectTimer.tick() && WiFi.softAPgetStationNum() == 0)
-            {
-                logger.log(LOG_WARN, [this]()
-                           { String256 buf;
-                        buf += F("(NetworkManager::tick) WiFi not connected. Attempting to reconnect. SSID: '");
-                        buf += wm.getWiFiSSID().c_str();
-                        buf += F("'");
-                        return buf; });
-
-                wm.autoConnect();
-            }
-        }
+        iotWebConf.doLoop();
     }
 
     bool NetworkManager::isConnected()
     {
-        return (WiFi.status() == WL_CONNECTED);
+        return (iotWebConf.getState() == iotwebconf::OnLine);
     }
 
     StringN<18> NetworkManager::getMacAddress() const
