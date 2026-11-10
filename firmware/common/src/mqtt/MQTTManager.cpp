@@ -8,72 +8,103 @@ namespace common
         return instance;
     }
 
-    MQTTManager::MQTTManager(Logger &logger, const MacAddress &mac) : logger(logger), mac(mac), mqttClient(wifiClient), mqttReconnectTimer(MQTT_RECONNECT_INTERVAL, false, GTMode::Interval)
+    MQTTManager::MQTTManager(Logger &logger, const MacAddress &mac) : logger(logger),
+                                                                      mac(mac),
+                                                                      mqttClient(),
+                                                                      clientId(mac.getEUI48Str()),
+                                                                      mqttReconnectTimer(MQTT_RECONNECT_INTERVAL_MS, false, GTMode::Interval)
     {
     }
 
     void MQTTManager::begin()
     {
-        logger.log(LOG_INFO, []()
+        logger.log(LOG_INFO, []() -> String128
                    { return F("(MQTTManager::begin) Initializing..."); });
 
+        const char *user = (MQTT_USERNAME[0] != '\0') ? MQTT_USERNAME : nullptr;
+        const char *pass = (MQTT_PASSWORD[0] != '\0') ? MQTT_PASSWORD : nullptr;
+
         mqttClient.setServer(MQTT_SERVER, MQTT_PORT);
-        mqttClient.setBufferSize(MQTT_BUFFER_SIZE);
-        mqttClient.setSocketTimeout(MQTT_SOCKET_TIMEOUT);
-        mqttClient.setKeepAlive(MQTT_KEEPALIVE);
+        mqttClient.setCredentials(user, pass);
+        mqttClient.setClientId(clientId);
+        mqttClient.setKeepAlive(MQTT_KEEPALIVE_SEC);
+        mqttClient.setMaxTopicLength(64);
+
+        mqttClient.onMessage([this](char *topic, char *payload, AsyncMqttClientMessageProperties properties, size_t len, size_t index, size_t total)
+                             {   
+                                logger.log(LOG_DEBUG, [topic, payload, len]() -> String256
+                                { 
+                                    String256 buf;
+                                    buf.add(F("(MQTTManager::onMessage) Received message from MQTT broker. Topic: '"));
+                                    buf.add(topic);
+                                    buf.add(F("' Payload: '"));
+                                    buf.add(payload);
+                                    buf.add(F("' Length: "));
+                                    buf.add(len);
+                                    return buf; });
+                                    
+                                 receiveCallback(topic, payload, len); });
+
+        mqttClient.onConnect([this](bool sessionPresent)
+                             {
+                                logger.log(LOG_INFO, [this]()
+                                { 
+                                    String256 buf;
+                                    buf.add(F("(MQTTManager::tick) Successfully connected to MQTT broker. Server: '"));
+                                    buf.add(MQTT_SERVER);
+                                    buf.add(F("' Port: "));
+                                    buf.add(MQTT_PORT);
+                                    return buf; });
+
+                                    mqttReconnectTimer.stop();
+                                    subscribeToTopics(); });
+
+        mqttClient.onDisconnect([this](AsyncMqttClientDisconnectReason reason)
+                                {
+                                    logger.log(LOG_WARN, [reason]() -> String256
+                                    { 
+                                        String256 buf;
+                                        buf.add(F("(MQTTManager::onDisconnect) Disconnected from MQTT broker. Reason: "));
+                                        buf.add((uint8_t)reason);
+                                        return buf; });
+
+                                 mqttReconnectTimer.start(); });
+
+        mqttReconnectTimer.start();
+        mqttReconnectTimer.force();
     }
 
     void MQTTManager::tick()
     {
         if (mqttClient.connected())
         {
-            mqttClient.loop();
+            return;
         }
         else
         {
-            if (!mqttReconnectTimer.running())
-            {
-                logger.log(LOG_WARN, [this]()
-                           { String256 buf;
-                        buf += F("(MQTTManager::tick) MQTT not connected. Attempting to reconnect to MQTT broker. Server: '");
-                        buf += MQTT_SERVER;
-                        buf += F("' Port: ");
-                        buf += MQTT_PORT;
-                        return buf; });
-
-                mqttReconnectTimer.start();
-                mqttReconnectTimer.force();
-            }
-
             if (mqttReconnectTimer.tick())
             {
-                if (mqttClient.connect(mac.getEUI48Str()))
-                {
-                    mqttReconnectTimer.stop();
-                    mqttClient.subscribe(mac.getEUI48Str());
+                logger.log(LOG_INFO, [this]()
+                           { String256 buf;
+                    buf.add(F("(MQTTManager::tick) Attempting to reconnect to MQTT broker. Server: '"));
+                    buf.add(MQTT_SERVER);
+                    buf.add(F("' Port: "));
+                    buf.add(MQTT_PORT);
+                    return buf; });
 
-                    logger.log(LOG_INFO, [this]()
-                               { String256 buf;
-                    buf += F("(MQTTManager::tick) Successfully connected to MQTT broker. Server: '");
-                    buf += MQTT_SERVER;
-                    buf += F("' Port: ");
-                    buf += MQTT_PORT;
-                    return buf; });
-                }
-                else
-                {
-                    logger.log(LOG_WARN, [this]()
-                               { String256 buf;
-                    buf += F("(MQTTManager::tick) Failed to connect to MQTT broker. Server: '");
-                    buf += MQTT_SERVER;
-                    buf += F("' Port: ");
-                    buf += MQTT_PORT;
-                    buf += F("' State: ");
-                    buf += mqttClient.state();
-                    return buf; });
-                }
+                mqttClient.connect();
             }
         }
+    }
+
+    void MQTTManager::subscribeToTopics()
+    {
+        return;
+    }
+
+    void MQTTManager::receiveCallback(char *topic, char *payload, size_t length)
+    {
+        return;
     }
 
     bool MQTTManager::isConnected()
@@ -83,7 +114,7 @@ namespace common
 
     void MQTTManager::publishServiceTelemetry(const ServiceTelemetryDTO &payload)
     {
-        logger.log(LOG_DEBUG, []()
+        logger.log(LOG_DEBUG, []() -> String128
                    { return F("(MQTTManager::publishServiceTelemetry) Publishing service-telemetry payload to MQTT broker..."); });
 
         gson::Str rawJson;
@@ -98,20 +129,17 @@ namespace common
 
         const Text rawJsonStr = rawJson;
 
-        StringN<64> topic;
-        topic += F("ips/v1/device/");
-        topic += payload.macAddress.getEUI48Str();
-        topic += F("/service");
+        const StringN<64> topic = utils::makeTopic(topics::BASE, payload.macAddress.getEUI48Str(), topics::SERVICE_TELEMETRY);
 
-        logger.log(LOG_DEBUG, [&topic, &rawJsonStr]()
+        logger.log(LOG_DEBUG, [&topic, &rawJsonStr]() -> String256
                    { String256 buf;
-            buf += F("(MQTTManager::publishServiceTelemetry) Publishing to topic: '");
-            buf += topic;
-            buf += F("' Payload: '");
-            buf += rawJsonStr.c_str();
-            buf += F("'");
+            buf.add(F("(MQTTManager::publishServiceTelemetry) Publishing to topic: '"));
+            buf.add(topic);
+            buf.add(F("' Payload: '"));
+            buf.add(rawJsonStr.c_str());
+            buf.add(F("'"));
             return buf; });
 
-        mqttClient.publish(topic.c_str(), rawJsonStr.c_str(), false);
+        mqttClient.publish(topic.c_str(), 0, false, rawJsonStr.c_str(), rawJsonStr.length());
     }
 }

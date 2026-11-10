@@ -4,10 +4,14 @@
 
 | Config |
 |---|
+| `esp32_development_anchor` |
 | `esp32_development_tag` |
 | `esp32_release_tag` |
-| `esp32_development_anchor` |
 | `esp32_release_anchor` |
+
+All environments target an **ESP32-S3 DevKitC-1** with Arduino, 160 MHz CPU,
+4 MB flash, QIO flash mode, and PSRAM enabled. The serial monitor speed is
+`115200`.
 
 ## Scripts
 
@@ -24,6 +28,16 @@ Multiple configs: `-e config1 -e config2`
 Works with any command: `pio check -e config1 -e config2`, `pio run -e config1 -e config2`, etc.
 
 If `-e config` is not specified, default configs will be used: `esp32_development_tag`, `esp32_development_anchor`
+
+### Monitor
+
+```bash
+pio device monitor -e <config>
+```
+
+The monitor uses `115200` baud. Development environments upload through the
+built-in ESP32 debug adapter. Release environments use the configured serial
+ports from `platformio.ini`.
 
 ## Lint
 
@@ -93,8 +107,9 @@ Build flags and definitions configured in `platformio.ini` via `-D`:
 | `BOARD_HAS_PSRAM` | — | Enables external PSRAM support and initialization |
 | `ARDUINO_USB_MODE` | `1` | Built-in ESP32-S3 USB controller mode |
 | `ARDUINO_USB_CDC_ON_BOOT` | `1` (dev) / `0` (release) | Automatically start USB CDC (Serial) on boot |
-| `DEBUG_MODE` | `1` (dev) | Enables verbose logging in `Logger` (`LOG_DEBUG`, `LOG_INFO`, etc.) |
-| `RELEASE_MODE` | `1` (release) | Release mode with debug logging disabled |
+| `LOGGER_LEVEL` | `LOG_INFO+LOG_WARN+LOG_ERROR` (dev) / `LOG_NONE` (release) | Enabled logger levels |
+| `DEBUG_MODE` | `1` (dev) | Development build mode |
+| `RELEASE_MODE` | `1` (release) | Release build mode |
 | `TAG` | `1` (tag envs) | Device role: Tag |
 | `ANCHOR` | `1` (anchor envs) | Device role: Anchor |
 
@@ -102,12 +117,18 @@ Build flags and definitions configured in `platformio.ini` via `-D`:
 
 | Define / Flag | Default Value | Scope | Description |
 |---|---|---|---|
-| `PIN_RST` | `9` | Tag / Anchor | Hardware reset GPIO pin for DW1000 (RST) |
-| `PIN_IRQ` | `2` | Tag / Anchor | Interrupt GPIO pin from DW1000 (IRQ) |
+| `PIN_RST` | `8` | Tag / Anchor | Hardware reset GPIO pin for DW1000 (RST) |
+| `PIN_IRQ` | `6` | Tag / Anchor | Interrupt GPIO pin from DW1000 (IRQ) |
 | `PIN_SS` | `10` | Tag / Anchor | SPI Chip Select GPIO pin (SS) |
 | `NET_ID` | `10` | Tag / Anchor | UWB network identifier (PAN ID / Network ID) |
-| `ANTEN_DELAY` | `16436` | Tag / Anchor | DW1000 transceiver antenna calibration delay |
-| `UWB_RECONNECT_INTERVAL_MS` | `10000` (Tag) / `4000` (Anchor) | Tag / Anchor | Watchdog timeout for UWB session inactivity |
-| `UWB_SCAN_SESSION_DURATION_MS` | `3000` | Tag | Timeout for anchor discovery responses (in ms) |
-| `UWB_RANGING_SESSION_DURATION_MS` | `3000` | Tag | Timeout for two-way ranging step with each anchor (in ms) |
-| `UWB_ANCHOR_MANAGER_MAX_ANCHORS` | `4` | Tag | Maximum number of simultaneously tracked anchors in memory |
+| `ANTEN_DELAY` | `16396` | Tag / Anchor | DW1000 transceiver antenna calibration delay |
+| `UWB_REPLY_DELAY_US` | `7000` | Tag / Anchor | Delayed UWB response interval (in microseconds) |
+| `UWB_RECONNECT_INTERVAL_MS` | `3000` (dev) / `1000` (release) | Tag / Anchor | Watchdog timeout for UWB session inactivity |
+| `UWB_SCAN_SESSION_DURATION_MS` | `1000` (dev) / `500` (release) | Tag | Timeout for anchor discovery responses (in ms) |
+| `UWB_RANGING_SESSION_DURATION_MS` | `1000` (dev) / `300` (release) | Tag | Timeout for two-way ranging step with each anchor (in ms) |
+| `UWB_ANCHOR_MANAGER_MAX_ANCHORS` | `4` | Tag development | Maximum number of simultaneously tracked anchors in memory |
+
+The UWB GPIO mapping is the same for tag and anchor environments. The
+development tag and anchor environments use different debug-adapter serial
+identifiers, while release environments use `/dev/cu.usbmodem1101` (tag) and
+`/dev/cu.usbmodem1201` (anchor); update these local paths when necessary.

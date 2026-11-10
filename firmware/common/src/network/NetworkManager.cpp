@@ -8,7 +8,7 @@ namespace common
         return instance;
     }
 
-    NetworkManager::NetworkManager(Logger &logger) : logger(logger), wm(), wifiReconnectTimer(WIFI_RECONNECT_INTERVAL, false, GTMode::Interval), configPortalActive(false)
+    NetworkManager::NetworkManager(Logger &logger) : logger(logger), wm(), wifiReconnectTimer(WIFI_RECONNECT_INTERVAL_MS, false, GTMode::Interval), configPortalActive(false)
     {
     }
 
@@ -24,7 +24,7 @@ namespace common
         wm.setDebugOutput(false);
         wm.setAPClientCheck(true);
 
-        wm.setConnectTimeout(WIFI_CONNECT_TIMEOUT);
+        wm.setConnectTimeout(WIFI_CONNECT_TIMEOUT_SEC);
         // wm.resetSettings();
         wm.setEnableConfigPortal(false);
         wm.setConfigPortalBlocking(true);

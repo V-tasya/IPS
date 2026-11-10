@@ -37,15 +37,20 @@ MacAddress::MacAddress(MacAddress &&other) noexcept : mac{0}
 //         }
 //     }
 //     result[j] = '\0';
-//     return result;
+//     return result; //REMOVE 
 // }
 
 bool MacAddress::convertToByte(const char *eui48Str, uint8_t *eui48ytes) const
 {
+    if (eui48Str == nullptr) return false;
+
+    bool hasSeparators = (eui48Str[2] == ':' || eui48Str[2] == '-');
+    size_t stride = hasSeparators ? 3 : 2;
+
     for (size_t i = 0; i < 6; i++)
     {
-        byte highNibble = toNibble(eui48Str[i * 3]);
-        byte lowNibble = toNibble(eui48Str[i * 3 + 1]);
+        byte highNibble = toNibble(eui48Str[i * stride]);
+        byte lowNibble  = toNibble(eui48Str[i * stride + 1]);
 
         if (highNibble == 255 || lowNibble == 255)
         {
