@@ -1,6 +1,5 @@
 #pragma once
 #include <Arduino.h>
-#include <WiFi.h>
 #include <AsyncMqttClient.h>
 #include <GSON.h>
 #include <GTimer.h>
@@ -52,7 +51,6 @@ namespace common
     Logger &logger;
     const MacAddress &mac;
 
-    // WiFiClient wifiClient;
     AsyncMqttClient mqttClient;
     String13 clientId;
 

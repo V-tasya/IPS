@@ -8,7 +8,11 @@ namespace common
         return instance;
     }
 
-    MQTTManager::MQTTManager(Logger &logger, const MacAddress &mac) : logger(logger), mac(mac), mqttClient(), clientId(mac.getEUI48Str()), mqttReconnectTimer(MQTT_RECONNECT_INTERVAL_MS, false, GTMode::Interval)
+    MQTTManager::MQTTManager(Logger &logger, const MacAddress &mac) : logger(logger),
+                                                                      mac(mac),
+                                                                      mqttClient(),
+                                                                      clientId(mac.getEUI48Str()),
+                                                                      mqttReconnectTimer(MQTT_RECONNECT_INTERVAL_MS, false, GTMode::Interval)
     {
     }
 
@@ -65,7 +69,7 @@ namespace common
                                         return buf; });
 
                                  mqttReconnectTimer.start(); });
-        
+
         mqttReconnectTimer.start();
         mqttReconnectTimer.force();
     }
