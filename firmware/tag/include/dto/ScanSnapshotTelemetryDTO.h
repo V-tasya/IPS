@@ -7,10 +7,10 @@
 struct ScanSnapshotTelemetryDTO
 {
     MacAddress macAddress;
-    unsigned long timestamp;
+    uint64_t timestamp;
     std::vector<WiFiNetworkDTO> scans;
 
-    ScanSnapshotTelemetryDTO(const MacAddress &macAddress, unsigned long timestamp, const std::vector<WiFiNetworkDTO> &scans)
+    ScanSnapshotTelemetryDTO(const MacAddress &macAddress, uint64_t timestamp, const std::vector<WiFiNetworkDTO> &scans)
         : macAddress(macAddress), timestamp(timestamp), scans(scans)
     {
     }

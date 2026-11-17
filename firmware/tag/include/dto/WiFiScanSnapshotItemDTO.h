@@ -5,11 +5,11 @@
 
 struct WiFiScanSnapshotItemDTO
 {
-    unsigned long deltaTime;
+    uint64_t deltaTime;
     std::vector<WiFiNetworkDTO> networks;
 
     WiFiScanSnapshotItemDTO() = default;
-    WiFiScanSnapshotItemDTO(unsigned long deltaTime, const std::vector<WiFiNetworkDTO> &networks)
+    WiFiScanSnapshotItemDTO(uint64_t deltaTime, const std::vector<WiFiNetworkDTO> &networks)
         : deltaTime(deltaTime), networks(networks) {}
 
     WiFiScanSnapshotItemDTO(const WiFiScanSnapshotItemDTO &other) = default;

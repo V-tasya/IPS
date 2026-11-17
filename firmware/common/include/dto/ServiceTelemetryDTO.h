@@ -6,13 +6,13 @@
 struct ServiceTelemetryDTO
 {
     MacAddress macAddress;
-    unsigned long timestamp;
+    uint64_t timestamp;
     StringN<7> type;
     StringN<10> status;
     int errorCode;
     int batteryLevel;
 
-    ServiceTelemetryDTO(const MacAddress &macAddress, unsigned long timestamp, const char *type, const char *status, int errorCode, int batteryLevel)
+    ServiceTelemetryDTO(const MacAddress &macAddress, uint64_t timestamp, const char *type, const char *status, int errorCode, int batteryLevel)
         : macAddress(macAddress), timestamp(timestamp), type(type), status(status), errorCode(errorCode), batteryLevel(batteryLevel) {}
 
     ServiceTelemetryDTO(const ServiceTelemetryDTO &other) = default;

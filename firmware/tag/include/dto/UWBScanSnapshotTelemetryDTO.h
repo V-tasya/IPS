@@ -9,11 +9,11 @@
 struct UWBScanSnapshotTelemetryDTO
 {
     MacAddress macAddress;
-    unsigned long timestamp;
+    uint64_t timestamp;
     std::array<UWBScanSnapshotItemDTO, 10> uwb;
     std::array<WiFiScanSnapshotItemDTO, 3> scans;
 
-    UWBScanSnapshotTelemetryDTO(const MacAddress &macAddress, unsigned long timestamp,
+    UWBScanSnapshotTelemetryDTO(const MacAddress &macAddress, uint64_t timestamp,
                                 const std::array<UWBScanSnapshotItemDTO, 10> &uwb,
                                 const std::array<WiFiScanSnapshotItemDTO, 3> &scans)
         : macAddress(macAddress), timestamp(timestamp), uwb(uwb), scans(scans) {}

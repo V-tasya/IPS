@@ -5,11 +5,11 @@
 
 struct UWBScanSnapshotItemDTO
 {
-    unsigned long deltaTime;
+    uint64_t deltaTime;
     std::vector<UWBAnchorMeasurementDTO> anchors;
 
     UWBScanSnapshotItemDTO() = default;
-    UWBScanSnapshotItemDTO(unsigned long deltaTime, const std::vector<UWBAnchorMeasurementDTO> &anchors)
+    UWBScanSnapshotItemDTO(uint64_t deltaTime, const std::vector<UWBAnchorMeasurementDTO> &anchors)
         : deltaTime(deltaTime), anchors(anchors) {}
 
     UWBScanSnapshotItemDTO(const UWBScanSnapshotItemDTO &other) = default;

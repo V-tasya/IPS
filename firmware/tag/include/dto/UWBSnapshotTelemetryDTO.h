@@ -7,10 +7,10 @@
 struct UWBSnapshotTelemetryDTO
 {
     MacAddress macAddress;
-    unsigned long timestamp;
+    uint64_t timestamp;
     std::vector<UWBScanSnapshotItemDTO> uwb;
 
-    UWBSnapshotTelemetryDTO(const MacAddress &macAddress, unsigned long timestamp,
+    UWBSnapshotTelemetryDTO(const MacAddress &macAddress, uint64_t timestamp,
                             const std::vector<UWBScanSnapshotItemDTO> &uwb)
         : macAddress(macAddress), timestamp(timestamp), uwb(uwb) {}
 

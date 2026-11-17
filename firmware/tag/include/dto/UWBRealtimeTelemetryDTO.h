@@ -7,10 +7,10 @@
 struct UWBRealtimeTelemetryDTO
 {
     MacAddress macAddress;
-    unsigned long timestamp;
+    uint64_t timestamp;
     std::vector<UWBAnchorMeasurementDTO> anchors;
 
-    UWBRealtimeTelemetryDTO(const MacAddress &macAddress, unsigned long timestamp,
+    UWBRealtimeTelemetryDTO(const MacAddress &macAddress, uint64_t timestamp,
                             const std::vector<UWBAnchorMeasurementDTO> &anchors)
         : macAddress(macAddress), timestamp(timestamp), anchors(anchors) {}
 
