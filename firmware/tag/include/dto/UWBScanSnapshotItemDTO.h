@@ -8,7 +8,6 @@ struct UWBScanSnapshotItemDTO
     uint64_t deltaTime;
     std::vector<UWBAnchorMeasurementDTO> anchors;
 
-    UWBScanSnapshotItemDTO() = default;
     UWBScanSnapshotItemDTO(uint64_t deltaTime, const std::vector<UWBAnchorMeasurementDTO> &anchors)
         : deltaTime(deltaTime), anchors(anchors) {}
 

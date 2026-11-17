@@ -1,7 +1,7 @@
 #include "uwb/UWBAnchorManager.h"
 
 UWBAnchorManager::UWBAnchorManager(uint8_t maxErrorsCount, uint8_t minRequiredCount)
-    : maxErrorsCount(maxErrorsCount), minRequiredCount(minRequiredCount), activeCount(0)
+    : maxErrorsCount(maxErrorsCount), minRequiredCount(minRequiredCount), activeCount(0),anchors()
 {
 }
 
