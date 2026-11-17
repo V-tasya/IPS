@@ -27,7 +27,10 @@ namespace tag
         bool startRangingAnchorsAsync();
         std::vector<UWBAnchorMeasurementDTO> getRangingAsyncResults();
         UWBRangingState getRangingState() const;
-
+    
+        bool isValidAnchors() const;
+        uint8_t getMinRequiredAnchors() const;
+        
         void begin() override;
         void tick() override;
         bool isBusy() const override;

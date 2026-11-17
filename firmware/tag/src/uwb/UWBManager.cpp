@@ -85,7 +85,7 @@ namespace tag
             return false;
         }
 
-        anchorManager.clear();
+        // anchorManager.clear();
         scanSession.start();
         scanAnchorsState = UWBScanAnchorsState::Scanning;
 
@@ -122,21 +122,18 @@ namespace tag
         scanSession.complete();
         anchorManager.tick();
 
-        const bool isValid = anchorManager.isValid();
         const auto activeCount = anchorManager.getActiveCount();
 
-        scanAnchorsState = isValid ? UWBScanAnchorsState::Completed : UWBScanAnchorsState::Error;
+        scanAnchorsState = UWBScanAnchorsState::Completed;
         uwbState = UWBTagRadioState::Idle;
 
-        logger.log(isValid ? LOG_INFO : LOG_ERROR, [this, activeCount]() -> String128
+        logger.log(LOG_INFO, [this, activeCount]() -> String128
                    {
-                    String128 buf;
-                    buf.add(F("(UWBManager::completeScanAnchors) Anchor scan cycle completed. Active anchors: '"));
-                    buf.add(activeCount);
-                    buf.add(F("', required: '"));
-                    buf.add(anchorManager.getMinRequiredCount());
-                    buf.add(F("'"));
-                    return buf; });
+                   String128 buf;
+                   buf.add(F("(UWBManager::completeScanAnchors) Anchor scan cycle completed. Active anchors: '"));
+                   buf.add(activeCount);
+                   buf.add(F("'"));
+                   return buf; });
 
         if (activeCount > 0)
         {
@@ -165,22 +162,18 @@ namespace tag
         scanSession.reset();
         anchorManager.tick();
 
-        const bool isValid = anchorManager.isValid();
         const auto activeCount = anchorManager.getActiveCount();
-        const auto minRequired = anchorManager.getMinRequiredCount();
 
         scanAnchorsState = UWBScanAnchorsState::Error;
         uwbState = UWBTagRadioState::Idle;
 
-        logger.log(isValid ? LOG_WARN : LOG_ERROR, [this, activeCount, minRequired]() -> String128
+        logger.log(LOG_ERROR, [this, activeCount]() -> String128
                    {
-                    String128 buf;
-                    buf.add(F("(UWBManager::failScanAnchors) Anchor scan cycle failed (timeout). Active anchors: '"));
-                    buf.add(activeCount);
-                    buf.add(F("', required: '"));
-                    buf.add(minRequired);
-                    buf.add(F("'"));
-                    return buf; });
+                   String128 buf;
+                   buf.add(F("(UWBManager::failScanAnchors) Anchor scan cycle failed (timeout). Active anchors: '"));
+                   buf.add(activeCount);
+                   buf.add(F("'"));
+                   return buf; });
 
         if (activeCount > 0)
         {
@@ -408,6 +401,16 @@ namespace tag
         nextRangingAnchor();
     }
 
+    bool UWBManager::isValidAnchors() const
+    {
+        return anchorManager.isValid();
+    }
+
+    uint8_t UWBManager::getMinRequiredAnchors() const
+    {
+        return anchorManager.getMinRequiredCount();
+    }
+
     bool UWBManager::isBusy() const
     {
         return isRadioBusy() || scanAnchorsState == UWBScanAnchorsState::Scanning || rangingState == UWBRangingState::Ranging;
@@ -440,6 +443,9 @@ namespace tag
     void UWBManager::begin()
     {
         common::UWBManager::begin();
+
+        logger.log(LOG_INFO, [this]()
+                   { return F("(UWBManager::begin) initialized."); });
     }
 
     void UWBManager::tick()
