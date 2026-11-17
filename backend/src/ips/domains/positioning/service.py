@@ -4,7 +4,6 @@ from uuid import UUID
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ips.domains.devices.errors import DeviceNoneError
 from ips.domains.devices.repository import DeviceRepository
 from ips.domains.maps.errors import MapNotFoundError, PositioningConfigNotFoundError
 from ips.domains.maps.repository import MapRepository, PositioningConfigRepository
