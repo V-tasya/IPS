@@ -36,6 +36,7 @@ class UwbMeasurementResponse(BaseModel):
 class UwbMeasurementCreate(BaseModel):
   model_config = ConfigDict(from_attributes=True)
 
+  telemetry_message_id: UUID
   anchor_device_id: UUID
   measured_at: datetime
   distance_m: float

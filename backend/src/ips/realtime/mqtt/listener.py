@@ -44,7 +44,6 @@ class MqttListener:
       async with self.database.session() as session:
         ctx = MessageContext(session=session, hub=self.hub, publisher=self.publisher)
         await handler_func(ctx, route.mac, message)
-        await session.commit()
 
     except Exception:
       log.exception("mqtt_message_failed", topic=topic)

@@ -23,12 +23,16 @@ class MqttClient:
   async def connect(self) -> None:
     await self.fast_mqtt.connection()
 
+  async def disconnect(self) -> None:
+    if self.fast_mqtt.client:
+      await self.fast_mqtt.client.disconnect()
+
   @property
   def is_connected(self) -> bool:
     return self.fast_mqtt.client is not None and self.fast_mqtt.client.is_connected
 
   def publish(self, topic: str, payload: str, qos: int = 1, retain: bool = False) -> None:
-    if self.fast_mqtt.client:
+    if self.is_connected:
       self.fast_mqtt.client.publish(topic, payload, qos=qos, retain=retain)
       log.debug("mqtt_message_sent", topic=topic)
     else:
@@ -42,7 +46,8 @@ def connect(client: MQTTClient, flags: int, rc: int, properties: Any):
   broker = {"host": settings.mqtt_broker_host, "port": settings.mqtt_broker_port}
   if rc == 0:
     log.info("mqtt_connected", **broker, flags=flags)
-    client.subscribe("ips/v1/#")
+    client.subscribe("ips/v1/device/+/service")
+    client.subscribe("ips/v1/tag/+/telemetry/+")
   else:
     log.error("mqtt_connect_failed", **broker, rc=rc, flags=flags)
 

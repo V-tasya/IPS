@@ -62,6 +62,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[AppState]:
       "mqtt_publisher": mqtt_publisher,
     }
   finally:
+    try:
+      await mqtt_client.disconnect()
+    except Exception as e:
+      log.warning("mqtt_disconnect_error", error=str(e))
     await database.dispose()
   log.info("app_stopped")
 

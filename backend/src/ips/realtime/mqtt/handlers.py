@@ -45,8 +45,9 @@ async def handle_service(ctx: MessageContext, mac: str, message: ServiceTelemetr
 
 
 async def handle_uwb(ctx: MessageContext, mac: str, message: UwbSnapshotTelemetry) -> None:
-  await PositioningService(ctx.session, ctx.hub)._process_uwb_telemetry(
+  await PositioningService(ctx.session, ctx.hub).record_uwb_ranging(
     mac=mac,
+    reported_at=from_millis(message.ts),
     measurements=[
       UwbRanging(
         anchor_mac=anchor.mac,
@@ -62,7 +63,7 @@ async def handle_uwb(ctx: MessageContext, mac: str, message: UwbSnapshotTelemetr
 
 
 async def handle_uwb_scan(ctx: MessageContext, mac: str, message: UwbScanSnapshotTelemetry) -> None:
-  await PositioningService(ctx.session, ctx.hub)._process_uwb_scans(
+  await PositioningService(ctx.session, ctx.hub).record_uwb_scans(
     mac=mac,
     base_ts=from_millis(message.ts),
     uwb_measurements=[
@@ -92,7 +93,7 @@ async def handle_uwb_scan(ctx: MessageContext, mac: str, message: UwbScanSnapsho
 
 
 async def handle_scan(ctx: MessageContext, mac: str, message: ScanSnapshotTelemetry) -> None:
-  await WifiNetworkService(ctx.session, ctx.hub)._process_scans_telemetry(
+  await WifiNetworkService(ctx.session).record_scans_telemetry(
     mac=mac,
     scans=[
       WifiScanMeasurement(
@@ -108,8 +109,9 @@ async def handle_scan(ctx: MessageContext, mac: str, message: ScanSnapshotTeleme
 
 
 async def handle_uwb_realtime(ctx: MessageContext, mac: str, message: UwbRealtimeTelemetry) -> None:
-  await PositioningService(ctx.session, ctx.hub)._process_uwb_realtime(
+  await PositioningService(ctx.session, ctx.hub).record_uwb_realtime(
     mac=mac,
+    reported_at=from_millis(message.ts),
     measurements=[
       UwbRanging(
         anchor_mac=anchor.mac,

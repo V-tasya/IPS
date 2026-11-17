@@ -24,4 +24,3 @@ class MqttPublisher:
       ]
     )
     self.mqtt.publish(scan_config_topic(mac), payload.model_dump_json(), retain=True)
-    pass

@@ -1,9 +1,10 @@
 from datetime import datetime
 from uuid import UUID
 
+import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ips.domains.devices.errors import DeviceNoneError, DeviceNotFoundError
+from ips.domains.devices.errors import DeviceNotFoundError
 from ips.domains.devices.repository import DeviceRepository
 from ips.domains.telemetry.models import TelemetryMessage, TelemetryMessageType
 from ips.domains.telemetry.repository import TelemetryRepository
@@ -18,12 +19,12 @@ from ips.domains.wifi_networks.schemas import (
   WifiNetworkResponse,
   WifiScanMeasurement,
 )
-from ips.realtime.ws.hub import WebSocketHub
+
+log = structlog.get_logger(__name__)
 
 
 class WifiNetworkService:
-  def __init__(self, session: AsyncSession, hub: WebSocketHub | None = None) -> None:
-    self.hub = hub
+  def __init__(self, session: AsyncSession) -> None:
     self.session = session
     self.networks = WifiNetworkRepository(session)
     self.devices = DeviceRepository(session)
@@ -84,11 +85,12 @@ class WifiNetworkService:
     measurements = await self.networks.list_measurements(network_id, limit, before)
     return [WifiMeasurementResponse.model_validate(item) for item in measurements]
 
-  async def create_wifi_scan(self, device_id: UUID, data: WifiNetworkCreate) -> None:
+  async def create_wifi_scan(
+    self, device_id: UUID, data: WifiNetworkCreate, telemetry_message_id: UUID
+  ) -> None:
     if not await self.devices.exists(device_id):
       raise DeviceNotFoundError(device_id)
 
-    wifi_measurements = []
     for item in data.measurements:
       wifi_net = await self.networks.find_by_mac(data.mac)
       if wifi_net is None:
@@ -103,26 +105,27 @@ class WifiNetworkService:
         wifi_net.channel = data.channel
 
       measurement = WifiMeasurement(
+        telemetry_message_id=telemetry_message_id,
         wifi_network_id=wifi_net.id,
         measured_at=item.measured_at,
         rssi_dbm=item.rssi_dbm,
       )
-      wifi_measurements.append(measurement)
+      self.session.add(measurement)
 
-    message = TelemetryMessage(
-      device_id=device_id,
-      type=TelemetryMessageType.UWB_WIFI,
-      reported_at=data.measurements[0].measured_at,
-      wifi_measurements=wifi_measurements,
-    )
-
-    await self.telemetry.add(message)
-    await self.session.commit()
-
-  async def _process_scans_telemetry(self, mac: str, scans: list[WifiScanMeasurement]) -> None:
+  async def record_scans_telemetry(self, mac: str, scans: list[WifiScanMeasurement]) -> None:
     device = await self.devices.find_by_mac(mac)
     if device is None:
-      raise DeviceNoneError(mac)
+      log.debug("device_not_found_for_telemetry", mac=mac)
+      return
+    if not scans:
+      return
+    message = TelemetryMessage(
+      device_id=device.id,
+      type=TelemetryMessageType.UWB_WIFI,
+      reported_at=scans[0].measured_at,
+    )
+    await self.telemetry.add(message)
+    await self.session.flush()
 
     for item in scans:
       scan_data = WifiNetworkCreate(
@@ -136,4 +139,7 @@ class WifiNetworkService:
           )
         ],
       )
-      await self.create_wifi_scan(device_id=device.id, data=scan_data)
+      await self.create_wifi_scan(
+        device_id=device.id, data=scan_data, telemetry_message_id=message.id
+      )
+    await self.session.commit()
