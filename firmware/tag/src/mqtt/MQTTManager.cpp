@@ -9,7 +9,8 @@ namespace tag
     }
 
     MQTTManager::MQTTManager(Logger &logger, const MacAddress &mac) : common::MQTTManager(logger, mac),
-                                                                      scanConfigCallback(nullptr)
+                                                                      scanConfigCallback(nullptr),
+                                                                      scanCmdCallback(nullptr)
     {
     }
 
@@ -23,7 +24,7 @@ namespace tag
 
     void MQTTManager::subscribeToTopics()
     {
-        const StringN<64> topic = common::utils::makeTopic(topics::BASE, mac.getEUI48Str(), topics::SCAN_CONFIG);
+        const StringN<64> topic = common::utils::makeTopic(topics::BASE, mac.getEUI48Str(), "#");
         mqttClient.subscribe(topic.c_str(), 0);
     }
 
@@ -44,6 +45,10 @@ namespace tag
         if (currentTopic.hash() == common::utils::makeTopic(topics::BASE, mac.getEUI48Str(), topics::SCAN_CONFIG).hash())
         {
             processScanConfig(rawJson);
+        }
+        else if (currentTopic.hash() == common::utils::makeTopic(topics::BASE, mac.getEUI48Str(), topics::SCAN_CMD).hash())
+        {
+            processScanCmd(rawJson);
         }
         else
         {
@@ -122,6 +127,17 @@ namespace tag
         }
     }
 
+    void MQTTManager::processScanCmd(const Text &rawJson)
+    {
+        logger.log(LOG_INFO, []() -> String128
+                   { return F("(MQTTManager::processScanCmd) Received scan command message."); });
+
+        if (scanCmdCallback)
+        {
+            scanCmdCallback();
+        }
+    }
+
     void MQTTManager::publishScanSnapshotTelemetry(const ScanSnapshotTelemetryDTO &payload)
     {
         logger.log(LOG_DEBUG, []() -> String128
@@ -174,7 +190,6 @@ namespace tag
         rawJson('{');
         rawJson[F("mac")] = payload.macAddress.getEUI48Str();
         rawJson[F("ts")] = payload.timestamp;
-        rawJson[F("uwb")]('{');
         rawJson[F("anc")]('[');
 
         for (size_t i = 0; i < payload.anchors.size(); ++i)
@@ -193,7 +208,6 @@ namespace tag
         }
 
         rawJson(']');
-        rawJson('}');
         rawJson('}');
 
         const Text rawJsonStr = rawJson;

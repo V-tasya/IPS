@@ -22,14 +22,17 @@ namespace tag
     void publishUWBScanSnapshotTelemetry(const UWBScanSnapshotTelemetryDTO &payload);
 
     void setScanConfigCallback(std::function<void(const ScanConfigDTO &)> callback);
+    void setScanCmdCallback(std::function<void()> callback);
 
   private:
     std::function<void(const ScanConfigDTO &)> scanConfigCallback;
+    std::function<void()> scanCmdCallback;
 
     void subscribeToTopics() override;
     void receiveCallback(char *topic, char *payload, size_t length) override;
     
     void processScanConfig(const Text &rawJson);
+    void processScanCmd(const Text &rawJson);
 
     MQTTManager() = delete;
     MQTTManager(Logger &logger, const MacAddress &mac);
