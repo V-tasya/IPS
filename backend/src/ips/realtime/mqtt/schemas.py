@@ -11,7 +11,7 @@ def normalize_mac(v: str) -> str:
 
 
 class MacModelMixin(BaseModel):
-  @field_validator("mac", mode="before")
+  @field_validator("mac", mode="before", check_fields=False)
   @classmethod
   def validate_mac(cls, v: str) -> str:
     if isinstance(v, str):
