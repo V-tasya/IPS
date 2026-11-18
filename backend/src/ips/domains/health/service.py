@@ -1,16 +1,15 @@
-from typing import Any
-
 import structlog
 
 from ips.core.config import APP_VERSION
 from ips.db.database import Database, DatabaseUnavailableError
 from ips.domains.health.schemas import ComponentHealth, HealthResponse, HealthStatus
+from ips.realtime.mqtt.client import MqttClient
 
 log = structlog.get_logger(__name__)
 
 
 class HealthService:
-  def __init__(self, database: Database, mqtt_client: Any) -> None:
+  def __init__(self, database: Database, mqtt_client: MqttClient) -> None:
     self.database = database
     self.mqtt_client = mqtt_client
 
@@ -36,11 +35,7 @@ class HealthService:
     )
 
   async def check_mqtt(self) -> ComponentHealth:
-    inner_client = getattr(self.mqtt_client, "client", None)
-    raw_status = getattr(inner_client, "is_connected", False)
-    is_connected = raw_status() if callable(raw_status) else raw_status
-
-    if not is_connected:
+    if not self.mqtt_client.is_connected:
       log.warning("health_check_failed", component="mqtt")
       return ComponentHealth(name="mqtt", status=HealthStatus.UNAVAILABLE)
 

@@ -1,9 +1,9 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID
 
+import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ips.domains.devices.errors import DeviceNotFoundError
 from ips.domains.devices.repository import DeviceRepository
 from ips.domains.maps.errors import MapNotFoundError, PositioningConfigNotFoundError
 from ips.domains.maps.repository import MapRepository, PositioningConfigRepository
@@ -11,9 +11,11 @@ from ips.domains.positioning.messages import UwbMessage, uwb_topic
 from ips.domains.positioning.models import TagPosition, UwbMeasurement
 from ips.domains.positioning.repository import PositioningRepository
 from ips.domains.positioning.schemas import (
+  ScanMeasurementItem,
   TagPositionResponse,
   UwbMeasurementCreate,
   UwbMeasurementResponse,
+  UwbRanging,
   WifiReadingResponse,
   WifiScanResponse,
 )
@@ -21,7 +23,11 @@ from ips.domains.telemetry.errors import TelemetryMessageNotFoundError
 from ips.domains.telemetry.models import TelemetryMessage, TelemetryMessageType
 from ips.domains.telemetry.repository import TelemetryRepository
 from ips.domains.wifi_networks.repository import WifiNetworkRepository
+from ips.domains.wifi_networks.schemas import WifiMeasurementCreate, WifiNetworkCreate
+from ips.domains.wifi_networks.service import WifiNetworkService
 from ips.realtime.ws.hub import WebSocketHub
+
+log = structlog.get_logger(__name__)
 
 
 class PositioningService:
@@ -35,6 +41,7 @@ class PositioningService:
     self.devices = DeviceRepository(session)
     self.networks = WifiNetworkRepository(session)
     self.telemetry = TelemetryRepository(session)
+    self.wifi_service = WifiNetworkService(session)
 
   async def get_latest_tag_positions(self, map_id: UUID) -> list[TagPositionResponse]:
     if await self.maps.get(map_id) is None:
@@ -113,30 +120,141 @@ class PositioningService:
       self.hub.publish(uwb_topic(map_id), UwbMessage(position=response))
     return response
 
-  async def create_uwb_scan_telemetry(
-    self, device_id: UUID, data: UwbMeasurementCreate
-  ) -> UwbMeasurementResponse:
-    if not await self.devices.exists(device_id):
-      raise DeviceNotFoundError(device_id)
+  async def create_uwb_scan_telemetry(self, data: UwbMeasurementCreate) -> UwbMeasurementResponse:
 
     base_ts = data.measured_at
 
+    uwb_measurement = UwbMeasurement(
+      telemetry_message_id=data.telemetry_message_id,
+      anchor_device_id=data.anchor_device_id,
+      distance_m=data.distance_m,
+      measured_at=base_ts,
+      rssi_dbm=data.rssi_dbm,
+      fpp_dbm=data.fpp_dbm,
+    )
+    await self.positions.add(uwb_measurement)
+
+    return UwbMeasurementResponse.model_validate(uwb_measurement)
+
+  async def record_uwb_ranging(
+    self, mac: str, reported_at: datetime, measurements: list[UwbRanging]
+  ) -> None:
+
+    device = await self.devices.find_by_mac(mac)
+    if device is None:
+      log.debug("device_not_found_for_telemetry", mac=mac)
+      return
+
     message = TelemetryMessage(
-      device_id=device_id,
+      device_id=device.id,
       type=TelemetryMessageType.UWB,
+      reported_at=reported_at,
+    )
+    await self.telemetry.add(message)
+    await self.session.flush()
+
+    for measurement in measurements:
+      anchor_device = await self.devices.find_by_mac(measurement.anchor_mac)
+      if anchor_device is None:
+        log.debug("anchor_device_not_found", anchor_mac=measurement.anchor_mac)
+        continue
+
+      uwb_data = UwbMeasurementCreate(
+        telemetry_message_id=message.id,
+        anchor_device_id=anchor_device.id,
+        measured_at=measurement.measured_at,
+        distance_m=measurement.distance_m,
+        rssi_dbm=measurement.rssi_dbm,
+        fpp_dbm=measurement.fpp_dbm,
+      )
+
+      await self.create_uwb_scan_telemetry(data=uwb_data)
+    await self.session.commit()
+
+  async def record_uwb_scans(
+    self,
+    mac: str,
+    base_ts: datetime,
+    uwb_measurements: list[UwbRanging],
+    scan_measurements: list[ScanMeasurementItem],
+  ) -> None:
+
+    device = await self.devices.find_by_mac(mac)
+    if device is None:
+      log.debug("device_not_found_for_telemetry", mac=mac)
+      return
+
+    message = TelemetryMessage(
+      device_id=device.id,
+      type=TelemetryMessageType.UWB_WIFI,
       reported_at=base_ts,
     )
     await self.telemetry.add(message)
+    await self.session.flush()
+
+    for measurement in uwb_measurements:
+      anchor_device = await self.devices.find_by_mac(measurement.anchor_mac)
+      if anchor_device is None:
+        log.debug("anchor_device_not_found", anchor_mac=measurement.anchor_mac)
+        continue
+
+      uwb_data = UwbMeasurementCreate(
+        telemetry_message_id=message.id,
+        anchor_device_id=anchor_device.id,
+        measured_at=measurement.measured_at,
+        distance_m=measurement.distance_m,
+        rssi_dbm=measurement.rssi_dbm,
+        fpp_dbm=measurement.fpp_dbm,
+      )
+      await self.create_uwb_scan_telemetry(data=uwb_data)
+    for item in scan_measurements:
+      if item.scan_type.lower() == "wifi":
+        measured_at = datetime.fromtimestamp(
+          (int(base_ts.timestamp() * 1000) + item.dt) / 1000, tz=UTC
+        )
+        scan_data = WifiNetworkCreate(
+          mac=item.net_mac,
+          ssid=item.ssid,
+          channel=item.channel,
+          measurements=[
+            WifiMeasurementCreate(
+              measured_at=measured_at,
+              rssi_dbm=item.rssi_dbm,
+            )
+          ],
+        )
+        await self.wifi_service.create_wifi_scan(
+          device_id=device.id, data=scan_data, telemetry_message_id=message.id
+        )
     await self.session.commit()
 
-    uwb_measurement = UwbMeasurement(
-      telemetry_message_id=message.id,
-      anchor_device_id=device_id,
-      distance=data.distance_m,
-      measured_at=base_ts,
-      rssi=data.rssi_dbm,
-      fpp=data.fpp_dbm,
+  async def record_uwb_realtime(
+    self, mac: str, reported_at: datetime, measurements: list[UwbRanging]
+  ) -> None:
+    device = await self.devices.find_by_mac(mac)
+    if device is None:
+      log.debug("device_not_found_for_telemetry", mac=mac)
+      return
+    message = TelemetryMessage(
+      device_id=device.id,
+      type=TelemetryMessageType.UWB,
+      reported_at=reported_at,
     )
-    await self.positions.add(uwb_measurement)
-    await self.session.commit()
-    return UwbMeasurementResponse.model_validate(uwb_measurement)
+    await self.telemetry.add(message)
+    await self.session.flush()
+
+    for measurement in measurements:
+      anchor_device = await self.devices.find_by_mac(measurement.anchor_mac)
+      if anchor_device is None:
+        log.debug("anchor_device_not_found", anchor_mac=measurement.anchor_mac)
+        continue
+
+      uwb_data = UwbMeasurementCreate(
+        telemetry_message_id=message.id,
+        anchor_device_id=anchor_device.id,
+        measured_at=measurement.measured_at,
+        distance_m=measurement.distance_m,
+        rssi_dbm=measurement.rssi_dbm,
+        fpp_dbm=measurement.fpp_dbm,
+      )
+      await self.create_uwb_scan_telemetry(data=uwb_data)
