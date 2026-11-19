@@ -92,7 +92,39 @@ channels:
       mac:
         $ref: "#/components/parameters/mac"
 
+  scanCmdChannel:
+    address: ips/v1/tag/{mac}/cmd/scan
+    title: Scan Command
+    description: Channel for sending scan commands to trigger a scan network on the device
+    messages:
+      ScanCmdMessage:
+        $ref: "#/components/messages/ScanCmdMessage"
+    parameters:
+      mac:
+        $ref: "#/components/parameters/mac"
+
 operations:
+  sendScanCmd:
+    action: send
+    channel:
+      $ref: "#/channels/scanCmdChannel"
+    messages:
+      - $ref: "#/channels/scanCmdChannel/messages/ScanCmdMessage"
+
+  receiveScanSnapshotTelemetry:
+    action: receive
+    channel:
+      $ref: "#/channels/scanSnapshotTelemetryChannel"
+    messages:
+      - $ref: "#/channels/scanSnapshotTelemetryChannel/messages/ScanSnapshotTelemetryMessage"
+
+  sendScanConfig:
+    action: send
+    channel:
+      $ref: "#/channels/scanConfigChannel"
+    messages:
+      - $ref: "#/channels/scanConfigChannel/messages/ScanConfigMessage"
+  
   receiveUwbScanSnapshotTelemetry:
     action: receive
     channel:
@@ -120,20 +152,6 @@ operations:
       $ref: "#/channels/uwbRealtimeTelemetryChannel"
     messages:
       - $ref: "#/channels/uwbRealtimeTelemetryChannel/messages/UwbRealtimeTelemetryMessage"
-
-  sendScanConfig:
-    action: send
-    channel:
-      $ref: "#/channels/scanConfigChannel"
-    messages:
-      - $ref: "#/channels/scanConfigChannel/messages/ScanConfigMessage"
-
-  receiveScanSnapshotTelemetry:
-    action: receive
-    channel:
-      $ref: "#/channels/scanSnapshotTelemetryChannel"
-    messages:
-      - $ref: "#/channels/scanSnapshotTelemetryChannel/messages/ScanSnapshotTelemetryMessage"
 
 components:
   parameters:
@@ -184,3 +202,12 @@ components:
       contentType: application/json
       payload:
         $ref: "./scan-config.schema.yaml"
+
+    ScanCmdMessage:
+      name: ScanCmd
+      title: Scan Command Message
+      contentType: application/json
+      payload:
+        type: object
+        examples:
+          - {}

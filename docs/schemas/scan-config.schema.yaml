@@ -1,13 +1,17 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 title: ScanConfig
-description: Payload schema for configuring wireless scan parameters and filtering criteria on the device
+description: |
+  Payload schema for configuring the persistent wireless scan filter on the device.
+  An empty net array resets the filter so subsequent scans include all available networks.
 type: object
 required:
   - net
 properties:
   net:
     type: array
-    description: List of wireless scan results, including detected networks and their signal strengths
+    description: |
+      Persistent list of target networks used to filter scan results.
+      An empty array removes the filter and resets scanning to all available networks.
     items:
       type: object
       required:
@@ -40,13 +44,13 @@ examples:
       - mac: "00112233440A"
         ssid: "MyWiFiNetwork"
         channel: 6
-  
-  - net:
-    - mac: "00112233440A"
-      ssid: "MyWiFiNetwork"
-      channel: 6
-    - mac: "00112233440A"
-      ssid: "MyWiFiNetwork"
-      channel: 6
 
   - net:
+      - mac: "00112233440A"
+        ssid: "MyWiFiNetwork"
+        channel: 6
+      - mac: "00112233440B"
+        ssid: "AnotherNetwork"
+        channel: 11
+
+  - net: []

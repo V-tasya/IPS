@@ -1,6 +1,6 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 title: ScanSnapshotTelemetry
-description: Event-driven, on-demand payload schema for single-shot wireless and network scan telemetry
+description: Event-driven, on-demand payload schema for a single-shot Wi-Fi network scan
 type: object
 required:
   - mac # mac_address
