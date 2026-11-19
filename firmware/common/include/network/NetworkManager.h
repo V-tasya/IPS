@@ -4,20 +4,20 @@
 #include <GTimer.h>
 #include "common/include/logger/Logger.h"
 
-#ifndef AP_SSID
-#define AP_SSID "Device"
+#ifndef NETWORK_AP_SSID
+#error "NETWORK_AP_SSID must be defined in platformio.ini"
 #endif
 
-#ifndef AP_PASS
-#define AP_PASS "12345678"
+#ifndef NETWORK_AP_PASS
+#error "NETWORK_AP_PASS must be defined in platformio.ini"
 #endif
 
-#ifndef WIFI_CONNECT_TIMEOUT_MS
-#define WIFI_CONNECT_TIMEOUT_MS 15000
+#ifndef NETWORK_WIFI_CONNECT_TIMEOUT_MS
+#error "NETWORK_WIFI_CONNECT_TIMEOUT_MS must be defined in platformio.ini"
 #endif
 
-#ifndef WIFI_RECONNECT_INTERVAL_MS
-#define WIFI_RECONNECT_INTERVAL_MS 30000
+#ifndef NETWORK_WIFI_RECONNECT_INTERVAL_MS
+#error "NETWORK_WIFI_RECONNECT_INTERVAL_MS must be defined in platformio.ini"
 #endif
 
 namespace common
@@ -30,6 +30,7 @@ namespace common
         virtual void tick();
 
         bool isConnected();
+        virtual bool isBusy() const;
         StringN<18> getMacAddress() const;
 
         virtual ~NetworkManager() = default;

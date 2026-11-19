@@ -11,7 +11,7 @@ namespace common
     NetworkManager::NetworkManager(Logger &logger) : logger(logger),
                                                      dnsServer(),
                                                      server(80),
-                                                     iotWebConf(AP_SSID, &dnsServer, &server, AP_PASS)
+                                                     iotWebConf(NETWORK_AP_SSID, &dnsServer, &server, NETWORK_AP_PASS)
     {
     }
 
@@ -23,8 +23,8 @@ namespace common
         WiFi.setAutoConnect(false);
         WiFi.setAutoReconnect(false);
 
-        iotWebConf.setWifiConnectionTimeoutMs(WIFI_CONNECT_TIMEOUT_MS);
-        iotWebConf.setApTimeoutMs(WIFI_RECONNECT_INTERVAL_MS);
+        iotWebConf.setWifiConnectionTimeoutMs(NETWORK_WIFI_CONNECT_TIMEOUT_MS);
+        iotWebConf.setApTimeoutMs(NETWORK_WIFI_RECONNECT_INTERVAL_MS);
         iotWebConf.skipApStartup();
         iotWebConf.disableBlink();
 
@@ -51,10 +51,10 @@ namespace common
         iotWebConf.init();
         
         // iotWebConf.getThingNameParameter()->visible = true;
-        // iotWebConf.getThingNameParameter()->defaultValue = AP_SSID;
+        // iotWebConf.getThingNameParameter()->defaultValue = NETWORK_AP_SSID;
         // iotWebConf.getThingNameParameter()->applyDefaultValue();
         iotWebConf.getApPasswordParameter()->visible = false;
-        iotWebConf.getApPasswordParameter()->defaultValue = AP_PASS;
+        iotWebConf.getApPasswordParameter()->defaultValue = NETWORK_AP_PASS;
         iotWebConf.getApPasswordParameter()->applyDefaultValue();
 
         server.on("/", [this]()
@@ -72,6 +72,11 @@ namespace common
     bool NetworkManager::isConnected()
     {
         return (iotWebConf.getState() == iotwebconf::OnLine);
+    }
+
+    bool NetworkManager::isBusy() const
+    {
+        return false;
     }
 
     StringN<18> NetworkManager::getMacAddress() const
