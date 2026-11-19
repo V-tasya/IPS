@@ -176,7 +176,7 @@ namespace tag
         return getScanState() == ScanState::RUNNING;
     }
 
-    void NetworkManager::setScanParam(const gtl::stack_static<ScanConfigDTO, TAG_NETWORK_WIFI_SCAN_MAX> &configs)
+    void NetworkManager::setScanParam(const gtl::stack_static<ScanConfigItemDTO, TAG_NETWORK_WIFI_SCAN_MAX> &configs)
     {
 
         if (configs.length() == 0)
