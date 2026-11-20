@@ -16,11 +16,12 @@ class Map(Base):
 
   id: Mapped[UuidPk]
   name: Mapped[str] = mapped_column(String(100))
-  width_m: Mapped[float]
-  height_m: Mapped[float]
+  image_width_px: Mapped[int]
+  image_height_px: Mapped[int]
+  meters_per_pixel: Mapped[float | None]
   # Left out of ordinary queries, so listing maps does not pull the file.
-  image: Mapped[bytes | None] = deferred(mapped_column(LargeBinary))
-  image_media_type: Mapped[str | None] = mapped_column(String(32))
+  image: Mapped[bytes] = deferred(mapped_column(LargeBinary))
+  image_media_type: Mapped[str] = mapped_column(String(32))
 
   positioning_configs: Mapped[list["PositioningConfig"]] = relationship(
     back_populates="map", cascade="all, delete-orphan", passive_deletes=True
@@ -31,10 +32,6 @@ class Map(Base):
   tag_positions: Mapped[list["TagPosition"]] = relationship(
     back_populates="map", passive_deletes="all"
   )
-
-  @property
-  def has_image(self) -> bool:
-    return self.image_media_type is not None
 
 
 class PositioningConfig(Base):

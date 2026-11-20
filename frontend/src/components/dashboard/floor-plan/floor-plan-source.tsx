@@ -16,7 +16,6 @@ import {
   renameFloorPlan
 } from '@/hooks/map/use-floor-plan'
 import { useStartCalibration } from '@/hooks/map/use-start-calibration'
-import { EMPTY_VALUE } from '@/lib/format'
 import { formatMapDistance, formatPixelsPerUnit } from '@/lib/map/map-scale'
 import { useFloorPlanStore } from '@/stores/data/floor-plan-store'
 import { useMapCalibrationStore } from '@/stores/ui/map-calibration-store'
@@ -66,9 +65,7 @@ export function FloorPlanSource() {
             >
               <FolderOpen />
             </Button>
-            {source.mapId ? (
-              <FloorPlanDeleteDialog mapId={source.mapId} name={source.name} />
-            ) : null}
+            <FloorPlanDeleteDialog mapId={source.mapId} name={source.name} />
           </div>
           <DetailList>
             <DetailItem label="Size">
@@ -109,7 +106,7 @@ export function FloorPlanSource() {
           {showDebugInfo ? (
             <DetailList>
               <DetailItem label="UUID">
-                {source.mapId ? <CopyableValue value={source.mapId} label="UUID" /> : EMPTY_VALUE}
+                <CopyableValue value={source.mapId} label="UUID" />
               </DetailItem>
             </DetailList>
           ) : null}

@@ -1,4 +1,4 @@
-#include "tag/include/network/NetworkManager.h"
+#include "network/NetworkManager.h"
 
 namespace tag
 {
@@ -12,7 +12,7 @@ namespace tag
     {
     }
 
-    bool NetworkManager::scanWiFiNetworksAsync() const
+    bool NetworkManager::scanWiFiNetworksAsync(uint8_t channel, const uint8_t *bssid) const
     {
         logger.log(LOG_DEBUG, []() -> String128
                    {
@@ -20,7 +20,7 @@ namespace tag
         buf.add(F("(NetworkManager::scanWiFiNetworksAsync) Starting asynchronous Wi-Fi scan..."));
         return buf; });
 
-        WiFi.scanNetworks(true, true);
+        WiFi.scanNetworks(true, true, false, 300, channel, nullptr, bssid);
 
         if (static_cast<ScanState>(WiFi.scanComplete()) == ScanState::RUNNING)
         {
@@ -97,30 +97,25 @@ namespace tag
 
         for (int i = 0; i < networksFound; i++)
         {
-            WiFiNetworkDTO newNetwork(
+            networks.emplace_back(
                 WiFi.SSID(i).c_str(),
-                // "",
                 WiFi.RSSI(i),
-                // WiFi.encryptionType(i),
                 WiFi.channel(i),
                 WiFi.BSSIDstr(i).c_str());
 
-            networks.push_back(std::move(newNetwork));
-
-            logger.log(LOG_DEBUG, [&i, &networks]() -> String128
-                       {
-                    String128 buf;
-                    buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) SSID: "));
-                    buf.add(networks[i].ssid);
-                    buf.add(F(", RSSI: "));
-                    buf.add(networks[i].rssi);
-                    // buf.add(F(", EncryptionType: "));
-                    // buf.add(networks[i].encryptionType);
-                    buf.add(F(", Channel: "));
-                    buf.add(networks[i].channel);
-                    buf.add(F(", MAC: "));
-                    buf.add(networks[i].macAddress.getEUI48Str());
-                    return buf; });
+            logger.log(LOG_DEBUG, [i, &networks]() -> String128
+                       {       
+                            String128 buf;
+                            buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) SSID: '"));
+                            buf.add(networks[i].ssid);
+                            buf.add(F("', rssi: "));
+                            buf.add(networks[i].rssi);
+                            buf.add(F(", channel: "));
+                            buf.add(networks[i].channel);
+                            buf.add(F(", mac: '"));
+                            buf.add(networks[i].macAddress.getEUI48Str());
+                            buf.add(F("'"));
+                            return buf; });
         }
         return networks;
     }

@@ -11,8 +11,11 @@ router = APIRouter(prefix="/wifi-networks", tags=["wifi-networks"])
 
 
 @router.get("")
-async def list_wifi_networks(service: WifiNetworkServiceDep) -> list[WifiNetworkResponse]:
-  return await service.list_wifi_networks()
+async def list_wifi_networks(
+  service: WifiNetworkServiceDep,
+  map_id: Annotated[UUID | None, Query(description="Filter networks measured on this map")] = None,
+) -> list[WifiNetworkResponse]:
+  return await service.list_wifi_networks(map_id=map_id)
 
 
 @router.get("/{network_id}")

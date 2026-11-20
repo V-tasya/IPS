@@ -66,4 +66,4 @@ src/stores/ui/      settings and view state
 
 ## Not here
 
-- The frontend is not part of the backend's `docker-compose.yml`; do not add it. Its own image is `Dockerfile` + `nginx.conf.template` (see README, Docker).
+- The frontend is not part of the backend's `docker-compose.yml`; do not add it. Its own image is `Dockerfile` + `nginx.conf.template` (see README, Docker), run in production by `deploy/docker-compose.yml`.

@@ -3,7 +3,6 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -21,17 +20,17 @@ class TelemetryRepository:
   async def list_for_device(
     self,
     device_id: UUID,
-    message_type: TelemetryMessageType | None,
     limit: int,
     before: datetime | None = None,
+    type: TelemetryMessageType | None = None,
   ) -> Sequence[TelemetryMessage]:
     query = (
       select(TelemetryMessage)
       .options(selectinload(TelemetryMessage.state))
       .where(TelemetryMessage.device_id == device_id)
     )
-    if message_type is not None:
-      query = query.where(TelemetryMessage.type == message_type)
+    if type is not None:
+      query = query.where(TelemetryMessage.type == type)
     if before is not None:
       query = query.where(TelemetryMessage.reported_at < before)
     query = query.order_by(TelemetryMessage.reported_at.desc()).limit(limit)
@@ -40,10 +39,7 @@ class TelemetryRepository:
 
   async def add(self, message: TelemetryMessage) -> None:
     self.session.add(message)
-    try:
-      await self.session.flush()
-    except IntegrityError as exc:
-      raise exc
+    await self.session.flush()
 
   async def delete(self, message: TelemetryMessage) -> None:
     await self.session.delete(message)

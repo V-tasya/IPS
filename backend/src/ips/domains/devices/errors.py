@@ -8,6 +8,11 @@ class DeviceNotFoundError(NotFoundError):
     super().__init__("Device not found", device_id=str(device_id))
 
 
+class DeviceNoneError(NotFoundError):
+  def __init__(self, mac: str) -> None:
+    super().__init__("Device not found", mac=mac)
+
+
 class DeviceMacTakenError(ConflictError):
   def __init__(self, mac: str) -> None:
     super().__init__("A device with this MAC address already exists", mac=mac)

@@ -4,27 +4,18 @@ import { BatteryIndicator } from '@/components/dashboard/devices/battery-indicat
 import { DeviceStatusDot } from '@/components/dashboard/devices/device-status-dot'
 import { DetailItem, DetailList, SidebarRow } from '@/components/dashboard/sidebar/sidebar-row'
 import { Button } from '@/components/ui/button'
-import type { DeviceLatestState } from '@/hooks/api/use-device-states'
-import { deviceLabel, deviceStatusLabel, formatBattery } from '@/lib/devices'
+import { deviceStatusLabel, formatBattery } from '@/lib/devices'
 import { formatMac, formatRelativeTime } from '@/lib/format'
 import { useSelectionStore } from '@/stores/data/selection-store'
 import { useDevicePositionStore } from '@/stores/ui/device-position-store'
 import { useSettingsStore } from '@/stores/ui/settings-store'
 
-export function DeviceRow({
-  device,
-  latest,
-  onMap
-}: {
-  device: DeviceResponse
-  latest: DeviceLatestState | undefined
-  onMap: boolean
-}) {
+export function DeviceRow({ device, onMap }: { device: DeviceResponse; onMap: boolean }) {
   const pingDevice = useDevicePositionStore((state) => state.pingDevice)
   const selectDevice = useSelectionStore((state) => state.selectDevice)
   const showDebugInfo = useSettingsStore((state) => state.showDebugInfo)
-  const status = latest === undefined ? undefined : (latest.state?.status ?? null)
-  const battery = latest?.state?.battery_level ?? null
+  const status = device.state?.status ?? null
+  const battery = device.state?.battery_level ?? null
 
   const showOnMap = () => {
     selectDevice(device.id)
@@ -37,7 +28,7 @@ export function DeviceRow({
       header={
         <>
           <DeviceStatusDot status={status} />
-          <span className="min-w-0 flex-1 truncate font-mono">{deviceLabel(device)}</span>
+          <span className="min-w-0 flex-1 truncate font-mono">{device.name}</span>
           {battery === null ? null : <BatteryIndicator level={battery} />}
         </>
       }
@@ -45,10 +36,10 @@ export function DeviceRow({
       <DetailList>
         <DetailItem label="Status">
           <DeviceStatusDot status={status} />
-          {status === undefined ? null : <span aria-hidden>{deviceStatusLabel(status)}</span>}
+          <span aria-hidden>{deviceStatusLabel(status)}</span>
         </DetailItem>
         <DetailItem label="Battery">{formatBattery(battery)}</DetailItem>
-        <DetailItem label="Last seen">{formatRelativeTime(latest?.lastSeen)}</DetailItem>
+        <DetailItem label="Last seen">{formatRelativeTime(device.last_seen_at)}</DetailItem>
         <DetailItem label="MAC">
           <CopyableValue value={formatMac(device.mac)} label="MAC address" />
         </DetailItem>

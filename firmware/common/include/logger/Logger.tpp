@@ -1,14 +1,14 @@
 #pragma once
 
-#ifdef DEBUG_MODE
-    template <typename Callback>
-    void Logger::log(LogLevel level, Callback message) const
+template <typename Callback>
+void Logger::log(LogLevel level, Callback message) const
+{
+    if (!(level & (LOGGER_LEVEL)))
     {
-        Serial.print(levelToString(level));
-        Serial.print(message());
-        Serial.print("\n");
+        return;
     }
-#else
-    template <typename Callback>
-    void Logger::log(LogLevel level, Callback message) const {}
-#endif
+
+    Serial.print(levelToString(level));
+    Serial.print(message());
+    Serial.print("\n");
+}

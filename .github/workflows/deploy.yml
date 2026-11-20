@@ -1,0 +1,35 @@
+name: Deploy
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'backend/**'
+      - 'frontend/**'
+      - 'deploy/**'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to VPS
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update and restart the stack over SSH
+        uses: appleboy/ssh-action@v1.2.5
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ubuntu
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          fingerprint: SHA256:8I/hEc9d19nnYiGLXFy2DPPBIa3/zeUH5kFTpNl1vGM
+          command_timeout: 30m
+          script: |
+            set -euo pipefail
+            cd /opt/ips/repo
+            git fetch --prune origin master
+            git reset --hard origin/master
+            bash deploy/deploy.sh

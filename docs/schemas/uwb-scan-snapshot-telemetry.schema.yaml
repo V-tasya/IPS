@@ -1,6 +1,6 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 title: UwbScanSnapshotTelemetry
-description: Event-driven, on-demand payload schema for single-shot UWB positioning and wireless scan telemetry. Triggered manually or by an explicit action (non-streaming, point-in-time snapshot)
+description: Event-driven, on-demand payload schema for single-shot UWB positioning and Wi-Fi scan telemetry. Triggered manually or by an explicit action (non-streaming, point-in-time snapshot)
 type: object
 required:
   - mac # mac_address
@@ -80,7 +80,7 @@ properties:
                   - -88.2
 
   scans:
-    description: List of wireless network scans (Wi-Fi and BLE) with their respective timestamps and detected networks
+    description: List of Wi-Fi scan snapshots with their respective timestamps and detected networks
     type: array
     items:
       type: object
@@ -126,7 +126,7 @@ properties:
                   - "MyWiFiNetwork"
               channel:
                 type: integer
-                description: Channel of the network
+                description: channel of the network
                 minimum: 1
                 maximum: 13
                 examples:
@@ -177,28 +177,28 @@ examples:
         net:
           - mac: "AABBCC112233"
             ssid: Office_Guest
-            сhannel: 6
+            channel: 6
             rssi: -65
           - mac: "AABBCC112213"
             ssid: Home
-            сhannel: 11
+            channel: 11
             rssi: -65
           - mac: "AABBCC112234"
             ssid: Office
-            сhannel: 1
+            channel: 1
             rssi: -65
       - dt: 101
         type: "wifi"
         net:
           - mac: "AABBCC112233"
             ssid: Office_Guest
-            сhannel: 6
+            channel: 6
             rssi: -65
-          - mac: "AABBCC112233"
-          - сhannel: 6
+          - mac: "AABBCC112213"
+            channel: 11
             ssid: Home
             rssi: -65
           - mac: "AABBCC112234"
-          - сhannel: 1
+            channel: 1
             ssid: Office
             rssi: -65

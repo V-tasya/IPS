@@ -22,25 +22,33 @@ const MAX_TOPICS = 50
 const MESSAGE_TYPES = ['subscribe', 'unsubscribe', 'ping']
 const UNSUPPORTED_DATA = 1003
 const INTERNAL_ERROR = 1011
-const EVENTS_EVERY_MS = 250
+const UWB_EVERY_MS = 250
+const SERVICE_EVERY_MS = 5_000
 
 type ClientFrame = { id: string | null; type: string; topics: string[] }
+type TopicEvents = { everyMs: number; read: () => ServerMessage[] }
 
 // What the backend publishes on a topic: the newest position of every tag on the map (`uwb`), and
 // a service message of every device (`service`). Other topics get no events, as on the backend.
-function topicEvents(topic: string): (() => ServerMessage[]) | null {
+function topicEvents(topic: string): TopicEvents | null {
   const mapId = mapIdOfUwbTopic(topic)
   if (mapId !== null) {
-    return () =>
-      latestTagPositionsOf(mapId).map((position): ServerMessage => ({ type: 'uwb', position }))
+    return {
+      everyMs: UWB_EVERY_MS,
+      read: () =>
+        latestTagPositionsOf(mapId).map((position): ServerMessage => ({ type: 'uwb', position }))
+    }
   }
 
   if (topic === SERVICE_TOPIC) {
-    return () =>
-      [...db.devices.keys()].flatMap((deviceId): ServerMessage[] => {
-        const telemetry = serviceMessageOf(deviceId)
-        return telemetry ? [{ type: 'service', telemetry }] : []
-      })
+    return {
+      everyMs: SERVICE_EVERY_MS,
+      read: () =>
+        [...db.devices.keys()].flatMap((deviceId): ServerMessage[] => {
+          const telemetry = serviceMessageOf(deviceId)
+          return telemetry ? [{ type: 'service', telemetry }] : []
+        })
+    }
   }
 
   return null
@@ -196,10 +204,10 @@ export const wsHandlers = [
       const events = topicEvents(topic)
       if (events && !timers.has(topic)) {
         const timer = window.setInterval(() => {
-          for (const message of events()) {
+          for (const message of events.read()) {
             reply(message)
           }
-        }, EVENTS_EVERY_MS)
+        }, events.everyMs)
         timers.set(topic, timer)
       }
     }

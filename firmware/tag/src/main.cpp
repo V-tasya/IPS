@@ -1,28 +1,72 @@
 #include <Arduino.h>
-#include "common/include/common.h"
+#include "common/include/logger/Logger.h"
 #include "network/NetworkManager.h"
-#include "mqtt/MQTTManager.h"
+#include "uwb/UWBManager.h"
 #include "GTimer.h"
 
 Logger &logger = Logger::init();
 tag::NetworkManager &network = tag::NetworkManager::init(logger);
 MacAddress mac = MacAddress(network.getMacAddress());
-tag::MQTTManager &mqtt = tag::MQTTManager::init(logger, mac);
-GTimer<millis> telemetryTimer(5000, true, GTMode::Interval);
-
+tag::UWBManager &uwb = tag::UWBManager::init(logger, mac);
+GTimer<millis> telemetryTimer(500, true, GTMode::Interval);
+bool isInitialRangingStarted = false;
+bool rangingResultLogged = false;
+uint16_t value = 0;
 void setup()
 {
-    commonSetup(logger, network, mqtt);
+    Serial.begin(115200);
+    delay(1000);
+
+    uwb.begin();
+    uwb.startScanAnchorsAsync();
 }
 
 void loop()
 {
-    commonLoop(logger, network, mqtt);
-    if (network.isConnected() && mqtt.isConnected())
+    uwb.tick();
+
+    if (!isInitialRangingStarted && uwb.getScanAnchorsState() == UWBScanAnchorsState::Completed)
     {
-        if (telemetryTimer.tick())
+        isInitialRangingStarted = true;
+        rangingResultLogged = false;
+
+        uwb.startRangingAnchorsAsync();
+    }
+
+    if (isInitialRangingStarted)
+    {
+        UWBRangingState rangingState = uwb.getRangingState();
+
+        if (!rangingResultLogged && (rangingState == UWBRangingState::Completed || rangingState == UWBRangingState::Error))
         {
-            mqtt.publishServiceTelemetry(ServiceTelemetryDTO(mac, millis(), "tag", "active", 1, 100));
+            rangingResultLogged = true;
+
+            if (rangingState == UWBRangingState::Completed)
+            {
+                value++;
+                auto results = uwb.getRangingAsyncResults();
+                for (const auto &result : results)
+                {
+
+                    String256 buf;
+                    buf.add(F("(UWBManager::loop) Ranging cycle result: number '"));
+                    buf.add(value);
+                    buf.add(F("' ShortMac: '"));
+                    buf.add(result.macAddress.getShortMacStr());
+                    buf.add(F("', Distance: '"));
+                    buf.add(result.distance);
+                    buf.add(F("' meters."));
+                    Serial.println(buf);
+                }
+            }
+
+            telemetryTimer.start();
+        }
+
+        if (rangingResultLogged && telemetryTimer.tick())
+        {
+            rangingResultLogged = false;
+            uwb.startRangingAnchorsAsync();
         }
     }
 }

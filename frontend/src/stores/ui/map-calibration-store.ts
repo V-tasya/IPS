@@ -15,7 +15,7 @@ type MapCalibrationState = {
   cancel: () => void
   placePoint: (point: MapPoint) => void
   setHover: (point: MapPoint | null) => void
-  apply: (length: number, unit: MapLengthUnit) => boolean
+  apply: (length: number, unit: MapLengthUnit) => MapCalibration | null
   setScale: (metersPerPixel: number) => void
   reset: () => void
 }
@@ -49,23 +49,17 @@ export const useMapCalibrationStore = create<MapCalibrationState>((set, get) => 
   apply: (length, unit) => {
     const { start, end } = get()
     if (!start || !end || !Number.isFinite(length) || length <= 0) {
-      return false
+      return null
     }
 
     const distance = Math.hypot(end.x - start.x, end.y - start.y)
     if (distance <= 0) {
-      return false
+      return null
     }
 
-    const meters = toMeters(length, unit)
-    set({
-      calibration: { metersPerPixel: meters / distance, unit, length },
-      picking: false,
-      start: null,
-      end: null,
-      hover: null
-    })
-    return true
+    const calibration = { metersPerPixel: toMeters(length, unit) / distance, unit, length }
+    set({ calibration, picking: false, start: null, end: null, hover: null })
+    return calibration
   },
   setScale: (metersPerPixel) => set({ calibration: { metersPerPixel, unit: 'm', length: 1 } }),
   reset: () =>

@@ -1,22 +1,16 @@
 import { Router } from 'lucide-react'
-import { useMemo } from 'react'
 
 import { SidebarListState } from '@/components/dashboard/sidebar/sidebar-list-state'
 import { SidebarSection } from '@/components/dashboard/sidebar/sidebar-section'
 import { WifiNetworkRow } from '@/components/dashboard/wifi/wifi-network-row'
 import { Accordion } from '@/components/ui/accordion'
-import { useWifiNetworks, useWifiSignals } from '@/hooks/api/use-wifi-networks'
-import { latestScanId } from '@/lib/wifi/networks'
+import { useWifiNetworks } from '@/hooks/api/use-wifi-networks'
+import { latestScanTime } from '@/lib/wifi/networks'
 import { useSidebarStore } from '@/stores/ui/sidebar-store'
 
 export function WifiNetworkList() {
   const networks = useWifiNetworks()
-  const networkIds = useMemo(
-    () => (networks.data ?? []).map((network) => network.id),
-    [networks.data]
-  )
-  const signals = useWifiSignals(networkIds)
-  const scanId = latestScanId(Object.values(signals))
+  const scanTime = latestScanTime(networks.data ?? [])
   const openNetworkId = useSidebarStore((state) => state.rows.networks ?? '')
   const setOpenRow = useSidebarStore((state) => state.setOpenRow)
 
@@ -40,8 +34,7 @@ export function WifiNetworkList() {
             <WifiNetworkRow
               key={network.id}
               network={network}
-              signal={signals[network.id]}
-              reachable={signals[network.id]?.telemetry_message_id === scanId}
+              reachable={network.last_measurement?.measured_at === scanTime}
             />
           ))}
         </Accordion>

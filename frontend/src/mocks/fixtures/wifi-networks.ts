@@ -1,6 +1,11 @@
-import type { WifiMeasurementResponse, WifiNetworkResponse } from '@/api/generated/model'
+import type {
+  WifiMeasurementResponse,
+  WifiNetworkResponse,
+  WifiScanResponse
+} from '@/api/generated/model'
+import { MOCK_DEVICE_IDS } from '@/mocks/fixtures/devices'
 import { CREATED_AT, secondsAgo } from '@/mocks/fixtures/time'
-import { mockScans } from '@/mocks/fixtures/wifi-scans'
+import { mockScans, type MockScan } from '@/mocks/fixtures/wifi-scans'
 
 type AccessPoint = {
   network: WifiNetworkResponse
@@ -46,28 +51,55 @@ const ACCESS_POINTS: AccessPoint[] = [
 
 export const mockWifiNetworks: WifiNetworkResponse[] = ACCESS_POINTS.map((item) => item.network)
 
-export function mockWifiMeasurements(networkId: string): WifiMeasurementResponse[] {
+function rssiAt(source: AccessPoint, scan: MockScan) {
+  const distance = Math.max(1, Math.hypot(scan.x_m - source.x_m, scan.y_m - source.y_m))
+  const rssi = source.power_dbm - 10 * PATH_LOSS_EXPONENT * Math.log10(distance)
+  return rssi < NOISE_FLOOR_DBM ? null : Math.round(rssi * 10) / 10
+}
+
+export function mockWifiMeasurements(networkId: string, at: number): WifiMeasurementResponse[] {
   const source = ACCESS_POINTS.find((item) => item.network.id === networkId)
   if (!source) {
     return []
   }
 
   return mockScans.flatMap((scan, index) => {
-    const distance = Math.max(1, Math.hypot(scan.x_m - source.x_m, scan.y_m - source.y_m))
-    const rssi = source.power_dbm - 10 * PATH_LOSS_EXPONENT * Math.log10(distance)
-    if (rssi < NOISE_FLOOR_DBM) {
+    const rssi = rssiAt(source, scan)
+    if (rssi === null) {
       return []
     }
 
-    const measuredAt = secondsAgo(scan.secondsAgo)
+    const measuredAt = secondsAgo(scan.secondsAgo, at)
     return {
       id: `0198c0de-0003-7000-8000-${networkId.slice(-4)}${String(index).padStart(8, '0')}`,
       telemetry_message_id: scan.telemetryMessageId,
       wifi_network_id: networkId,
       measured_at: measuredAt,
-      rssi_dbm: Math.round(rssi * 10) / 10,
+      rssi_dbm: rssi,
       created_at: measuredAt,
       updated_at: measuredAt
     }
+  })
+}
+
+export function mockWifiScans(networkIds: Set<string>): WifiScanResponse[] {
+  const sources = ACCESS_POINTS.filter((item) => networkIds.has(item.network.id))
+
+  return mockScans.flatMap((scan) => {
+    const readings = sources.flatMap((source) => {
+      const rssi = rssiAt(source, scan)
+      return rssi === null ? [] : { wifi_network_id: source.network.id, rssi_dbm: rssi }
+    })
+
+    return readings.length === 0
+      ? []
+      : {
+          id: scan.telemetryMessageId,
+          device_id: MOCK_DEVICE_IDS.tag1,
+          measured_at: secondsAgo(scan.secondsAgo),
+          x_m: scan.x_m,
+          y_m: scan.y_m,
+          readings
+        }
   })
 }

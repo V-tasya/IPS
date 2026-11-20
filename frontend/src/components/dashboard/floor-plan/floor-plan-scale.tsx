@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { saveFloorPlanScale } from '@/hooks/map/use-floor-plan'
 import type { MapLengthUnit } from '@/lib/map/map-scale'
 import { useMapCalibrationStore } from '@/stores/ui/map-calibration-store'
 
@@ -30,8 +31,10 @@ export function FloorPlanScale() {
       return
     }
 
-    if (apply(value, unit)) {
+    const applied = apply(value, unit)
+    if (applied) {
       setLength('')
+      void saveFloorPlanScale(applied.metersPerPixel)
     }
   }
 

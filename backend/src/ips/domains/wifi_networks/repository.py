@@ -2,21 +2,32 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import select, true
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
+from ips.domains.positioning.models import TagPosition
 from ips.domains.wifi_networks.models import WifiMeasurement, WifiNetwork
+
+
+def latest_measurement(map_id: UUID | None = None) -> type[WifiMeasurement]:
+  query = (
+    select(WifiMeasurement)
+    .where(WifiMeasurement.wifi_network_id == WifiNetwork.id)
+    .order_by(WifiMeasurement.measured_at.desc())
+    .limit(1)
+    .correlate(WifiNetwork)
+  )
+  if map_id is not None:
+    query = query.join(
+      TagPosition, TagPosition.telemetry_message_id == WifiMeasurement.telemetry_message_id
+    ).where(TagPosition.map_id == map_id)
+  return aliased(WifiMeasurement, query.lateral())
 
 
 class WifiNetworkRepository:
   def __init__(self, session: AsyncSession) -> None:
     self.session = session
-
-  async def list_all(self) -> Sequence[WifiNetwork]:
-    query = select(WifiNetwork).order_by(WifiNetwork.ssid.nulls_last(), WifiNetwork.mac)
-    result = await self.session.scalars(query)
-    return result.all()
 
   async def get(self, network_id: UUID) -> WifiNetwork | None:
     return await self.session.get(WifiNetwork, network_id)
@@ -39,11 +50,30 @@ class WifiNetworkRepository:
 
   async def add_network(self, network: WifiNetwork) -> None:
     self.session.add(network)
-    try:
-      await self.session.flush()
-    except IntegrityError as exc:
-      raise exc
+    await self.session.flush()
 
   async def delete(self, network: WifiNetwork) -> None:
     await self.session.delete(network)
     await self.session.flush()
+
+  async def list_with_latest_measurement(
+    self, map_id: UUID | None = None
+  ) -> list[tuple[WifiNetwork, WifiMeasurement | None]]:
+    latest = latest_measurement(map_id)
+    query = (
+      select(WifiNetwork, latest)
+      .join(latest, true(), isouter=map_id is None)
+      .order_by(WifiNetwork.ssid.nulls_last(), WifiNetwork.mac)
+    )
+    result = await self.session.execute(query)
+    return list(result.tuples().all())
+
+  async def get_with_latest_measurement(
+    self, network_id: UUID
+  ) -> tuple[WifiNetwork, WifiMeasurement | None] | None:
+    latest = latest_measurement()
+    query = (
+      select(WifiNetwork, latest).outerjoin(latest, true()).where(WifiNetwork.id == network_id)
+    )
+    result = await self.session.execute(query)
+    return result.tuples().first()

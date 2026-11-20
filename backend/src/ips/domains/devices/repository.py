@@ -1,29 +1,51 @@
-from collections.abc import Sequence
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import Select, func, select, true
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import aliased, selectinload
 
 from ips.domains.devices.errors import DeviceMacTakenError
 from ips.domains.devices.models import AnchorPlacement, Device, DeviceType
+from ips.domains.telemetry.models import DeviceState, TelemetryMessage, TelemetryMessageType
+
+DeviceDetails = tuple[Device, datetime | None, DeviceState | None]
+
+
+def device_details_query() -> Select:
+  last_seen_at = (
+    select(TelemetryMessage.reported_at)
+    .where(TelemetryMessage.device_id == Device.id)
+    .order_by(TelemetryMessage.reported_at.desc())
+    .limit(1)
+    .correlate(Device)
+    .scalar_subquery()
+    .label("last_seen_at")
+  )
+  latest_state = aliased(
+    DeviceState,
+    select(DeviceState)
+    .join(TelemetryMessage, DeviceState.telemetry_message_id == TelemetryMessage.id)
+    .where(
+      TelemetryMessage.device_id == Device.id,
+      TelemetryMessage.type == TelemetryMessageType.SERVICE,
+    )
+    .order_by(TelemetryMessage.reported_at.desc())
+    .limit(1)
+    .correlate(Device)
+    .lateral(),
+  )
+  return (
+    select(Device, last_seen_at, latest_state)
+    .outerjoin(latest_state, true())
+    .options(selectinload(Device.placement), selectinload(latest_state.telemetry_message))
+  )
 
 
 class DeviceRepository:
   def __init__(self, session: AsyncSession) -> None:
     self.session = session
-
-  async def list_all(
-    self, device_type: DeviceType | None = None, map_id: UUID | None = None
-  ) -> Sequence[Device]:
-    query = select(Device).options(selectinload(Device.placement)).order_by(Device.created_at)
-    if device_type is not None:
-      query = query.where(Device.type == device_type)
-    if map_id is not None:
-      query = query.join(Device.placement).where(AnchorPlacement.map_id == map_id)
-    result = await self.session.scalars(query)
-    return result.all()
 
   async def get(self, device_id: UUID) -> Device | None:
     return await self.session.get(Device, device_id, options=[selectinload(Device.placement)])
@@ -48,3 +70,24 @@ class DeviceRepository:
   async def find_by_mac(self, mac: str) -> Device | None:
     query = select(Device).where(Device.mac == mac).options(selectinload(Device.placement))
     return await self.session.scalar(query)
+
+  async def list_devices_with_details(
+    self, device_type: DeviceType | None = None, map_id: UUID | None = None
+  ) -> list[DeviceDetails]:
+    query = device_details_query().order_by(Device.type, Device.number)
+    if device_type is not None:
+      query = query.where(Device.type == device_type)
+    if map_id is not None:
+      query = query.join(Device.placement).where(AnchorPlacement.map_id == map_id)
+    result = await self.session.execute(query)
+    return list(result.tuples().all())
+
+  async def get_device_with_details(self, device_id: UUID) -> DeviceDetails | None:
+    result = await self.session.execute(device_details_query().where(Device.id == device_id))
+    return result.tuples().first()
+
+  async def get_next_number(self, device_type: DeviceType) -> int:
+    stmt = select(func.coalesce(func.max(Device.number), 0)).where(Device.type == device_type)
+    result = await self.session.execute(stmt)
+    max_num = result.scalar_one()
+    return max_num + 1

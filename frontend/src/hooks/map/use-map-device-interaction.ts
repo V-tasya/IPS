@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { errorMessage } from '@/api/error'
 import { DeviceType } from '@/api/generated/model'
+import { useDeviceMutations } from '@/hooks/api/use-devices'
+import { useActiveMap } from '@/hooks/api/use-maps'
 import { useMapDevices } from '@/hooks/map/use-map-devices'
 import { useMapLayers } from '@/hooks/map/use-map-layers'
+import { unitToMeters, type UnitPoint } from '@/lib/map/device-position'
 import { unitToWorld, type MapPoint, type MapView } from '@/lib/map/map-geometry'
 import { clamp01 } from '@/lib/math'
+import { toast } from '@/lib/toast'
 import { useSelectionStore } from '@/stores/data/selection-store'
 import { useDevicePositionStore } from '@/stores/ui/device-position-store'
 
@@ -15,18 +20,39 @@ export function useMapDeviceInteraction(
   toWorld: (point: MapPoint | null) => MapPoint | null
 ) {
   const devices = useMapDevices()
+  const { map } = useActiveMap()
   const { visible } = useMapLayers()
+  const { mutateAsync: setPlacement } = useDeviceMutations().setPlacement
   const selectedDeviceId = useSelectionStore((state) => state.selectedDeviceId)
   const ping = useDevicePositionStore((state) => state.ping)
   const [dragging, setDragging] = useState(false)
   const worldWidth = view.world.width
   const worldHeight = view.world.height
   // Pointer handlers and the ping effect read what the last render saw without depending on it.
-  const latestRef = useRef({ devices, view, centerOn })
+  const latestRef = useRef({ devices, map, view, centerOn })
 
   useEffect(() => {
-    latestRef.current = { devices, view, centerOn }
-  }, [centerOn, devices, view])
+    latestRef.current = { devices, map, view, centerOn }
+  }, [centerOn, devices, map, view])
+
+  // The moved marker stays in the store until the cache has the saved placement, so it does not
+  // jump back on the way. A failed save puts the anchor back where it was.
+  const saveAnchor = useCallback(
+    async (id: string, point: UnitPoint) => {
+      const activeMap = latestRef.current.map
+      const meters = activeMap && unitToMeters(point, activeMap)
+      try {
+        if (activeMap && meters) {
+          await setPlacement({ deviceId: id, data: { map_id: activeMap.id, ...meters } })
+        }
+      } catch (error) {
+        toast.error(errorMessage(error))
+      } finally {
+        useDevicePositionStore.getState().clearPosition(id, point)
+      }
+    },
+    [setPlacement]
+  )
 
   useEffect(() => {
     if (!ping || worldWidth <= 0 || worldHeight <= 0) {
@@ -87,7 +113,13 @@ export function useMapDeviceInteraction(
 
   const onDeviceDragEnd = useCallback(() => {
     setDragging(false)
-  }, [])
+
+    const id = useSelectionStore.getState().selectedDeviceId
+    const point = id ? useDevicePositionStore.getState().positions[id] : undefined
+    if (id && point) {
+      void saveAnchor(id, point)
+    }
+  }, [saveAnchor])
 
   const placeDevice = useCallback(
     (id: string, point: MapPoint | null) => {
@@ -96,13 +128,15 @@ export function useMapDeviceInteraction(
         return
       }
 
-      useSelectionStore.getState().selectDevice(id)
-      useDevicePositionStore.getState().setPosition(id, {
+      const unitPoint = {
         nx: clamp01(worldPoint.x / worldWidth),
         ny: clamp01(worldPoint.y / worldHeight)
-      })
+      }
+      useSelectionStore.getState().selectDevice(id)
+      useDevicePositionStore.getState().setPosition(id, unitPoint)
+      void saveAnchor(id, unitPoint)
     },
-    [toWorld, worldHeight, worldWidth]
+    [saveAnchor, toWorld, worldHeight, worldWidth]
   )
 
   const selectedDevice =

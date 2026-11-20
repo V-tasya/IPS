@@ -10,13 +10,14 @@ FastAPI, async SQLAlchemy (asyncpg), Postgres 18, structlog, FastMQTT. Python 3.
 - `uv run ruff check`, `uv run ruff format`, `uv run pyright`: the CI checks.
 - `uv run export-openapi`: writes `openapi.json`. Run it after any change to routes, schemas, errors or WebSocket messages, and commit the file. The frontend generates its client from it.
 - There are no tests yet. Check a change by running the API and calling the endpoints.
+- A new setting in `core/config.py` without a default goes to `.env.example` and to `api.environment` in `deploy/docker-compose.yml` (plus `deploy/.env.example` when it differs per server). Otherwise the next deploy fails to start.
 
 ## Code style
 
 - Ruff: 2-space indentation, line width 100, rules in `pyproject.toml`. Pyright in `standard` mode.
-- Modern typing: `X | None`, `list[str]`, `Annotated` aliases for dependencies (`DeviceServiceDep`) and constrained fields (`DeviceName`, `Coordinate`).
+- Modern typing: `X | None`, `list[str]`, `Annotated` aliases for dependencies (`DeviceServiceDep`) and constrained fields (`MapName`, `Coordinate`).
 - Docstrings on schemas, routers and messages end up in `openapi.json` and the generated frontend client. Use `#` comments for backend-only notes.
-- Logging is `log = structlog.get_logger(__name__)` with `snake_case` events and data in fields: `log.info("device_created", device_id=device.id)`. No `print` (the MQTT listener still has some; do not copy it).
+- Logging is `log = structlog.get_logger(__name__)` with `snake_case` events and data in fields: `log.info("device_created", device_id=device.id)`. No `print`.
 
 ## A domain
 
@@ -26,19 +27,20 @@ FastAPI, async SQLAlchemy (asyncpg), Postgres 18, structlog, FastMQTT. Python 3.
 - **`service.py`** holds the use cases, commits once at the end and returns Pydantic responses (`DeviceResponse.model_validate(device)`).
 - **`repository.py`** queries, `add`s and `flush`es, never commits. An expected `IntegrityError` becomes a `ConflictError`.
 - **`errors.py`** has one class per domain error, a subclass of `NotFoundError`, `InvalidRequestError` or `ConflictError` from `ips.errors.exceptions`, with a fixed English message. Keyword arguments only go to the log. Domain code never raises `HTTPException` or picks status codes. A new or changed message must also change `frontend/src/mocks/http/errors.ts`.
-- **`schemas.py`**: `<Name>Create`, `<Name>Update` (PATCH: apply `model_dump(exclude_unset=True)`) and `<Name>Response` with `from_attributes=True`. Put limits in `Field(...)`: the frontend validates with the Zod schemas generated from them.
+- **`schemas.py`**: `<Name>Create`, `<Name>Update` (PATCH: apply `model_dump(exclude_unset=True)`, and extend `PatchBody` from `maps/schemas.py` when no field can be cleared, so `null` gives a 422) and `<Name>Response` with `from_attributes=True`. Put limits in `Field(...)`: the frontend validates with the Zod schemas generated from them.
 - **`messages.py`** (optional): WebSocket events as `ServerMessageBase` subclasses with a unique `type`.
 - A new router is included in `src/ips/router.py`. Models and messages are discovered without registration.
 
 ## Database
 
-- No migrations yet. The API runs `create_all` at startup, which never alters existing tables. After changing a model, wipe the database with `docker compose down -v`. Do not write Alembic migrations unless asked.
+- No migrations yet. The API runs `create_all` at startup, which never alters existing tables. After changing a model, wipe the database with `docker compose down -v`. Do not write Alembic migrations unless asked. Production deletes its database on every deploy for the same reason (`deploy/deploy.sh`).
 - Async sessions cannot lazy-load: load relationships with `selectinload`, and set them on a new object before reading them after a flush (`Device(..., placement=None)`).
 - Primary keys are `id: Mapped[UuidPk]` (UUID v7 from Postgres). Every `Mapped[datetime]` is a `timestamptz`. Enums are a `StrEnum` stored with `pg_enum(...)`.
 - Large columns that lists must not load are `deferred`, like `Map.image`.
 
 ## WebSocket
 
+- MQTT lives in `src/ips/realtime/mqtt/` (client and listener, payload schemas, saving messages), not in `domains/`: it is a transport, like `realtime/ws/`.
 - `/api/ws`, protocol in `src/ips/realtime/ws/`. Publish with `hub.publish(topic, message)` only after the commit.
 - Topics match `^[a-z][a-z0-9_]*(:[A-Za-z0-9_-]+)?$`, at most 50 per connection.
 - Never use `SessionDep` in a WebSocket endpoint. Open `async with database.session()` per message.

@@ -1,5 +1,4 @@
 import { DeviceStatus } from '@/api/generated/model'
-import { Skeleton } from '@/components/ui/skeleton'
 import { deviceStatusLabel } from '@/lib/devices'
 import { cn } from '@/lib/utils'
 
@@ -9,11 +8,7 @@ const STATUS_CLASSES: Record<DeviceStatus, string> = {
   [DeviceStatus.error]: 'bg-destructive'
 }
 
-export function DeviceStatusDot({ status }: { status: DeviceStatus | null | undefined }) {
-  if (status === undefined) {
-    return <Skeleton className="size-2 shrink-0 rounded-full" />
-  }
-
+export function DeviceStatusDot({ status }: { status: DeviceStatus | null }) {
   return (
     <span
       className={cn(

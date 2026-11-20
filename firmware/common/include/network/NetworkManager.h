@@ -1,23 +1,23 @@
 #pragma once
 #include <Arduino.h>
-#include <WiFiManager.h>
+#include <IotWebConf.h>
 #include <GTimer.h>
 #include "common/include/logger/Logger.h"
 
 #ifndef AP_SSID
-#define AP_SSID "Tag"
+#define AP_SSID "Device"
 #endif
 
 #ifndef AP_PASS
 #define AP_PASS "12345678"
 #endif
 
-#ifndef WIFI_CONNECT_TIMEOUT
-#define WIFI_CONNECT_TIMEOUT 15
+#ifndef WIFI_CONNECT_TIMEOUT_MS
+#define WIFI_CONNECT_TIMEOUT_MS 15000
 #endif
 
-#ifndef WIFI_RECONNECT_INTERVAL
-#define WIFI_RECONNECT_INTERVAL 60000
+#ifndef WIFI_RECONNECT_INTERVAL_MS
+#define WIFI_RECONNECT_INTERVAL_MS 30000
 #endif
 
 namespace common
@@ -30,17 +30,19 @@ namespace common
         virtual void tick();
 
         bool isConnected();
-        const char *getMacAddress() const;
+        StringN<18> getMacAddress() const;
 
         virtual ~NetworkManager() = default;
-        
+
     protected:
         Logger &logger;
-        WiFiManager wm;
-
-        GTimer<millis> wifiReconnectTimer;
-        bool configPortalActive;
+        DNSServer dnsServer;
+        WebServer server;
+        IotWebConf iotWebConf;
 
         NetworkManager(Logger &logger);
+
+    private:
+        void handleConfig(iotwebconf::WebRequestWrapper *webRequestWrapper);
     };
 }

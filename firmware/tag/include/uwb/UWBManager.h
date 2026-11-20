@@ -1,53 +1,79 @@
-// #pragma once
-// #include "common/include/uwb/UWBManager.h"
-// #include <vector>
-// #include "AnchorTable.h"
-// // #include "UWBMeasurement.h"
+#pragma once
+#include <vector>
+#include "common/include/uwb/UWBManager.h"
+#include "UWBAnchorManager.h"
+#include "UWBScanAnchorsState.h"
+#include "UWBRangingState.h"
+#include "UWBAnchorMeasurementDTO.h"
 
-// enum class UwbRangingState : byte
-// {
-//     Idle,
-//     Ranging,
-//     Completed,
-//     Error
-// };
+#ifndef UWB_MIN_REQUIRED_ANCHORS_COUNT
+#define UWB_MIN_REQUIRED_ANCHORS_COUNT 3
+#endif
 
-// enum class UwbScanAnchorsState : byte
-// {
-//     Idle,
-//     Scanning,
-//     Completed,
-//     Error
-// };
+#ifndef UWB_MAX_ANCHOR_ERRORS_COUNT
+#define UWB_MAX_ANCHOR_ERRORS_COUNT 3
+#endif
 
-// namespace tag
-// {
+namespace tag
+{
+    class UWBManager : public common::UWBManager
+    {
+    public:
+        static UWBManager &init(Logger &logger, const MacAddress &mac);
 
-//     class UWBManager : public common::UWBManager
-//     {
-//     public:
-//         static UWBManager &init(Logger &logger, const MacAddress &mac);
+        bool startScanAnchorsAsync();
+        UWBScanAnchorsState getScanAnchorsState() const;
 
-//         void startRangingAsync();
-//         UwbMeasurement getRangingAsyncResults() const;
-//         UwbRangingState getRangingState() const;
+        bool startRangingAnchorsAsync();
+        std::vector<UWBAnchorMeasurementDTO> getRangingAsyncResults();
+        UWBRangingState getRangingState() const;
 
-//         void startScanAnchorsAsync();
-//         UwbScanAnchorsState getScanAnchorsState() const;
+        void begin() override;
+        void tick() override;
+        bool isBusy() const override;
 
-//         void tick() override;
+    private:
+        enum class UWBTagRadioState : uint8_t
+        {
+            Idle,
+            TransmittingPoll,
+            WaitingPollAck,
+            TransmittingRange,
+            WaitingRangeReport,
+            TransmittingDiscoveryReq,
+            WaitingDiscoveryResp,
+            Error
+        };
 
-//     private:
-//         AnchorTable anchorTable;    
-//         UwbRangingState rangingState;
-//         UwbScanAnchorsState scanAnchorsState;
-        
-//         std::vector<UwbMeasurement> rangingResults;
-//         uint8_t currentAnchorIndex;
+        UWBTagRadioState uwbState;
 
-//         UWBManager(Logger &logger, const MacAddress &mac);
+        UWBAnchorManager anchorManager;
 
-//         void transmitDiscoveryReq();
-//         void reset() override;
-//     };
-// }
+        UWBScanAnchorsState scanAnchorsState;
+        UWBExchangeSession scanSession;
+
+        UWBRangingState rangingState;
+        UWBExchangeSession rangingSession;
+
+        std::vector<UWBAnchorMeasurementDTO> rangingResults;
+        size_t rangingAnchorIndex;
+        MacAddress rangingAnchorMacAddress;
+
+        UWBManager(Logger &logger, const MacAddress &mac);
+
+        bool isRadioBusy() const override;
+        void reset() override;
+
+        void transmitDiscoveryReq(byte broadcast[]);
+        void transmitPoll(byte anchor_address[]);
+        void transmitFinalMessage(byte anchor_address[], uint16_t reply_delay, uint64_t timePollSent, uint64_t timeResponseToPollReceived);
+
+        void completeScanAnchors();
+        void failScanAnchors();
+
+        // void startRangingCurrentAnchor(uint16_t shortMacAddress);
+        void nextRangingAnchor();
+        void completeRangingAnchor();
+        void failRangingAnchor();
+    };
+}
