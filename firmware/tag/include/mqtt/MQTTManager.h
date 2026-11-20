@@ -30,7 +30,7 @@ namespace tag
 
     void subscribeToTopics() override;
     void receiveCallback(char *topic, char *payload, size_t length) override;
-    
+
     void processScanConfig(const Text &rawJson);
     void processScanCmd(const Text &rawJson);
 

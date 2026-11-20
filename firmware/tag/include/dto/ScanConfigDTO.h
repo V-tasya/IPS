@@ -1,13 +1,24 @@
 #pragma once
 #include <Arduino.h>
 #include <GTL.h>
-
-#include "ScanConfigItemDTO.h"
 #include "StackUtils.h"
 
 #ifndef TAG_NETWORK_WIFI_SCAN_MAX
 #error "TAG_NETWORK_WIFI_SCAN_MAX must be defined in platformio.ini"
 #endif
+
+struct ScanConfigItemDTO
+{
+    MacAddress macAddress;
+    uint8_t channel = 0;
+
+    ScanConfigItemDTO() = default;
+    ScanConfigItemDTO(const MacAddress &macAddress, uint8_t channel)
+        : macAddress(macAddress), channel(channel) {}
+
+    ScanConfigItemDTO(const ScanConfigItemDTO &other) = default;
+    ScanConfigItemDTO &operator=(const ScanConfigItemDTO &other) = default;
+};
 
 struct ScanConfigDTO
 {

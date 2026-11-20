@@ -78,15 +78,24 @@ namespace tag
         }
 
         const gson::Entry &netArray = parser.get(F("net"));
-        if (!netArray.valid() || netArray.type() != gson::Type::Array || netArray.length() == 0)
+        if (!netArray.valid() || netArray.type() != gson::Type::Array)
         {
             logger.log(LOG_WARN, []() -> String128
-                       { return F("(MQTTManager::processScanConfig) Field 'net' is invalid, missing or empty."); });
+                       { return F("(MQTTManager::processScanConfig) Field 'net' is invalid or missing."); });
             return;
         }
 
+        ScanConfigDTO dto;
+
         for (int i = 0; i < netArray.length(); ++i)
         {
+            if (common::utils::isStackStaticFull(dto.configs))
+            {
+                logger.log(LOG_WARN, []() -> String128
+                           { return F("(MQTTManager::processScanConfig) Max scan filters reached, truncating."); });
+                break;
+            }
+
             const gson::Entry &item = netArray[i];
             if (!item.valid() || item.type() != gson::Type::Object)
             {
@@ -110,20 +119,12 @@ namespace tag
             const MacAddress macAddress(macEntry.value().str());
             const uint8_t channel = static_cast<uint8_t>(channelEntry.value().toInt());
 
-            if (scanConfigCallback)
-            {
-                const ScanConfigDTO config(macAddress, channel);
-                scanConfigCallback(config);
-            }
+            dto.configs.push(ScanConfigItemDTO(macAddress, channel));
+        }
 
-            logger.log(LOG_DEBUG, [&macAddress, channel]() -> String128
-                       {
-            String128 buf;
-            buf.add(F("(MQTTManager::processScanConfig) Processed config - MAC: "));
-            buf.add(macAddress.getEUI48Str());
-            buf.add(F(", Channel: "));
-            buf.add(channel);
-            return buf; });
+        if (scanConfigCallback)
+        {
+            scanConfigCallback(dto);
         }
     }
 
@@ -148,7 +149,7 @@ namespace tag
         rawJson[F("mac")] = payload.macAddress.getEUI48Str();
         rawJson[F("ts")] = payload.timestamp;
         rawJson[F("scans")]('[');
-        for (size_t i = 0; i < payload.scans.size(); ++i)
+        for (size_t i = 0; i < payload.scans.length(); ++i)
         {
             const WiFiNetworkDTO &scan = payload.scans[i];
             rawJson('{');
@@ -157,7 +158,7 @@ namespace tag
             rawJson[F("channel")] = scan.channel;
             rawJson[F("mac")] = scan.macAddress.getEUI48Str();
             rawJson('}');
-            if (i < payload.scans.size() - 1)
+            if (i + 1 < payload.scans.length())
             {
                 rawJson(',');
             }
@@ -192,7 +193,7 @@ namespace tag
         rawJson[F("ts")] = payload.timestamp;
         rawJson[F("anc")]('[');
 
-        for (size_t i = 0; i < payload.anchors.size(); ++i)
+        for (size_t i = 0; i < payload.anchors.length(); ++i)
         {
             const UWBAnchorMeasurementDTO &measurement = payload.anchors[i];
             rawJson('{');
@@ -201,7 +202,7 @@ namespace tag
             rawJson[F("rssi")] = measurement.rssi;
             rawJson[F("fpp")] = measurement.fpp;
             rawJson('}');
-            if (i + 1 < payload.anchors.size())
+            if (i + 1 < payload.anchors.length())
             {
                 rawJson(',');
             }
@@ -237,14 +238,14 @@ namespace tag
         rawJson[F("ts")] = payload.timestamp;
         rawJson[F("uwb")]('[');
 
-        for (size_t i = 0; i < payload.uwb.size(); ++i)
+        for (size_t i = 0; i < payload.uwb.length(); ++i)
         {
-            const UWBScanSnapshotItemDTO &snapshot = payload.uwb[i];
+            const UWBSnapshotItemDTO &snapshot = payload.uwb[i];
             rawJson('{');
             rawJson[F("dt")] = snapshot.deltaTime;
             rawJson[F("anc")]('[');
 
-            for (size_t j = 0; j < snapshot.anchors.size(); ++j)
+            for (size_t j = 0; j < snapshot.anchors.length(); ++j)
             {
                 const UWBAnchorMeasurementDTO &measurement = snapshot.anchors[j];
                 rawJson('{');
@@ -253,7 +254,7 @@ namespace tag
                 rawJson[F("rssi")] = measurement.rssi;
                 rawJson[F("fpp")] = measurement.fpp;
                 rawJson('}');
-                if (j + 1 < snapshot.anchors.size())
+                if (j + 1 < snapshot.anchors.length())
                 {
                     rawJson(',');
                 }
@@ -261,7 +262,7 @@ namespace tag
 
             rawJson(']');
             rawJson('}');
-            if (i + 1 < payload.uwb.size())
+            if (i + 1 < payload.uwb.length())
             {
                 rawJson(',');
             }
@@ -297,14 +298,14 @@ namespace tag
         rawJson[F("ts")] = payload.timestamp;
 
         rawJson[F("uwb")]('[');
-        for (size_t i = 0; i < payload.uwb.size(); ++i)
+        for (size_t i = 0; i < payload.uwb.length(); ++i)
         {
             const UWBScanSnapshotItemDTO &snapshot = payload.uwb[i];
             rawJson('{');
             rawJson[F("dt")] = snapshot.deltaTime;
             rawJson[F("anc")]('[');
 
-            for (size_t j = 0; j < snapshot.anchors.size(); ++j)
+            for (size_t j = 0; j < snapshot.anchors.length(); ++j)
             {
                 const UWBAnchorMeasurementDTO &measurement = snapshot.anchors[j];
                 rawJson('{');
@@ -313,7 +314,7 @@ namespace tag
                 rawJson[F("rssi")] = measurement.rssi;
                 rawJson[F("fpp")] = measurement.fpp;
                 rawJson('}');
-                if (j + 1 < snapshot.anchors.size())
+                if (j + 1 < snapshot.anchors.length())
                 {
                     rawJson(',');
                 }
@@ -321,7 +322,7 @@ namespace tag
 
             rawJson(']');
             rawJson('}');
-            if (i + 1 < payload.uwb.size())
+            if (i + 1 < payload.uwb.length())
             {
                 rawJson(',');
             }
@@ -329,7 +330,7 @@ namespace tag
         rawJson(']');
 
         rawJson[F("scans")]('[');
-        for (size_t i = 0; i < payload.scans.size(); ++i)
+        for (size_t i = 0; i < payload.scans.length(); ++i)
         {
             const WiFiScanSnapshotItemDTO &snapshot = payload.scans[i];
             rawJson('{');
@@ -337,7 +338,7 @@ namespace tag
             rawJson[F("type")] = F("wifi");
             rawJson[F("net")]('[');
 
-            for (size_t j = 0; j < snapshot.networks.size(); ++j)
+            for (size_t j = 0; j < snapshot.networks.length(); ++j)
             {
                 const WiFiNetworkDTO &network = snapshot.networks[j];
                 rawJson('{');
@@ -346,7 +347,7 @@ namespace tag
                 rawJson[F("channel")] = network.channel;
                 rawJson[F("rssi")] = network.rssi;
                 rawJson('}');
-                if (j + 1 < snapshot.networks.size())
+                if (j + 1 < snapshot.networks.length())
                 {
                     rawJson(',');
                 }
@@ -354,7 +355,7 @@ namespace tag
 
             rawJson(']');
             rawJson('}');
-            if (i + 1 < payload.scans.size())
+            if (i + 1 < payload.scans.length())
             {
                 rawJson(',');
             }
@@ -381,5 +382,11 @@ namespace tag
     void MQTTManager::setScanConfigCallback(std::function<void(const ScanConfigDTO &)> callback)
     {
         scanConfigCallback = callback;
+        // TODO std move
+    }
+
+    void MQTTManager::setScanCmdCallback(std::function<void()> callback)
+    {
+        scanCmdCallback = callback;
     }
 }

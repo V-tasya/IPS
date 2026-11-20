@@ -1,19 +1,45 @@
 #pragma once
 #include <Arduino.h>
-#include <vector>
+#include <GTL.h>
+
 #include "MacAddress.h"
+#include "StackUtils.h"
 #include "UWBAnchorMeasurementDTO.h"
+
+#ifndef UWB_ANCHORS_MAX
+#error "UWB_ANCHORS_MAX must be defined in platformio.ini"
+#endif
 
 struct UWBRealtimeTelemetryDTO
 {
     MacAddress macAddress;
     uint64_t timestamp;
-    std::vector<UWBAnchorMeasurementDTO> anchors;
+    gtl::stack_static<UWBAnchorMeasurementDTO, UWB_ANCHORS_MAX> anchors;
 
-    UWBRealtimeTelemetryDTO(const MacAddress &macAddress, uint64_t timestamp,
-                            const std::vector<UWBAnchorMeasurementDTO> &anchors)
-        : macAddress(macAddress), timestamp(timestamp), anchors(anchors) {}
+    UWBRealtimeTelemetryDTO() = default;
+    UWBRealtimeTelemetryDTO(
+        const MacAddress &macAddress, uint64_t timestamp,
+        const gtl::stack_static<UWBAnchorMeasurementDTO, UWB_ANCHORS_MAX> &anchors)
+        : macAddress(macAddress), timestamp(timestamp)
+    {
+        common::utils::copyStackStatic(this->anchors, anchors);
+    }
 
-    UWBRealtimeTelemetryDTO(const UWBRealtimeTelemetryDTO &other) = default;
-    UWBRealtimeTelemetryDTO(UWBRealtimeTelemetryDTO &&other) = default;
+    UWBRealtimeTelemetryDTO(const UWBRealtimeTelemetryDTO &other)
+        : macAddress(other.macAddress), timestamp(other.timestamp)
+    {
+        common::utils::copyStackStatic(anchors, other.anchors);
+    }
+
+    UWBRealtimeTelemetryDTO &operator=(const UWBRealtimeTelemetryDTO &other)
+    {
+        if (this != &other)
+        {
+            macAddress = other.macAddress;
+            timestamp = other.timestamp;
+
+            common::utils::copyStackStatic(anchors, other.anchors);
+        }
+        return *this;
+    }
 };
