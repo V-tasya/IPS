@@ -4,7 +4,7 @@ namespace common
 {
     UWBManager::UWBManager(Logger &logger, const MacAddress &mac) : logger(logger),
                                                                     mac(mac),
-                                                                    uwbReconnectTimer(UWB_RECONNECT_INTERVAL_MS, false, GTMode::Timeout)
+                                                                    watchdogTimer(UWB_WATCHDOG_TIMEOUT_MS, false, GTMode::Timeout)
     {
     }
 
@@ -12,7 +12,7 @@ namespace common
     {
         sentAck = false;
         receivedAck = false;
-        uwbReconnectTimer.stop();
+        watchdogTimer.stop();
     }
 
     void UWBManager::begin()
@@ -20,9 +20,9 @@ namespace common
         logger.log(LOG_INFO, [this]()
                    { return F("(UWBManager::begin) Initializing..."); });
 
-        DW1000Ng::initialize(PIN_SS, PIN_IRQ, PIN_RST);
-        detachInterrupt(digitalPinToInterrupt(PIN_IRQ));
-        attachInterrupt(digitalPinToInterrupt(PIN_IRQ), []()
+        DW1000Ng::initialize(UWB_SS_PIN, UWB_IRQ_PIN, UWB_RST_PIN);
+        detachInterrupt(digitalPinToInterrupt(UWB_IRQ_PIN));
+        attachInterrupt(digitalPinToInterrupt(UWB_IRQ_PIN), []()
                         { interruptFlag = true; }, RISING);
 
         DW1000Ng::applyConfiguration(getDefaultConfig());
@@ -34,8 +34,8 @@ namespace common
         DW1000Ng::setEUI(eui);
 
         DW1000Ng::setDeviceAddress(mac.getShortMacAddress());
-        DW1000Ng::setNetworkId(NET_ID);
-        DW1000Ng::setAntennaDelay(ANTEN_DELAY);
+        DW1000Ng::setNetworkId(UWB_NET_ID);
+        DW1000Ng::setAntennaDelay(UWB_ANTENNA_DELAY);
         DW1000Ng::attachSentHandler([]()
                                     { sentAck = true; });
         DW1000Ng::attachReceivedHandler([]()
@@ -83,21 +83,21 @@ namespace common
 
         if (isRadioBusy() && !sentAck && !receivedAck)
         {
-            if (!uwbReconnectTimer.running())
+            if (!watchdogTimer.running())
             {
-                uwbReconnectTimer.start();
+                watchdogTimer.start();
             }
 
-            if (uwbReconnectTimer.tick())
+            if (watchdogTimer.tick())
             {
                 reset();
             }
         }
         else
         {
-            if (uwbReconnectTimer.running())
+            if (watchdogTimer.running())
             {
-                uwbReconnectTimer.stop();
+                watchdogTimer.stop();
             }
         }
     }

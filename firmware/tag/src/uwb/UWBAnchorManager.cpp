@@ -51,7 +51,7 @@ bool UWBAnchorManager::create(const byte eui64Bytes[])
         }
     }
 
-    if (activeCount < UWB_ANCHOR_MANAGER_MAX_ANCHORS)
+    if (activeCount < TAG_UWB_ANCHORS_MAX)
     {
         anchors[activeCount] = {mac, 0, true};
         activeCount++;

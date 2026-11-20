@@ -1,17 +1,21 @@
 #pragma once
-#include <vector>
 #include "common/include/uwb/UWBManager.h"
+#include <GTL.h>
 #include "UWBAnchorManager.h"
 #include "UWBScanAnchorsState.h"
 #include "UWBRangingState.h"
 #include "UWBAnchorMeasurementDTO.h"
 
-#ifndef UWB_MIN_REQUIRED_ANCHORS_COUNT
-#define UWB_MIN_REQUIRED_ANCHORS_COUNT 3
+#ifndef TAG_UWB_MIN_REQUIRED_ANCHORS
+#error "TAG_UWB_MIN_REQUIRED_ANCHORS must be defined in platformio.ini"
 #endif
 
-#ifndef UWB_MAX_ANCHOR_ERRORS_COUNT
-#define UWB_MAX_ANCHOR_ERRORS_COUNT 3
+#ifndef TAG_UWB_MAX_ANCHOR_ERRORS
+#error "TAG_UWB_MAX_ANCHOR_ERRORS must be defined in platformio.ini"
+#endif
+
+#ifndef TAG_UWB_ANCHORS_MAX
+#error "TAG_UWB_ANCHORS_MAX must be defined in platformio.ini"
 #endif
 
 namespace tag
@@ -23,14 +27,15 @@ namespace tag
 
         bool startScanAnchorsAsync();
         UWBScanAnchorsState getScanAnchorsState() const;
+        void getScanAsyncResults();
 
         bool startRangingAnchorsAsync();
-        std::vector<UWBAnchorMeasurementDTO> getRangingAsyncResults();
+        const gtl::stack_static<UWBAnchorMeasurementDTO, TAG_UWB_ANCHORS_MAX> &getRangingAsyncResults();
         UWBRangingState getRangingState() const;
-    
+
         bool isValidAnchors() const;
         uint8_t getMinRequiredAnchors() const;
-        
+
         void begin() override;
         void tick() override;
         bool isBusy() const override;
@@ -58,7 +63,9 @@ namespace tag
         UWBRangingState rangingState;
         UWBExchangeSession rangingSession;
 
-        std::vector<UWBAnchorMeasurementDTO> rangingResults;
+        gtl::stack_static<UWBAnchorMeasurementDTO, TAG_UWB_ANCHORS_MAX> rangingResults;
+        static const gtl::stack_static<UWBAnchorMeasurementDTO, TAG_UWB_ANCHORS_MAX> rangingEmptyResults;
+        
         size_t rangingAnchorIndex;
         MacAddress rangingAnchorMacAddress;
 

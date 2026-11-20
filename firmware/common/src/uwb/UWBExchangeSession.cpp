@@ -2,8 +2,8 @@
 
 namespace common
 {
-    UWBExchangeSession::UWBExchangeSession(uint32_t sessionDurationMs)
-        : sessionTimer(sessionDurationMs, false, GTMode::Timeout),
+    UWBExchangeSession::UWBExchangeSession(uint32_t sessionTimeoutMs)
+        : sessionTimer(sessionTimeoutMs, false, GTMode::Timeout),
           sessionState(UWBExchangeSessionState::Idle),
           payloadReceivedFlag(false)
     {

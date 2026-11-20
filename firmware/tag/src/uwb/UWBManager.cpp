@@ -2,6 +2,8 @@
 
 namespace tag
 {
+    const gtl::stack_static<UWBAnchorMeasurementDTO, TAG_UWB_ANCHORS_MAX> UWBManager::rangingEmptyResults{};
+
     UWBManager &UWBManager::init(Logger &logger, const MacAddress &mac)
     {
         static UWBManager instance(logger, mac);
@@ -10,12 +12,12 @@ namespace tag
 
     UWBManager::UWBManager(Logger &logger, const MacAddress &mac) : common::UWBManager(logger, mac),
                                                                     uwbState(UWBTagRadioState::Idle),
-                                                                    anchorManager(UWB_MAX_ANCHOR_ERRORS_COUNT,
-                                                                                  UWB_MIN_REQUIRED_ANCHORS_COUNT),
+                                                                    anchorManager(TAG_UWB_MAX_ANCHOR_ERRORS,
+                                                                                  TAG_UWB_MIN_REQUIRED_ANCHORS),
                                                                     scanAnchorsState(UWBScanAnchorsState::Idle),
-                                                                    scanSession(UWB_SCAN_SESSION_DURATION_MS),
+                                                                    scanSession(UWB_SCAN_SESSION_TIMEOUT_MS),
                                                                     rangingState(UWBRangingState::Idle),
-                                                                    rangingSession(UWB_RANGING_SESSION_DURATION_MS),
+                                                                    rangingSession(UWB_RANGING_SESSION_TIMEOUT_MS),
                                                                     rangingResults(),
                                                                     rangingAnchorIndex(0),
                                                                     rangingAnchorMacAddress()
@@ -115,6 +117,50 @@ namespace tag
     UWBScanAnchorsState UWBManager::getScanAnchorsState() const
     {
         return scanAnchorsState;
+    }
+
+    void UWBManager::getScanAsyncResults()
+    {
+        if (scanAnchorsState == UWBScanAnchorsState::Idle)
+        {
+            logger.log(LOG_WARN, []() -> String128
+                       {
+                String128 buf;
+                buf.add(F("(UWBManager::getScanAsyncResults) Anchor scan cycle has not been started."));
+                return buf; });
+            return;
+        }
+
+        if (scanAnchorsState == UWBScanAnchorsState::Scanning)
+        {
+            logger.log(LOG_WARN, []() -> String128
+                       {
+                String128 buf;
+                buf.add(F("(UWBManager::getScanAsyncResults) Anchor scan cycle is still running."));
+                return buf; });
+            return;
+        }
+
+        if (scanAnchorsState == UWBScanAnchorsState::Error)
+        {
+            logger.log(LOG_ERROR, []() -> String128
+                       {
+                String128 buf;
+                buf.add(F("(UWBManager::getScanAsyncResults) Anchor scan cycle failed."));
+                return buf; });
+            scanAnchorsState = UWBScanAnchorsState::Idle;
+            return;
+        }
+
+        logger.log(LOG_INFO, [this]() -> String128
+                   {
+            String128 buf;
+            buf.add(F("(UWBManager::getScanAsyncResults) Anchor scan cycle completed. Active anchors: '"));
+            buf.add(anchorManager.getActiveCount());
+            buf.add(F("'"));
+            return buf; });
+
+        scanAnchorsState = UWBScanAnchorsState::Idle;
     }
 
     void UWBManager::completeScanAnchors()
@@ -230,7 +276,6 @@ namespace tag
         }
 
         rangingResults.clear();
-        rangingResults.reserve(anchorManager.getActiveCount());
         rangingAnchorIndex = 0;
         rangingAnchorMacAddress = MacAddress();
 
@@ -248,7 +293,7 @@ namespace tag
         return true;
     }
 
-    std::vector<UWBAnchorMeasurementDTO> UWBManager::getRangingAsyncResults()
+    const gtl::stack_static<UWBAnchorMeasurementDTO, TAG_UWB_ANCHORS_MAX> &UWBManager::getRangingAsyncResults()
     {
         if (rangingState == UWBRangingState::Idle)
         {
@@ -257,17 +302,17 @@ namespace tag
                 String128 buf;
                 buf.add(F("(UWBManager::getRangingAsyncResults) Ranging cycle has not been started."));
                 return buf; });
-            return {};
+            return rangingEmptyResults;
         }
 
         if (rangingState == UWBRangingState::Ranging)
         {
-            logger.log(LOG_INFO, []() -> String128
+            logger.log(LOG_WARN, []() -> String128
                        {
                 String128 buf;
                 buf.add(F("(UWBManager::getRangingAsyncResults) Ranging cycle is still running."));
                 return buf; });
-            return {};
+            return rangingEmptyResults;
         }
 
         if (rangingState == UWBRangingState::Error)
@@ -277,19 +322,20 @@ namespace tag
                 String128 buf;
                 buf.add(F("(UWBManager::getRangingAsyncResults) Ranging cycle failed."));
                 return buf; });
-            return {};
+            rangingState = UWBRangingState::Idle;
+            return rangingEmptyResults;
         }
 
         logger.log(LOG_INFO, [this]() -> String128
                    {
             String128 buf;
             buf.add(F("(UWBManager::getRangingAsyncResults) Returning "));
-            buf.add(rangingResults.size());
+            buf.add(rangingResults.length());
             buf.add(F(" ranging results."));
             return buf; });
 
         rangingState = UWBRangingState::Idle;
-        return std::move(rangingResults);
+        return rangingResults;
     }
 
     UWBRangingState UWBManager::getRangingState() const
@@ -303,7 +349,7 @@ namespace tag
         {
             anchorManager.tick();
 
-            const auto resultsCount = rangingResults.size();
+            const auto resultsCount = rangingResults.length();
             const bool isSuccess = (resultsCount > 0);
 
             rangingState = isSuccess ? UWBRangingState::Completed : UWBRangingState::Error;
@@ -324,24 +370,25 @@ namespace tag
             }
             return buf; });
 
-            if (!rangingResults.empty())
+            if (isSuccess)
             {
                 logger.log(LOG_DEBUG, [this]() -> String256
                            {
-                            String256 buf;
-                            buf.add(F("Ranging cycle results:\n"));
+                String256 buf;
+                buf.add(F("Ranging cycle results:\n"));
 
-                            for (const auto& result : rangingResults)
-                            {
-                                buf.add(F("Mac: '"));
-                                buf.add(result.macAddress.getEUI48Str());
-                                buf.add(F("'\nShortMac: '"));
-                                buf.add(result.macAddress.getShortMacStr());
-                                buf.add(F("'\nDistance: '"));
-                                buf.add(result.distance);
-                                buf.add(F(" m'\n\n"));
-                            }
-                            return buf; });
+                for (size_t i = 0; i < rangingResults.length(); ++i)
+                {
+                    const auto& result = rangingResults[i];
+                    buf.add(F("Mac: '"));
+                    buf.add(result.macAddress.getEUI48Str());
+                    buf.add(F("'\nShortMac: '"));
+                    buf.add(result.macAddress.getShortMacStr());
+                    buf.add(F("'\nDistance: '"));
+                    buf.add(result.distance);
+                    buf.add(F(" m'\n\n"));
+                }
+                return buf; });
             }
             return;
         }
@@ -605,7 +652,10 @@ namespace tag
                             buf.add(fpPower);
                             buf.add(F("' dBm"));
                             return buf; });
-                        rangingResults.emplace_back(rangingAnchorMacAddress, distanceMeters, rxPower, fpPower);
+                        if (rangingResults.canAdd())
+                        {
+                            rangingResults.push(UWBAnchorMeasurementDTO{rangingAnchorMacAddress, distanceMeters, rxPower, fpPower});
+                        }
                         completeRangingAnchor();
                         break;
                     }
