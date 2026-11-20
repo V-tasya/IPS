@@ -6,10 +6,11 @@
 struct WiFiNetworkDTO
 {
     String32 ssid;
-    int rssi;
-    int channel;
+    int rssi = 0;
+    int channel = 0;
     MacAddress macAddress;
 
+    WiFiNetworkDTO() = default;
     WiFiNetworkDTO(const char *ssid, int rssi, int channel, const char *macAddress)
         : ssid(ssid),
           rssi(rssi),
@@ -19,5 +20,5 @@ struct WiFiNetworkDTO
     }
 
     WiFiNetworkDTO(const WiFiNetworkDTO &other) = default;
-    WiFiNetworkDTO(WiFiNetworkDTO &&other) = default;
+    WiFiNetworkDTO &operator=(const WiFiNetworkDTO &other) = default;
 };

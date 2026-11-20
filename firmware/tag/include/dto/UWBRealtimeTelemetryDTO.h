@@ -6,20 +6,20 @@
 #include "StackUtils.h"
 #include "UWBAnchorMeasurementDTO.h"
 
-#ifndef UWB_ANCHORS_MAX
-#error "UWB_ANCHORS_MAX must be defined in platformio.ini"
+#ifndef TAG_UWB_ANCHORS_MAX
+#error "TAG_UWB_ANCHORS_MAX must be defined in platformio.ini"
 #endif
 
 struct UWBRealtimeTelemetryDTO
 {
     MacAddress macAddress;
-    uint64_t timestamp;
-    gtl::stack_static<UWBAnchorMeasurementDTO, UWB_ANCHORS_MAX> anchors;
+    uint64_t timestamp = 0;
+    gtl::stack_static<UWBAnchorMeasurementDTO, TAG_UWB_ANCHORS_MAX> anchors;
 
     UWBRealtimeTelemetryDTO() = default;
     UWBRealtimeTelemetryDTO(
         const MacAddress &macAddress, uint64_t timestamp,
-        const gtl::stack_static<UWBAnchorMeasurementDTO, UWB_ANCHORS_MAX> &anchors)
+        const gtl::stack_static<UWBAnchorMeasurementDTO, TAG_UWB_ANCHORS_MAX> &anchors)
         : macAddress(macAddress), timestamp(timestamp)
     {
         common::utils::copyStackStatic(this->anchors, anchors);

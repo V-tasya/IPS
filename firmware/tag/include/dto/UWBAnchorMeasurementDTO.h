@@ -5,9 +5,9 @@
 struct UWBAnchorMeasurementDTO
 {
     MacAddress macAddress;
-    float distance;
-    float rssi;
-    float fpp;
+    float distance = 0.0f;
+    float rssi = 0.0f;
+    float fpp = 0.0f;
 
     UWBAnchorMeasurementDTO() = default;
     UWBAnchorMeasurementDTO(const MacAddress &macAddress, float distance, float rssi, float fpp)

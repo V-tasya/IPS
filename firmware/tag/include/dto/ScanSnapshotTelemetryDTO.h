@@ -13,7 +13,7 @@
 struct ScanSnapshotTelemetryDTO
 {
     MacAddress macAddress;
-    uint64_t timestamp;
+    uint64_t timestamp = 0;
     gtl::stack_static<WiFiNetworkDTO, TAG_NETWORK_WIFI_SCAN_MAX> scans;
 
     ScanSnapshotTelemetryDTO() = default;
