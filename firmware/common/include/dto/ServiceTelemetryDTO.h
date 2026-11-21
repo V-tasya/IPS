@@ -12,6 +12,7 @@ struct ServiceTelemetryDTO
     int8_t errorCode = 0;
     uint8_t batteryLevel = 0;
 
+    ServiceTelemetryDTO() = default;
     ServiceTelemetryDTO(const MacAddress &macAddress, uint64_t timestamp, const char *type, const char *status, int8_t errorCode, uint8_t batteryLevel)
         : macAddress(macAddress), timestamp(timestamp), type(type), status(status), errorCode(errorCode), batteryLevel(batteryLevel) {}
 

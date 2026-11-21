@@ -22,7 +22,7 @@ namespace tag
         ScanState getScanState() const;
         bool isBusy() const override;
 
-        void setScanParam(const gtl::stack_static<ScanConfigItemDTO, TAG_NETWORK_WIFI_SCAN_MAX> &configs);
+        void setScanParam(const ScanConfigDTO &configs);
         void resetScanParam();
 
     private:

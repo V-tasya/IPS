@@ -176,16 +176,16 @@ namespace tag
         return getScanState() == ScanState::RUNNING;
     }
 
-    void NetworkManager::setScanParam(const gtl::stack_static<ScanConfigItemDTO, TAG_NETWORK_WIFI_SCAN_MAX> &configs)
+    void NetworkManager::setScanParam(const ScanConfigDTO &configs)
     {
 
-        if (configs.length() == 0)
+        if (configs.configs.length() == 0)
         {
             resetScanParam();
             return;
         }
 
-        const auto &config = configs[0];
+        const auto &config = configs.configs[0];
         this->scanParam.channel = config.channel;
         this->scanParam.bssid = config.macAddress;
         this->scanParam.enabled = true;
