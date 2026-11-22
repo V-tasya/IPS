@@ -4,6 +4,7 @@ import { LabeledSwitch } from '@/components/common/labeled-switch'
 import { HeatmapSettings } from '@/components/settings/heatmap-settings'
 import { MarkerSettings } from '@/components/settings/marker-settings'
 import { MockSettings } from '@/components/settings/mock-settings'
+import { PositioningSettings } from '@/components/settings/positioning-settings'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -54,6 +55,8 @@ export function SettingsDialog() {
             <MarkerSettings />
             <Separator />
             <HeatmapSettings />
+            <Separator />
+            <PositioningSettings />
             <Separator />
             <LabeledSwitch
               id="settings-debug-info"

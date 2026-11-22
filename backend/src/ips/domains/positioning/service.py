@@ -11,6 +11,11 @@ from ips.domains.devices.models import DeviceType
 from ips.domains.devices.repository import DeviceRepository
 from ips.domains.maps.errors import MapNotFoundError, PositioningConfigNotFoundError
 from ips.domains.maps.repository import MapRepository, PositioningConfigRepository
+from ips.domains.positioning.kalman import (
+  DEFAULT_KALMAN_Q,
+  DEFAULT_KALMAN_R,
+  KalmanFilterRegistry,
+)
 from ips.domains.positioning.messages import UwbMessage, uwb_topic
 from ips.domains.positioning.models import TagPosition, UwbMeasurement
 from ips.domains.positioning.repository import PositioningRepository
@@ -51,7 +56,21 @@ def median_wifi_readings(measurements: Sequence[WifiMeasurement]) -> list[WifiRe
   ]
 
 
+def positive_positioning_parameter(
+  parameters: dict[str, object],
+  name: str,
+  default: float,
+) -> float:
+  value = parameters.get(name)
+  if isinstance(value, bool) or not isinstance(value, (int, float)):
+    return default
+  number = float(value)
+  return number if math.isfinite(number) and number >= 0 else default
+
+
 class PositioningService:
+  kalman_filters = KalmanFilterRegistry()
+
   # MQTT ingestion creates the service without a hub, so it publishes nothing.
   def __init__(self, session: AsyncSession, hub: WebSocketHub | None = None) -> None:
     self.session = session
@@ -317,20 +336,65 @@ class PositioningService:
         width_m=map_.image_width_px * map_.meters_per_pixel,
         height_m=map_.image_height_px * map_.meters_per_pixel,
       )
+      configs = await self.configs.list_for_map(map_id)
+      config = configs[0] if configs else None
+      parameters = config.parameters if config is not None else {}
+      kalman_q = positive_positioning_parameter(
+        parameters,
+        "kalman_q",
+        DEFAULT_KALMAN_Q,
+      )
+      kalman_r = positive_positioning_parameter(
+        parameters,
+        "kalman_r",
+        DEFAULT_KALMAN_R,
+      )
+      reset_after_seconds = positive_positioning_parameter(
+        parameters,
+        "kalman_reset_seconds",
+        5.0,
+      )
+      max_residual_m = positive_positioning_parameter(
+        parameters,
+        "max_trilateration_residual_m",
+        2.0,
+      )
       map_measurements = [
         RangeMeasurement(anchor_mac=measurement.anchor_mac, distance_m=measurement.distance_m)
         for measurement in latest_measurements
-        if measurement.anchor_mac in anchor_positions
+        if (
+          measurement.anchor_mac in anchor_positions
+          and math.isfinite(measurement.distance_m)
+          and measurement.distance_m >= 0
+          and measurement.distance_m <= math.hypot(bounds.width_m, bounds.height_m) * 1.25
+        )
       ]
-      position = trilaterate(anchor_positions, map_measurements, bounds)
+      position = trilaterate(
+        anchor_positions,
+        map_measurements,
+        bounds,
+        max_residual_m=max_residual_m,
+      )
       if position is None:
         continue
+
+      position = self.kalman_filters.update(
+        tag_device_id=tag_device_id,
+        map_id=map_id,
+        position=position,
+        measured_at=latest_measured_at,
+        bounds=bounds,
+        process_noise=kalman_q,
+        measurement_noise=kalman_r,
+        reset_after_seconds=reset_after_seconds,
+        positioning_config_id=config.id if config is not None else None,
+      )
 
       tag_position = TagPosition(
         telemetry_message_id=message.id,
         device_id=tag_device_id,
         map_id=map_id,
-        positioning_config_id=None,
+        positioning_config_id=config.id if config is not None else None,
         measured_at=latest_measured_at,
         x_m=position.x_m,
         y_m=position.y_m,

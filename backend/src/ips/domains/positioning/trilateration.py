@@ -37,6 +37,7 @@ def trilaterate(
   anchor_positions: Mapping[str, Position2D],
   measurements: Sequence[RangeMeasurement],
   bounds: MapBounds,
+  max_residual_m: float = 2.0,
 ) -> Position2D | None:
   valid_anchors: list[tuple[float, float]] = []
   valid_distances: list[float] = []
@@ -83,6 +84,14 @@ def trilaterate(
   )
   if not result.success or np.linalg.matrix_rank(result.jac) < 2:
     log.warning("trilateration_optimization_failed", reason=result.message)
+    return None
+
+  residuals_m = np.abs(result.fun)
+  if float(np.max(residuals_m)) > max_residual_m:
+    log.warning(
+      "trilateration_measurement_residual_too_large",
+      max_residual_m=float(np.max(residuals_m)),
+    )
     return None
 
   return Position2D(x_m=float(result.x[0]), y_m=float(result.x[1]))

@@ -1,7 +1,9 @@
 import math
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from ips.domains.positioning.kalman import KalmanFilter2D
 from ips.domains.positioning.trilateration import (
   MapBounds,
   Position2D,
@@ -110,3 +112,60 @@ def test_trilaterate_keeps_position_within_map_bounds() -> None:
 def test_map_bounds_reject_invalid_dimensions(width_m: float, height_m: float) -> None:
   with pytest.raises(ValueError, match="Map"):
     MapBounds(width_m=width_m, height_m=height_m)
+
+
+def test_trilaterate_rejects_unreasonably_large_residual() -> None:
+  measurements = [
+    RangeMeasurement("A", 5.0),
+    RangeMeasurement("B", 5.0),
+    RangeMeasurement("C", 5.0),
+  ]
+
+  assert trilaterate(
+    ANCHOR_POSITIONS,
+    measurements,
+    MAP_BOUNDS,
+  ) is None
+
+
+def test_kalman_filter_accepts_first_position() -> None:
+  now = datetime.now(UTC)
+  filter_ = KalmanFilter2D()
+
+  result = filter_.update(
+    Position2D(x_m=3.0, y_m=4.0),
+    now,
+    MAP_BOUNDS,
+  )
+
+  assert (result.x_m, result.y_m) == pytest.approx((3.0, 4.0))
+
+
+def test_kalman_filter_smooths_position_update() -> None:
+  now = datetime.now(UTC)
+  filter_ = KalmanFilter2D(process_noise=0.01, measurement_noise=0.1)
+  filter_.update(Position2D(x_m=3.0, y_m=4.0), now, MAP_BOUNDS)
+
+  result = filter_.update(
+    Position2D(x_m=4.0, y_m=5.0),
+    now + timedelta(seconds=1),
+    MAP_BOUNDS,
+  )
+
+  assert (result.x_m, result.y_m) != pytest.approx((4.0, 5.0))
+  assert 3.0 < result.x_m < 4.0
+  assert 4.0 < result.y_m < 5.0
+
+
+def test_kalman_filter_keeps_position_in_map_bounds() -> None:
+  now = datetime.now(UTC)
+  filter_ = KalmanFilter2D()
+
+  result = filter_.update(
+    Position2D(x_m=-5.0, y_m=15.0),
+    now,
+    MAP_BOUNDS,
+  )
+
+  assert result.x_m == 0.0
+  assert result.y_m == 10.0

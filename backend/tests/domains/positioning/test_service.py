@@ -1,12 +1,13 @@
 import math
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 
-from ips.domains.maps.models import Map
-from ips.domains.maps.repository import MapRepository
+from ips.domains.maps.models import Map, PositioningConfig
+from ips.domains.maps.repository import MapRepository, PositioningConfigRepository
 from ips.domains.positioning.models import TagPosition
 from ips.domains.positioning.repository import PositioningRepository
 from ips.domains.positioning.schemas import UwbRanging
@@ -32,6 +33,12 @@ class StubPositioningRepository(PositioningRepository):
     position.id = uuid4()
     position.created_at = self.now
     position.updated_at = self.now
+
+
+class StubPositioningConfigRepository(PositioningConfigRepository):
+  async def list_for_map(self, map_id: UUID) -> Sequence[PositioningConfig]:
+    _ = map_id
+    return []
 
 
 def test_median_wifi_readings_groups_samples_by_network() -> None:
@@ -88,6 +95,7 @@ async def test_trilateration_uses_latest_uwb_measurement_group() -> None:
   service = PositioningService(AsyncMock())
   service.maps = StubMapRepository(map_)
   service.positions = StubPositioningRepository(now)
+  service.configs = StubPositioningConfigRepository(AsyncMock())
   measurements = [
     UwbRanging(
       anchor_mac="000000000001",
