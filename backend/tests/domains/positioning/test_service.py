@@ -10,7 +10,7 @@ from ips.domains.maps.repository import MapRepository
 from ips.domains.positioning.models import TagPosition
 from ips.domains.positioning.repository import PositioningRepository
 from ips.domains.positioning.schemas import UwbRanging
-from ips.domains.positioning.service import PositioningService, average_wifi_readings
+from ips.domains.positioning.service import PositioningService, median_wifi_readings
 from ips.domains.positioning.trilateration import Position2D
 from ips.domains.telemetry.models import TelemetryMessage, TelemetryMessageType
 from ips.domains.wifi_networks.models import WifiMeasurement
@@ -34,7 +34,7 @@ class StubPositioningRepository(PositioningRepository):
     position.updated_at = self.now
 
 
-def test_average_wifi_readings_groups_samples_by_network() -> None:
+def test_median_wifi_readings_groups_samples_by_network() -> None:
   network_id = uuid4()
   other_network_id = uuid4()
   measured_at = datetime.now(UTC)
@@ -53,16 +53,22 @@ def test_average_wifi_readings_groups_samples_by_network() -> None:
     ),
     WifiMeasurement(
       telemetry_message_id=uuid4(),
+      wifi_network_id=network_id,
+      measured_at=measured_at,
+      rssi_dbm=-62.0,
+    ),
+    WifiMeasurement(
+      telemetry_message_id=uuid4(),
       wifi_network_id=other_network_id,
       measured_at=measured_at,
       rssi_dbm=-45.0,
     ),
   ]
 
-  averages = {
-    reading.wifi_network_id: reading.rssi_dbm for reading in average_wifi_readings(measurements)
+  medians = {
+    reading.wifi_network_id: reading.rssi_dbm for reading in median_wifi_readings(measurements)
   }
-  assert averages == pytest.approx({network_id: -70.0, other_network_id: -45.0})
+  assert medians == pytest.approx({network_id: -62.0, other_network_id: -45.0})
 
 
 @pytest.mark.asyncio

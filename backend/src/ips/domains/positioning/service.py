@@ -1,7 +1,7 @@
 import math
 from collections.abc import Sequence
 from datetime import UTC, datetime
-from statistics import fmean
+from statistics import median
 from uuid import UUID
 
 import structlog
@@ -41,12 +41,12 @@ from ips.realtime.ws.hub import WebSocketHub
 log = structlog.get_logger(__name__)
 
 
-def average_wifi_readings(measurements: Sequence[WifiMeasurement]) -> list[WifiReadingResponse]:
+def median_wifi_readings(measurements: Sequence[WifiMeasurement]) -> list[WifiReadingResponse]:
   readings_by_network: dict[UUID, list[float]] = {}
   for measurement in measurements:
     readings_by_network.setdefault(measurement.wifi_network_id, []).append(measurement.rssi_dbm)
   return [
-    WifiReadingResponse(wifi_network_id=network_id, rssi_dbm=fmean(values))
+    WifiReadingResponse(wifi_network_id=network_id, rssi_dbm=median(values))
     for network_id, values in readings_by_network.items()
   ]
 
@@ -98,7 +98,7 @@ class PositioningService:
         measured_at=position.measured_at,
         x_m=position.x_m,
         y_m=position.y_m,
-        readings=average_wifi_readings(position.telemetry_message.wifi_measurements),
+        readings=median_wifi_readings(position.telemetry_message.wifi_measurements),
       )
       for position in positions
     ]
