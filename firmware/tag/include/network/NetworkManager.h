@@ -1,5 +1,6 @@
 #pragma once
 #include <GTL.h>
+#include <esp_wifi.h>
 
 #include "common/include/network/NetworkManager.h"
 #include "dto/WiFiNetworkDTO.h"
@@ -10,19 +11,25 @@
 #error "TAG_NETWORK_WIFI_SCAN_MAX must be defined in platformio.ini"
 #endif
 
+#ifndef TAG_NETWORK_WIFI_SCAN_SESION_TIMEOUT_MS
+#error "TAG_NETWORK_WIFI_SCAN_SESION_TIMEOUT_MS must be defined in platformio.ini"
+#endif
+
 namespace tag
 {
     class NetworkManager : public common::NetworkManager
     {
     public:
         static NetworkManager &init(Logger &logger);
-        bool scanWiFiNetworksAsync(bool useFilter = true);
+        bool scanWiFiNetworksAsync();
+        bool scanWiFiNetworksFilteredAsync();
         const gtl::stack_static<WiFiNetworkDTO, TAG_NETWORK_WIFI_SCAN_MAX> &getScanWiFiNetworksAsyncResults();
 
         ScanState getScanState() const;
         bool isBusy() const override;
 
         void setScanParam(const ScanConfigDTO &configs);
+        bool hasScanParam() const;
         void resetScanParam();
 
     private:
@@ -38,6 +45,7 @@ namespace tag
 
         ScanParam scanParam;
         bool scanStarted;
+        uint32_t scanStartMs;
 
         bool scanWiFiNetworksAsync(uint8_t channel, const uint8_t *bssid);
         NetworkManager() = delete;

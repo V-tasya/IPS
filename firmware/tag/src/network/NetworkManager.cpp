@@ -10,12 +10,27 @@ namespace tag
         return instance;
     }
 
-    NetworkManager::NetworkManager(Logger &logger) : common::NetworkManager(logger), scanResults(), scanParam{0, MacAddress(), false}, scanStarted(false)
+    NetworkManager::NetworkManager(Logger &logger) : common::NetworkManager(logger),
+                                                     scanResults(),
+                                                     scanParam{0, MacAddress(), false},
+                                                     scanStarted(false),
+                                                     scanStartMs(0)
     {
     }
 
     bool NetworkManager::scanWiFiNetworksAsync(uint8_t channel, const uint8_t *bssid)
     {
+        if (isBusy())
+        {
+            logger.log(LOG_WARN, []() -> String128
+                       {
+            String128 buf;
+            buf.add(F("(NetworkManager::scanWiFiNetworksAsync) Scan already running, skipping."));
+            return buf; });
+            return false;
+        }
+
+        scanResults.clear();
         scanStarted = false;
 
         logger.log(LOG_DEBUG, []() -> String128
@@ -24,9 +39,11 @@ namespace tag
         buf.add(F("(NetworkManager::scanWiFiNetworksAsync) Starting asynchronous Wi-Fi scan..."));
         return buf; });
 
-        WiFi.scanNetworks(true, true, false, 300, channel, nullptr, bssid);
+        WiFi.scanNetworks(true, false, false, 150, channel, nullptr, bssid);
 
-        if (static_cast<ScanState>(WiFi.scanComplete()) == ScanState::RUNNING)
+        const int state = WiFi.scanComplete();
+
+        if (static_cast<ScanState>(state) == ScanState::RUNNING)
         {
             logger.log(LOG_INFO, []() -> String128
                        {
@@ -34,10 +51,11 @@ namespace tag
             buf.add(F("(NetworkManager::scanWiFiNetworksAsync) Asynchronous Wi-Fi scan started."));
             return buf; });
             scanStarted = true;
+            scanStartMs = millis();
             return true;
         }
 
-        if (static_cast<ScanState>(WiFi.scanComplete()) == ScanState::FAILED)
+        if (static_cast<ScanState>(state) == ScanState::FAILED)
         {
             logger.log(LOG_ERROR, []() -> String128
                        {
@@ -55,14 +73,24 @@ namespace tag
         return false;
     }
 
-    bool NetworkManager::scanWiFiNetworksAsync(bool useFilter)
+    bool NetworkManager::scanWiFiNetworksAsync()
     {
-        if (useFilter && scanParam.enabled)
-        {
-            return scanWiFiNetworksAsync(scanParam.channel, scanParam.bssid.getEUI48Bytes());
-        }
 
         return scanWiFiNetworksAsync(0, nullptr);
+    }
+
+    bool NetworkManager::scanWiFiNetworksFilteredAsync()
+    {
+        if (!scanParam.enabled)
+        {
+            logger.log(LOG_WARN, []() -> String128
+                       {
+                        String128 buf;
+                        buf.add(F("(NetworkManager::scanWiFiNetworksFilteredAsync) Scan param is not set, skipping."));
+                        return buf; });
+            return false;
+        }
+        return scanWiFiNetworksAsync(scanParam.channel, scanParam.bssid.getEUI48Bytes());
     }
 
     const gtl::stack_static<WiFiNetworkDTO, TAG_NETWORK_WIFI_SCAN_MAX> &NetworkManager::getScanWiFiNetworksAsyncResults()
@@ -72,33 +100,30 @@ namespace tag
             return emptyScanResults;
         }
 
-        int networksFound = WiFi.scanComplete();
+        const int networksFound = WiFi.scanComplete();
 
-        if (static_cast<ScanState>(networksFound) == ScanState::RUNNING)
+        if (static_cast<ScanState>(networksFound) == ScanState::RUNNING || static_cast<ScanState>(networksFound) == ScanState::FAILED)
         {
-            logger.log(LOG_INFO, [&]() -> String128
-                       {
-                String128 buf;
-                buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) Asynchronous Wi-Fi scan is still running."));
-                return buf; });
-            return emptyScanResults;
-        }
+            if (millis() - scanStartMs < TAG_NETWORK_WIFI_SCAN_SESION_TIMEOUT_MS)
+            {
+                return emptyScanResults;
+            }
 
-        if (static_cast<ScanState>(networksFound) == ScanState::FAILED)
-        {
-            logger.log(LOG_ERROR, [&]() -> String128
+            logger.log(LOG_ERROR, []() -> String128
                        {
-                String128 buf;
-                buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) Asynchronous Wi-Fi scan failed."));
-                return buf; });
+                        String128 buf;
+                        buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) Scan watchdog timeout."));
+                        return buf; });
+
+            esp_wifi_scan_stop();
             WiFi.scanDelete();
             scanStarted = false;
             return emptyScanResults;
         }
 
-        if (networksFound <= 0)
+        if (networksFound == 0)
         {
-            logger.log(LOG_INFO, [&]() -> String128
+            logger.log(LOG_INFO, []() -> String128
                        {
                 String128 buf;
                 buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) Asynchronous Wi-Fi scan completed. No Wi-Fi networks found."));
@@ -116,17 +141,15 @@ namespace tag
             buf.add(F(" Wi-Fi networks."));
             return buf; });
 
-        scanResults.clear();
-
         for (int i = 0; i < networksFound; i++)
         {
             if (!scanResults.canAdd())
             {
                 logger.log(LOG_WARN, []() -> String128
                            {
-                       String128 buf;
-                       buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) Scan results buffer full, truncating."));
-                       return buf; });
+                    String128 buf;
+                    buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) Scan results buffer full, truncating."));
+                    return buf; });
                 break;
             }
 
@@ -138,18 +161,18 @@ namespace tag
 
             logger.log(LOG_DEBUG, [this]() -> String128
                        {
-                   const auto &net = scanResults.last();
-                   String128 buf;
-                   buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) SSID: '"));
-                   buf.add(net.ssid);
-                   buf.add(F("', rssi: "));
-                   buf.add(net.rssi);
-                   buf.add(F(", channel: "));
-                   buf.add(net.channel);
-                   buf.add(F(", mac: '"));
-                   buf.add(net.macAddress.getEUI48Str());
-                   buf.add(F("'"));
-                   return buf; });
+                const auto &net = scanResults.last();
+                String128 buf;
+                buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) SSID: '"));
+                buf.add(net.ssid);
+                buf.add(F("', rssi: "));
+                buf.add(net.rssi);
+                buf.add(F(", channel: "));
+                buf.add(net.channel);
+                buf.add(F(", mac: '"));
+                buf.add(net.macAddress.getEUI48Str());
+                buf.add(F("'"));
+                return buf; });
         }
 
         WiFi.scanDelete();
@@ -164,14 +187,19 @@ namespace tag
             return ScanState::IDLE;
         }
 
-        int result = WiFi.scanComplete();
+        const int result = WiFi.scanComplete();
 
         if (result >= 0)
         {
             return ScanState::COMPLETED;
         }
 
-        return static_cast<ScanState>(result);
+        if (millis() - scanStartMs < TAG_NETWORK_WIFI_SCAN_SESION_TIMEOUT_MS)
+        {
+            return ScanState::RUNNING;
+        }
+
+        return ScanState::FAILED;
     }
 
     bool NetworkManager::isBusy() const
@@ -181,7 +209,6 @@ namespace tag
 
     void NetworkManager::setScanParam(const ScanConfigDTO &configs)
     {
-
         if (configs.configs.length() == 0)
         {
             resetScanParam();
@@ -192,6 +219,11 @@ namespace tag
         this->scanParam.channel = config.channel;
         this->scanParam.bssid = config.macAddress;
         this->scanParam.enabled = true;
+    }
+
+    bool NetworkManager::hasScanParam() const
+    {
+        return this->scanParam.enabled;
     }
 
     void NetworkManager::resetScanParam()

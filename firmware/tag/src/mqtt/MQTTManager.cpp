@@ -158,10 +158,6 @@ namespace tag
             rawJson[F("channel")] = scan.channel;
             rawJson[F("mac")] = scan.macAddress.getEUI48Str();
             rawJson('}');
-            if (i + 1 < payload.scans.length())
-            {
-                rawJson(',');
-            }
         }
         rawJson(']');
         rawJson('}');
@@ -202,10 +198,6 @@ namespace tag
             rawJson[F("rssi")] = measurement.rssi;
             rawJson[F("fpp")] = measurement.fpp;
             rawJson('}');
-            if (i + 1 < payload.anchors.length())
-            {
-                rawJson(',');
-            }
         }
 
         rawJson(']');
@@ -254,10 +246,6 @@ namespace tag
                 rawJson[F("rssi")] = measurement.rssi;
                 rawJson[F("fpp")] = measurement.fpp;
                 rawJson('}');
-                if (j + 1 < snapshot.anchors.length())
-                {
-                    rawJson(',');
-                }
             }
 
             rawJson(']');
@@ -314,18 +302,10 @@ namespace tag
                 rawJson[F("rssi")] = measurement.rssi;
                 rawJson[F("fpp")] = measurement.fpp;
                 rawJson('}');
-                if (j + 1 < snapshot.anchors.length())
-                {
-                    rawJson(',');
-                }
             }
 
             rawJson(']');
             rawJson('}');
-            if (i + 1 < payload.uwb.length())
-            {
-                rawJson(',');
-            }
         }
         rawJson(']');
 
@@ -347,18 +327,10 @@ namespace tag
                 rawJson[F("channel")] = network.channel;
                 rawJson[F("rssi")] = network.rssi;
                 rawJson('}');
-                if (j + 1 < snapshot.networks.length())
-                {
-                    rawJson(',');
-                }
             }
 
             rawJson(']');
             rawJson('}');
-            if (i + 1 < payload.scans.length())
-            {
-                rawJson(',');
-            }
         }
         rawJson(']');
         rawJson('}');
