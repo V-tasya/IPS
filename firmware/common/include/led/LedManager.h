@@ -1,14 +1,11 @@
 #pragma once
 #include <Arduino.h>
 #include <GTimer.h>
+#include <array>
 #include "common/include/logger/Logger.h"
 
 #ifndef LED_PIN
-#define LED_PIN 48
-#endif
-
-#ifndef LED_COUNT_STATE_MAX
-#define LED_COUNT_STATE_MAX 20
+#error "LED_PIN must be defined in platformio.ini"
 #endif
 
 struct Color
@@ -41,12 +38,6 @@ namespace LedColor
     constexpr Color ORANGE{255, 85, 0};
 }
 
-namespace LedStateId
-{
-    inline uint8_t OFF;
-    inline uint8_t IDLE;
-};
-
 enum class LedMode : uint8_t
 {
     SOLID = 0,
@@ -55,17 +46,20 @@ enum class LedMode : uint8_t
 
 namespace common
 {
+
+    template <typename StateEnum>
     class LedManager
     {
     public:
-        static LedManager &init(Logger &logger);
+        explicit LedManager(Logger &logger, StateEnum offState);
 
         void begin();
         void tick();
 
         void setBrightness(uint8_t brightness);
-        bool registerState(uint8_t &stateId, const Color &stateColor, LedMode stateMode, uint32_t intervalMs = 0);
-        bool setState(uint8_t stateId);
+        bool registerState(StateEnum state, const Color &color, LedMode mode = LedMode::SOLID, uint32_t intervalMs = 0);
+        bool setState(StateEnum state);
+        StateEnum currentState() const;
 
     private:
         struct LedState
@@ -73,10 +67,11 @@ namespace common
             Color color{LedColor::BLACK};
             LedMode mode{LedMode::SOLID};
             GTimer<millis> timer{0, false, GTMode::Interval};
+            bool registered = false;
 
             LedState() = default;
             LedState(const Color &color, LedMode mode, uint32_t intervalMs)
-                : color(color), mode(mode), timer(intervalMs, false, GTMode::Interval, true) {}
+                : color(color), mode(mode), timer(intervalMs, false, GTMode::Interval, true), registered(true) {}
 
             // clang-format off
             void enable() { if (LedMode::BLINK == mode) timer.start(); }
@@ -85,17 +80,15 @@ namespace common
             // clang-format on
         };
 
-        Logger &logger;
-
-        uint8_t brightness;
-        bool isLedOn;
-        
-        uint8_t stateId;
-        uint8_t nextStateId;
-        std::array<LedState, LED_COUNT_STATE_MAX> states;
-
-        explicit LedManager(Logger &logger);
         void writeColor(const Color &color);
         static constexpr Color applyBrightness(const Color &color, uint8_t brightness);
+
+        Logger &logger;
+        uint8_t brightness;
+        bool isLedOn;
+        StateEnum activeState;
+        std::array<LedState, static_cast<size_t>(StateEnum::Count)> states{};
     };
 }
+
+#include "LedManager.tpp"

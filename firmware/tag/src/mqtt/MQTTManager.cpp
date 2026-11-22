@@ -24,7 +24,7 @@ namespace tag
 
     void MQTTManager::subscribeToTopics()
     {
-        const StringN<64> topic = common::utils::makeTopic(topics::BASE, mac.getEUI48Str(), "#");
+        const StringN<64> topic = common::utils::makeTopic(topics::BASE, mac.getEUI48Str(), "/#");
         mqttClient.subscribe(topic.c_str(), 0);
     }
 

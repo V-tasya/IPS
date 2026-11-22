@@ -3,11 +3,12 @@
 #include <GTimer.h>
 #include <uButton.h>
 #include "StackUtils.h"
+#include "LatchFlag.h"
 
 #include "common/include/logger/Logger.h"
 #include "common/include/time/TimeManager.h"
 #include "common/include/task/TaskRunner.h"
-#include "common/include/utils/LatchFlag.h"
+#include "common/include/led/LedManager.h"
 #include "mqtt/MQTTManager.h"
 #include "network/NetworkManager.h"
 #include "uwb/UWBManager.h"
@@ -22,6 +23,10 @@
 
 #ifndef TAG_SCAN_SNAPSHOT_TIMEOUT_MS
 #error "TAG_SCAN_SNAPSHOT_TIMEOUT_MS must be defined in platformio.ini"
+#endif
+
+#ifndef USER_SCAN_BUTTON_PIN
+#error "USER_SCAN_BUTTON_PIN must be defined in platformio.ini"
 #endif
 
 #ifndef TAG_UWB_SCAN_SNAPSHOT_TIMEOUT_MS
@@ -47,17 +52,11 @@ enum class TagTask : uint8_t
     Count
 };
 
-void startUWBRealtimeTask();
-void processUWBRealtimeTask();
-void startScanSnapshotTask();
-void processScanSnapshotTask();
-void startUWBScanSnapshotTask();
-void processUWBScanSnapshotTask();
-void startScanConfigTask();
-void processScanConfigTask();
-void startServiceTelemetryTask();
-void processServiceTelemetryTask();
-void publishBufferedUWBScanSnapshots();
+enum class TagLedState : uint8_t
+{
+    NoNetwork = static_cast<uint8_t>(TagTask::Count),
+    Count
+};
 
 struct TaskContext
 {
@@ -91,7 +90,7 @@ struct TaskContext
     {
 
         uint64_t startTimeMs = 0;
-        uButton triggerBtn{BUTTON_1_PIN};
+        uButton triggerBtn{USER_SCAN_BUTTON_PIN};
         GTimer<millis> watchdogTimer{TAG_UWB_SCAN_SNAPSHOT_TIMEOUT_MS, false, GTMode::Overflow};
 
         struct
@@ -115,24 +114,46 @@ struct TelemetryBuffers
 
 Logger &logger = Logger::init();
 common::TimeManager &times = common::TimeManager::init(logger);
+common::LedManager<TagLedState> led{logger, static_cast<TagLedState>(TagTask::Idle)};
+
 tag::NetworkManager &network = tag::NetworkManager::init(logger);
 MacAddress mac = MacAddress(network.getMacAddress());
 tag::MQTTManager &mqtt = tag::MQTTManager::init(logger, mac);
 tag::UWBManager &uwb = tag::UWBManager::init(logger, mac);
 
 TaskContext taskContext;
-common::TaskRunner<TagTask> tasks{TagTask::Idle};
 TelemetryBuffers telemetryBuffers;
+common::TaskRunner<TagTask> tasks{TagTask::Idle};
+
+void startUWBRealtimeTask();
+void processUWBRealtimeTask();
+
+void startScanSnapshotTask();
+void processScanSnapshotTask();
+
+void startUWBScanSnapshotTask();
+void processUWBScanSnapshotTask();
+
+void startScanConfigTask();
+void processScanConfigTask();
+
+void startServiceTelemetryTask();
+void processServiceTelemetryTask();
+
+void publishBufferedUWBScanSnapshots();
 
 void setup()
 {
     Serial.begin(115200);
     delay(1000);
 
-    uwb.begin();
-    network.begin();
-    mqtt.begin();
-    times.begin();
+    led.registerState(static_cast<TagLedState>(TagLedState::NoNetwork), LedColor::RED, LedMode::SOLID);
+    led.registerState(static_cast<TagLedState>(TagTask::Idle), LedColor::GREEN, LedMode::SOLID);
+    led.registerState(static_cast<TagLedState>(TagTask::UWBRealtime), LedColor::GREEN, LedMode::SOLID);
+    led.registerState(static_cast<TagLedState>(TagTask::ServiceTelemetry), LedColor::GREEN, LedMode::SOLID);
+
+    led.registerState(static_cast<TagLedState>(TagTask::ScanSnapshot), LedColor::CYAN, LedMode::BLINK, 250);
+    led.registerState(static_cast<TagLedState>(TagTask::UWBScanSnapshot), LedColor::YELLOW, LedMode::BLINK, 120);
 
     tasks.registerTask(TagTask::UWBRealtime, []()
                        { return taskContext.uwbRealtime.triggerTimer.tick(); }, startUWBRealtimeTask, processUWBRealtimeTask, {true});
@@ -159,7 +180,16 @@ void setup()
                                    taskContext.scanConfig.triggerFlag.raise(); });
 
     mqtt.setScanCmdCallback([]()
-                            {  taskContext.scanSnapshot.triggerFlag.raise(); });
+                            { taskContext.scanSnapshot.triggerFlag.raise(); });
+
+    led.begin();
+    times.begin();
+    uwb.begin();
+    network.begin();
+    mqtt.begin();
+
+    // taskContext.uwbRealtime.triggerTimer.start();
+    // taskContext.serviceTelemetry.triggerTimer.start();
 }
 
 void loop()
@@ -177,10 +207,19 @@ void loop()
         tasks.tick();
     }
 
-    if (network.isConnected() && mqtt.isConnected())
+        if (network.isConnected() && mqtt.isConnected())
     {
         publishBufferedUWBScanSnapshots();
     }
+
+    TagLedState ledState = static_cast<TagLedState>(tasks.active());
+    if (!network.isConnected() && (tasks.active() == TagTask::Idle || tasks.active() == TagTask::ServiceTelemetry || tasks.active() == TagTask::UWBRealtime))
+    {
+        ledState = TagLedState::NoNetwork;
+    }
+
+    led.setState(ledState);
+    led.tick();
 }
 
 void publishBufferedUWBScanSnapshots()
@@ -431,7 +470,7 @@ void processUWBScanSnapshotTask()
 void startServiceTelemetryTask()
 {
     taskContext.serviceTelemetry.payload.timestamp = times.getUnixMillis();
-    taskContext.uwbRealtime.payload.macAddress = mac;
+    taskContext.serviceTelemetry.payload.macAddress = mac;
 }
 
 void processServiceTelemetryTask()

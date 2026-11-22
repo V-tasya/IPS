@@ -78,9 +78,9 @@ namespace tag
         {
             logger.log(LOG_INFO, [&]() -> String128
                        {
-                    String128 buf;
-                    buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) Asynchronous Wi-Fi scan is still running."));
-                    return buf; });
+                String128 buf;
+                buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) Asynchronous Wi-Fi scan is still running."));
+                return buf; });
             return emptyScanResults;
         }
 
@@ -88,31 +88,33 @@ namespace tag
         {
             logger.log(LOG_ERROR, [&]() -> String128
                        {
-                    String128 buf;
-                    buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) Asynchronous Wi-Fi scan failed."));
-                    return buf; });
+                String128 buf;
+                buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) Asynchronous Wi-Fi scan failed."));
+                return buf; });
+            WiFi.scanDelete();
             scanStarted = false;
             return emptyScanResults;
         }
 
-        if (networksFound == 0)
+        if (networksFound <= 0)
         {
             logger.log(LOG_INFO, [&]() -> String128
                        {
-                    String128 buf;
-                    buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) Asynchronous Wi-Fi scan completed. No Wi-Fi networks found."));
-                    return buf; });
+                String128 buf;
+                buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) Asynchronous Wi-Fi scan completed. No Wi-Fi networks found."));
+                return buf; });
+            WiFi.scanDelete();
             scanStarted = false;
             return emptyScanResults;
         }
 
         logger.log(LOG_INFO, [&]() -> String128
                    {
-                String128 buf;
-                buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) Asynchronous Wi-Fi scan completed. Found "));
-                buf.add(networksFound);
-                buf.add(F(" Wi-Fi networks."));
-                return buf; });
+            String128 buf;
+            buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) Asynchronous Wi-Fi scan completed. Found "));
+            buf.add(networksFound);
+            buf.add(F(" Wi-Fi networks."));
+            return buf; });
 
         scanResults.clear();
 
@@ -122,9 +124,9 @@ namespace tag
             {
                 logger.log(LOG_WARN, []() -> String128
                            {
-                           String128 buf;
-                           buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) Scan results buffer full, truncating."));
-                           return buf; });
+                       String128 buf;
+                       buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) Scan results buffer full, truncating."));
+                       return buf; });
                 break;
             }
 
@@ -136,20 +138,21 @@ namespace tag
 
             logger.log(LOG_DEBUG, [this]() -> String128
                        {
-                       const auto &net = scanResults.last();
-                       String128 buf;
-                       buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) SSID: '"));
-                       buf.add(net.ssid);
-                       buf.add(F("', rssi: "));
-                       buf.add(net.rssi);
-                       buf.add(F(", channel: "));
-                       buf.add(net.channel);
-                       buf.add(F(", mac: '"));
-                       buf.add(net.macAddress.getEUI48Str());
-                       buf.add(F("'"));
-                       return buf; });
+                   const auto &net = scanResults.last();
+                   String128 buf;
+                   buf.add(F("(NetworkManager::getScanWiFiNetworksAsyncResults) SSID: '"));
+                   buf.add(net.ssid);
+                   buf.add(F("', rssi: "));
+                   buf.add(net.rssi);
+                   buf.add(F(", channel: "));
+                   buf.add(net.channel);
+                   buf.add(F(", mac: '"));
+                   buf.add(net.macAddress.getEUI48Str());
+                   buf.add(F("'"));
+                   return buf; });
         }
 
+        WiFi.scanDelete();
         scanStarted = false;
         return scanResults;
     }
