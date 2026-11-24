@@ -14,6 +14,8 @@ from ips.domains.devices.schemas import (
 from ips.domains.telemetry.dependencies import TelemetryServiceDep
 from ips.domains.telemetry.models import TelemetryMessageType
 from ips.domains.telemetry.schemas import TelemetryMessageResponse
+from ips.domains.wifi_networks.dependencies import WifiScanServiceDep
+from ips.domains.wifi_networks.schemas import ScanConfigUpdate, WifiNetworkResponse
 
 router = APIRouter(prefix="/devices", tags=["devices"])
 
@@ -58,3 +60,33 @@ async def list_device_telemetry(
   ] = None,
 ) -> list[TelemetryMessageResponse]:
   return await service.list_telemetry(device_id, limit, before, type)
+
+
+@router.post("/{device_id}/scan", status_code=status.HTTP_202_ACCEPTED)
+async def request_wifi_scan(device_id: UUID, service: WifiScanServiceDep) -> None:
+  """Ask a tag to scan the Wi-Fi networks around it.
+
+  The tag answers over MQTT. The result arrives as a `wifi_scan` event on the `wifi_scans`
+  WebSocket topic and is saved like any other scan. 503 when the MQTT broker is unavailable.
+  """
+  await service.request_scan(device_id)
+
+
+@router.get("/{device_id}/scan-config")
+async def get_scan_config(
+  device_id: UUID, service: WifiScanServiceDep
+) -> list[WifiNetworkResponse]:
+  """The networks a tag scans. An empty list means it scans every network."""
+  return await service.get_scan_config(device_id)
+
+
+@router.put("/{device_id}/scan-config")
+async def set_scan_config(
+  device_id: UUID, data: ScanConfigUpdate, service: WifiScanServiceDep
+) -> list[WifiNetworkResponse]:
+  """Choose the networks a tag scans and send the choice to it over MQTT.
+
+  An empty list removes the filter. 503 when the MQTT broker is unavailable, and then nothing
+  is saved.
+  """
+  return await service.set_scan_config(device_id, data.wifi_network_ids)

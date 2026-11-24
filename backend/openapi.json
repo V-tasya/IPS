@@ -1159,6 +1159,152 @@
         }
       }
     },
+    "/api/devices/{device_id}/scan": {
+      "post": {
+        "tags": [
+          "devices"
+        ],
+        "summary": "Request Wifi Scan",
+        "description": "Ask a tag to scan the Wi-Fi networks around it.\n\nThe tag answers over MQTT. The result arrives as a `wifi_scan` event on the `wifi_scans`\nWebSocket topic and is saved like any other scan. 503 when the MQTT broker is unavailable.",
+        "operationId": "request_wifi_scan",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{device_id}/scan-config": {
+      "get": {
+        "tags": [
+          "devices"
+        ],
+        "summary": "Get Scan Config",
+        "description": "The networks a tag scans. An empty list means it scans every network.",
+        "operationId": "get_scan_config",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WifiNetworkResponse"
+                  },
+                  "title": "Response Get Scan Config"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "devices"
+        ],
+        "summary": "Set Scan Config",
+        "description": "Choose the networks a tag scans and send the choice to it over MQTT.\n\nAn empty list removes the filter. 503 when the MQTT broker is unavailable, and then nothing\nis saved.",
+        "operationId": "set_scan_config",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanConfigUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WifiNetworkResponse"
+                  },
+                  "title": "Response Set Scan Config"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/wifi-networks": {
       "get": {
         "tags": [
@@ -1900,6 +2046,25 @@
         "type": "object",
         "title": "PositioningConfigUpdate"
       },
+      "ScanConfigUpdate": {
+        "properties": {
+          "wifi_network_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Wifi Network Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wifi_network_ids"
+        ],
+        "title": "ScanConfigUpdate",
+        "description": "The networks the tag scans from now on. An empty list removes the filter."
+      },
       "TagPositionResponse": {
         "properties": {
           "id": {
@@ -2392,6 +2557,36 @@
         "title": "UwbMessage",
         "type": "object"
       },
+      "WifiScanMessage": {
+        "description": "The networks one tag found in a scan, each with the measurement from that scan.",
+        "properties": {
+          "type": {
+            "const": "wifi_scan",
+            "default": "wifi_scan",
+            "title": "Type",
+            "type": "string"
+          },
+          "device_id": {
+            "format": "uuid",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "networks": {
+            "items": {
+              "$ref": "#/components/schemas/WifiNetworkResponse"
+            },
+            "title": "Networks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type",
+          "device_id",
+          "networks"
+        ],
+        "title": "WifiScanMessage",
+        "type": "object"
+      },
       "ServerMessage": {
         "discriminator": {
           "mapping": {
@@ -2400,7 +2595,8 @@
             "pong": "#/components/schemas/PongMessage",
             "service": "#/components/schemas/ServiceMessage",
             "subscriptions": "#/components/schemas/SubscriptionsMessage",
-            "uwb": "#/components/schemas/UwbMessage"
+            "uwb": "#/components/schemas/UwbMessage",
+            "wifi_scan": "#/components/schemas/WifiScanMessage"
           },
           "propertyName": "type"
         },
@@ -2422,6 +2618,9 @@
           },
           {
             "$ref": "#/components/schemas/UwbMessage"
+          },
+          {
+            "$ref": "#/components/schemas/WifiScanMessage"
           }
         ]
       },

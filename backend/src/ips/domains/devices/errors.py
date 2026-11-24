@@ -31,3 +31,8 @@ class NotAnAnchorError(InvalidRequestError):
 class PlacementOutOfBoundsError(InvalidRequestError):
   def __init__(self, map_id: UUID, x_m: float, y_m: float) -> None:
     super().__init__("Placement is outside the map", map_id=str(map_id), x_m=x_m, y_m=y_m)
+
+
+class NotATagError(InvalidRequestError):
+  def __init__(self, device_id: UUID) -> None:
+    super().__init__("Only tags can scan Wi-Fi networks", device_id=str(device_id))

@@ -2,12 +2,12 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select, true
+from sqlalchemy import delete, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from ips.domains.positioning.models import TagPosition
-from ips.domains.wifi_networks.models import WifiMeasurement, WifiNetwork
+from ips.domains.wifi_networks.models import TagScanNetwork, WifiMeasurement, WifiNetwork
 
 
 def latest_measurement(map_id: UUID | None = None) -> type[WifiMeasurement]:
@@ -57,7 +57,7 @@ class WifiNetworkRepository:
     await self.session.flush()
 
   async def list_with_latest_measurement(
-    self, map_id: UUID | None = None
+    self, map_id: UUID | None = None, network_ids: Sequence[UUID] | None = None
   ) -> list[tuple[WifiNetwork, WifiMeasurement | None]]:
     latest = latest_measurement(map_id)
     query = (
@@ -65,6 +65,8 @@ class WifiNetworkRepository:
       .join(latest, true(), isouter=map_id is None)
       .order_by(WifiNetwork.ssid.nulls_last(), WifiNetwork.mac)
     )
+    if network_ids is not None:
+      query = query.where(WifiNetwork.id.in_(network_ids))
     result = await self.session.execute(query)
     return list(result.tuples().all())
 
@@ -77,3 +79,19 @@ class WifiNetworkRepository:
     )
     result = await self.session.execute(query)
     return result.tuples().first()
+
+  async def list_by_ids(self, network_ids: Sequence[UUID]) -> Sequence[WifiNetwork]:
+    result = await self.session.scalars(select(WifiNetwork).where(WifiNetwork.id.in_(network_ids)))
+    return result.all()
+
+  async def list_scan_network_ids(self, device_id: UUID) -> list[UUID]:
+    query = select(TagScanNetwork.wifi_network_id).where(TagScanNetwork.device_id == device_id)
+    result = await self.session.scalars(query)
+    return list(result.all())
+
+  async def replace_scan_networks(self, device_id: UUID, network_ids: Sequence[UUID]) -> None:
+    await self.session.execute(delete(TagScanNetwork).where(TagScanNetwork.device_id == device_id))
+    self.session.add_all(
+      TagScanNetwork(device_id=device_id, wifi_network_id=network_id) for network_id in network_ids
+    )
+    await self.session.flush()

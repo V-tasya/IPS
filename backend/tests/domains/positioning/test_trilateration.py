@@ -121,11 +121,14 @@ def test_trilaterate_rejects_unreasonably_large_residual() -> None:
     RangeMeasurement("C", 5.0),
   ]
 
-  assert trilaterate(
-    ANCHOR_POSITIONS,
-    measurements,
-    MAP_BOUNDS,
-  ) is None
+  assert (
+    trilaterate(
+      ANCHOR_POSITIONS,
+      measurements,
+      MAP_BOUNDS,
+    )
+    is None
+  )
 
 
 def test_kalman_filter_accepts_first_position() -> None:

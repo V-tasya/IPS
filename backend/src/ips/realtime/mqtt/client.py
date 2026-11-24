@@ -36,9 +36,9 @@ class MqttClient:
       self.fast_mqtt.client.publish(topic, payload, qos=qos, retain=retain)
       log.debug("mqtt_message_sent", topic=topic)
     else:
-      log.warning("mqtt_send_failed", topic=topic, reason="client not initialized")
+      log.warning("mqtt_send_failed", topic=topic, reason="not connected")
 
-      raise ServiceUnavailableError("MQTT client is not initialized")
+      raise ServiceUnavailableError("MQTT broker is unavailable")
 
 
 @mqtt.on_connect()

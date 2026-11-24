@@ -91,3 +91,8 @@ class UwbRealtimeTelemetry(MacModelMixin):
   mac: str
   ts: int = Field(..., ge=0)
   anc: list[UwbAnchorSchema]
+
+
+# scan command (ScanCmdMessage in the AsyncAPI document): an empty object
+class ScanCommand(BaseModel):
+  pass

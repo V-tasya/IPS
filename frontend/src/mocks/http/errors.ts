@@ -35,3 +35,9 @@ export const placementOutOfBounds = () =>
 
 export const wifiNetworkNotFound = () =>
   apiError(404, ErrorCode.not_found, 'Wi-Fi network not found')
+
+export const notATag = () =>
+  apiError(400, ErrorCode.bad_request, 'Only tags can scan Wi-Fi networks')
+
+export const mqttUnavailable = () =>
+  apiError(503, ErrorCode.service_unavailable, 'MQTT broker is unavailable')

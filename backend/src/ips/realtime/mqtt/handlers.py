@@ -93,7 +93,7 @@ async def handle_uwb_scan(ctx: MessageContext, mac: str, message: UwbScanSnapsho
 
 
 async def handle_scan(ctx: MessageContext, mac: str, message: ScanSnapshotTelemetry) -> None:
-  await WifiNetworkService(ctx.session).record_scans_telemetry(
+  await WifiNetworkService(ctx.session, ctx.hub).record_scans_telemetry(
     mac=mac,
     scans=[
       WifiScanMeasurement(
