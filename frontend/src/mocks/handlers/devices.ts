@@ -3,24 +3,55 @@ import { http } from 'msw'
 import {
   DeleteDevicePlacementParams,
   GetDeviceParams,
+  GetScanConfigParams,
   ListDevicesQueryParams,
+  RequestWifiScanParams,
+  SetScanConfigBody,
+  SetScanConfigParams,
   SetDevicePlacementBody,
   SetDevicePlacementParams
 } from '@/api/generated/devices/devices.zod'
-import { DeviceType, type AnchorPlacementResponse } from '@/api/generated/model'
+import {
+  DeviceType,
+  type AnchorPlacementResponse,
+  type DeviceResponse
+} from '@/api/generated/model'
+import { WIFI_SCANS_TOPIC } from '@/lib/ws-topics'
 import { db, now } from '@/mocks/db/db'
-import { withDeviceState } from '@/mocks/db/series'
+import { wifiScanOf, withDeviceState, withLastMeasurement } from '@/mocks/db/series'
+import { publishMockEvent } from '@/mocks/handlers/ws'
 import {
   anchorPlacementNotFound,
   deviceNotFound,
   mapHasNoScale,
   mapNotFound,
   notAnAnchor,
-  placementOutOfBounds
+  notATag,
+  placementOutOfBounds,
+  wifiNetworkNotFound
 } from '@/mocks/http/errors'
 import { json, latency, noContent } from '@/mocks/http/responses'
 import { api } from '@/mocks/http/routes'
 import { validate } from '@/mocks/http/validation'
+
+// How long a mock tag takes to scan and answer.
+const SCAN_DURATION_MS = 1_500
+
+// find_tag of the backend's WifiScanService.
+function findTag(deviceId: string): { tag: DeviceResponse } | { response: Response } {
+  const device = db.devices.get(deviceId)
+  if (!device) {
+    return { response: deviceNotFound() }
+  }
+  return device.type === DeviceType.tag ? { tag: device } : { response: notATag() }
+}
+
+function scanNetworks(deviceId: string) {
+  return (db.scanConfigs.get(deviceId) ?? []).flatMap((networkId) => {
+    const network = db.networks.get(networkId)
+    return network ? [withLastMeasurement(network)] : []
+  })
+}
 
 export const deviceHandlers = [
   // map_id lists the anchors placed on that map.
@@ -109,5 +140,67 @@ export const deviceHandlers = [
 
     db.devices.set(device.id, { ...device, placement: null })
     return noContent()
+  }),
+
+  // The mock broker is always up, so the 503 of the backend never happens here.
+  http.post(api('/devices/:device_id/scan'), async ({ params }) => {
+    await latency()
+    const input = await validate({ params: { schema: RequestWifiScanParams, value: params } })
+    if (!input.ok) {
+      return input.response
+    }
+
+    const found = findTag(input.params.device_id)
+    if ('response' in found) {
+      return found.response
+    }
+
+    const deviceId = found.tag.id
+    window.setTimeout(() => {
+      if (db.devices.has(deviceId)) {
+        publishMockEvent(WIFI_SCANS_TOPIC, {
+          type: 'wifi_scan',
+          device_id: deviceId,
+          networks: wifiScanOf(deviceId)
+        })
+      }
+    }, SCAN_DURATION_MS)
+    return json(null, 202)
+  }),
+
+  http.get(api('/devices/:device_id/scan-config'), async ({ params }) => {
+    await latency()
+    const input = await validate({ params: { schema: GetScanConfigParams, value: params } })
+    if (!input.ok) {
+      return input.response
+    }
+
+    const found = findTag(input.params.device_id)
+    return 'response' in found ? found.response : json(scanNetworks(found.tag.id))
+  }),
+
+  // Like the backend: repeated ids count once, and an unknown network rejects the whole list.
+  http.put(api('/devices/:device_id/scan-config'), async ({ params, request }) => {
+    await latency()
+    const input = await validate({
+      params: { schema: SetScanConfigParams, value: params },
+      body: { schema: SetScanConfigBody, request }
+    })
+    if (!input.ok) {
+      return input.response
+    }
+
+    const found = findTag(input.params.device_id)
+    if ('response' in found) {
+      return found.response
+    }
+
+    const networkIds = [...new Set(input.body.wifi_network_ids)]
+    if (networkIds.some((networkId) => !db.networks.has(networkId))) {
+      return wifiNetworkNotFound()
+    }
+
+    db.scanConfigs.set(found.tag.id, networkIds)
+    return json(scanNetworks(found.tag.id))
   })
 ]

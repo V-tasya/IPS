@@ -1,8 +1,9 @@
-import type { DeviceResponse } from '@/api/generated/model'
+import { DeviceType, type DeviceResponse } from '@/api/generated/model'
 import { CopyableValue } from '@/components/dashboard/copyable-value'
 import { BatteryIndicator } from '@/components/dashboard/devices/battery-indicator'
 import { DeviceStatusDot } from '@/components/dashboard/devices/device-status-dot'
 import { DetailItem, DetailList, SidebarRow } from '@/components/dashboard/sidebar/sidebar-row'
+import { TagWifiScan } from '@/components/dashboard/wifi/tag-wifi-scan'
 import { Button } from '@/components/ui/button'
 import { deviceStatusLabel, formatBattery } from '@/lib/devices'
 import { formatMac, formatRelativeTime } from '@/lib/format'
@@ -49,6 +50,7 @@ export function DeviceRow({ device, onMap }: { device: DeviceResponse; onMap: bo
           </DetailItem>
         ) : null}
       </DetailList>
+      {device.type === DeviceType.tag ? <TagWifiScan device={device} /> : null}
       <div className="mt-2.5 flex justify-end">
         <Button type="button" variant="outline" size="sm" disabled={!onMap} onClick={showOnMap}>
           Show on map

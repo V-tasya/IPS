@@ -11,3 +11,5 @@ export function uwbTopic(mapId: string) {
 export function mapIdOfUwbTopic(topic: string) {
   return topic.startsWith(UWB_PREFIX) ? topic.slice(UWB_PREFIX.length) : null
 }
+
+export const WIFI_SCANS_TOPIC = 'wifi_scans'

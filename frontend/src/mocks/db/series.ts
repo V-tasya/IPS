@@ -7,10 +7,10 @@ import type {
   WifiScanResponse
 } from '@/api/generated/model'
 import { db } from '@/mocks/db/db'
-import { MOCK_MAP_ID } from '@/mocks/fixtures/maps'
+import { MOCK_MAP_HEIGHT_M, MOCK_MAP_ID, MOCK_MAP_WIDTH_M } from '@/mocks/fixtures/maps'
 import { mockLatestTagPosition, mockTagPositions } from '@/mocks/fixtures/positioning'
 import { mockServiceMessage, mockTelemetry } from '@/mocks/fixtures/telemetry'
-import { mockWifiMeasurements, mockWifiScans } from '@/mocks/fixtures/wifi-networks'
+import { mockWifiMeasurements, mockWifiScanAt, mockWifiScans } from '@/mocks/fixtures/wifi-networks'
 
 // Time series are generated when asked for, so they stay relative to now. They only exist for
 // entities that are still in the database, as the backend's foreign keys would have it.
@@ -86,4 +86,14 @@ export function wifiNetworksOf(mapId: string | null): WifiNetworkResponse[] {
 
 export function wifiScansOf(mapId: string): WifiScanResponse[] {
   return mapId === MOCK_MAP_ID ? mockWifiScans(new Set(db.networks.keys())) : []
+}
+
+// What a tag reports when asked to scan: the networks around its newest position, or around the
+// middle of the first map when it has none.
+export function wifiScanOf(deviceId: string): WifiNetworkResponse[] {
+  const position = mockLatestTagPosition(MOCK_MAP_ID, deviceId) ?? {
+    x_m: MOCK_MAP_WIDTH_M / 2,
+    y_m: MOCK_MAP_HEIGHT_M / 2
+  }
+  return mockWifiScanAt(new Set(db.networks.keys()), position)
 }

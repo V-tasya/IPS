@@ -16,6 +16,8 @@ export type MockDb = {
   configs: Map<string, PositioningConfigResponse>
   devices: Map<string, DeviceResponse>
   networks: Map<string, WifiNetworkResponse>
+  // The networks each tag is told to scan, by device id. No entry means no filter.
+  scanConfigs: Map<string, string[]>
 }
 
 // The entities of the mock API. Writes change them until the page is reloaded.
@@ -24,7 +26,8 @@ export const db: MockDb = {
   images: new Map(),
   configs: new Map(),
   devices: new Map(),
-  networks: new Map()
+  networks: new Map(),
+  scanConfigs: new Map()
 }
 
 export function now() {
