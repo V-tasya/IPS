@@ -40,9 +40,9 @@ FastAPI, async SQLAlchemy (asyncpg), Postgres 18, structlog, FastMQTT. Python 3.
 
 ## WebSocket
 
-- MQTT lives in `src/ips/realtime/mqtt/` (client and listener, payload schemas, saving messages), not in `domains/`: it is a transport, like `realtime/ws/`.
+- MQTT lives in `src/ips/realtime/mqtt/` (client, listener and handlers, payload schemas, `MqttPublisher`), not in `domains/`: it is a transport, like `realtime/ws/`. Handlers turn a payload into one domain call; the domain services save. Outgoing topics are built in `topics.py`. A service that sends to a tag takes `MqttPublisher` (`MqttPublisherDep`) and checks `is_connected` before saving anything the message depends on.
 - `/api/ws`, protocol in `src/ips/realtime/ws/`. Publish with `hub.publish(topic, message)` only after the commit.
 - Topics match `^[a-z][a-z0-9_]*(:[A-Za-z0-9_-]+)?$`, at most 50 per connection.
 - Never use `SessionDep` in a WebSocket endpoint. Open `async with database.session()` per message.
-- Two independent events: `uwb` on `uwb:<map_id>` (a tag position, from `PositioningService.record_tag_position`) and `service` on `service` (status and battery, from `TelemetryService.record_service_message`). Do not merge them or publish one from the other. Their payloads are the REST response models; keep them that way, the frontend writes them into its REST cache.
+- Three independent events: `uwb` on `uwb:<map_id>` (a tag position, from `PositioningService.record_tag_position`), `service` on `service` (status and battery, from `TelemetryService.record_service_message`) and `wifi_scan` on `wifi_scans` (a tag's scan, from `WifiNetworkService.record_scans_telemetry`). Do not merge them or publish one from the other. Their payloads are the REST response models; keep them that way, the frontend writes them into its REST cache.
 - A service that publishes takes the hub in its constructor: its dependency passes `WebSocketHubDep`, code outside HTTP (MQTT) the hub from the lifespan.

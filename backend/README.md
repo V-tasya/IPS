@@ -148,14 +148,26 @@ Any other exception becomes a `500` with `code: internal_error`. The traceback g
 
 Topics are matched exactly: a lowercase name with an optional id, such as `uwb:<map_id>` or `service`. A connection can have at most 50.
 
-The server sends two independent events, one for each kind of data a device reports:
+The server sends three independent events, one for each kind of data a device reports:
 
-| Topic          | `type`    | Fields                                   | Sent after                                                                              |
-| -------------- | --------- | ---------------------------------------- | --------------------------------------------------------------------------------------- |
-| `uwb:<map_id>` | `uwb`     | `position` (`TagPositionResponse`)       | `PositioningService.record_tag_position` saves a tag position computed from UWB ranging |
-| `service`      | `service` | `telemetry` (`TelemetryMessageResponse`) | `TelemetryService.record_service_message` saves a device's status and battery           |
+| Topic          | `type`      | Fields                                                   | Sent after                                                                              |
+| -------------- | ----------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `uwb:<map_id>` | `uwb`       | `position` (`TagPositionResponse`)                       | `PositioningService.record_tag_position` saves a tag position computed from UWB ranging |
+| `service`      | `service`   | `telemetry` (`TelemetryMessageResponse`)                 | `TelemetryService.record_service_message` saves a device's status and battery           |
+| `wifi_scans`   | `wifi_scan` | `device_id`, `networks` (list of `WifiNetworkResponse`)  | `WifiNetworkService.record_scans_telemetry` saves a tag's Wi-Fi scan (`telemetry/scan`) |
 
-The payloads are the REST response models, so the frontend puts them into the same cache as the REST answers (`GET /api/maps/{id}/tag-positions` and `GET /api/devices/{id}/telemetry?type=service`). An event does not repeat its topic. Nothing is replayed: after a reconnect the client reads the current state over REST. A UWB telemetry message itself is not published (`record_uwb_message`), only the position computed from it. MQTT ingestion does not call these use cases yet, so nothing from the devices reaches the WebSocket.
+The payloads are the REST response models, so the frontend puts them into the same cache as the REST answers (`GET /api/maps/{id}/tag-positions`, `GET /api/devices/{id}/telemetry?type=service` and `GET /api/wifi-networks`). An event does not repeat its topic. Nothing is replayed: after a reconnect the client reads the current state over REST. A UWB telemetry message itself is not published (`record_uwb_message`), only the position computed from it. A scan with no networks still sends `wifi_scan` with an empty list, so a dashboard waiting for a scan it started knows it finished.
+
+### Commands to tags
+
+Two endpoints send MQTT messages to a tag (topics in `docs/schemas/mqtt-firmware-backend.asyncapi.yaml`). Both answer `503` when the broker is unavailable.
+
+| Endpoint                                   | MQTT                                                  | Effect                                                                                       |
+| ------------------------------------------ | ----------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `POST /api/devices/{id}/scan` (`202`)      | `{}` on `ips/v1/tag/{mac}/cmd/scan`, not retained     | The tag scans and answers on `telemetry/scan`, which ends as a `wifi_scan` event |
+| `PUT /api/devices/{id}/scan-config`        | `{"net": [...]}` on `ips/v1/tag/{mac}/config/scan`, retained | The tag scans only these networks. `[]` removes the filter. Saved per tag in `tag_scan_network` |
+
+`PUT` checks the broker before saving, so a `503` leaves the previous selection. `GET /api/devices/{id}/scan-config` returns it. The retained message reaches a tag that connects later.
 
 An event is a `ServerMessageBase` subclass with a unique `type`, in `src/ips/domains/<name>/messages.py`, next to a function or constant for its topic. Nothing else has to be registered: the OpenAPI export imports every `messages.py` (like Alembic imports `models.py`), adds the event to `ServerMessage`, and the frontend gets its type. Two messages with the same `type` make the export fail.
 
@@ -247,7 +259,7 @@ src/ips/
 ├── errors/      # error codes, exceptions, handlers
 ├── db/          # Base, Database, session dependencies, migrations, seeds
 ├── realtime/    # transports that push or receive live data
-│   ├── mqtt/    # broker client and listener, device payload schemas, saving messages
+│   ├── mqtt/    # broker client, listener and handlers, payload schemas, publisher to tags
 │   └── ws/      # /api/ws: hub, message schemas, protocol
 └── domains/     # one package per domain
     ├── health/     # GET /api/health
@@ -255,7 +267,7 @@ src/ips/
     ├── devices/    # tags and anchors, registration, anchor placement on a map
     ├── telemetry/  # messages from devices and the device state they carry
     ├── positioning/  # tag positions, Wi-Fi scans and UWB measurements, served under /maps
-    └── wifi_networks/  # access points and their Wi-Fi measurements
+    └── wifi_networks/  # access points, Wi-Fi measurements, scan commands and scan filters of tags
 ```
 
 ## Adding a domain

@@ -58,3 +58,9 @@ class WifiMeasurementResponse(BaseModel):
   rssi_dbm: float
   created_at: datetime
   updated_at: datetime
+
+
+class ScanConfigUpdate(BaseModel):
+  """The networks the tag scans from now on. An empty list removes the filter."""
+
+  wifi_network_ids: list[UUID] = Field(max_length=50)

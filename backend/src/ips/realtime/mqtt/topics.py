@@ -39,3 +39,15 @@ def parse_topic(topic: str) -> ParsedTopic | None:
     if sub == "uwb-realtime":
       return ParsedTopic(kind=TopicKind.UWB_REALTIME, mac=mac)
   return None
+
+
+def to_wire_mac(mac: str) -> str:
+  return mac.replace(":", "").replace("-", "").upper()
+
+
+def scan_config_topic(mac: str) -> str:
+  return f"ips/v1/tag/{to_wire_mac(mac)}/config/scan"
+
+
+def scan_command_topic(mac: str) -> str:
+  return f"ips/v1/tag/{to_wire_mac(mac)}/cmd/scan"

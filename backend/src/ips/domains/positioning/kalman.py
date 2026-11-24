@@ -116,8 +116,7 @@ class KalmanFilterRegistry:
     key = (tag_device_id, map_id, positioning_config_id)
     filter_ = self.filters.get(key)
     if filter_ is None or (
-      filter_.process_noise != process_noise
-      or filter_.measurement_noise != measurement_noise
+      filter_.process_noise != process_noise or filter_.measurement_noise != measurement_noise
     ):
       filter_ = KalmanFilter2D(process_noise, measurement_noise)
       self.filters[key] = filter_

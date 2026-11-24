@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, SmallInteger, String
+from sqlalchemy import CheckConstraint, ForeignKey, SmallInteger, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import MACADDR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -41,3 +41,16 @@ class WifiMeasurement(Base):
 
   telemetry_message: Mapped["TelemetryMessage"] = relationship(back_populates="wifi_measurements")
   wifi_network: Mapped[WifiNetwork] = relationship(back_populates="measurements")
+
+
+# The networks a tag is told to scan (sent to it as the retained `config/scan` message).
+# No rows means no filter: the tag scans every network.
+class TagScanNetwork(Base):
+  __tablename__ = "tag_scan_network"
+  __table_args__ = (UniqueConstraint("device_id", "wifi_network_id"),)
+
+  id: Mapped[UuidPk]
+  device_id: Mapped[UUID] = mapped_column(ForeignKey("device.id", ondelete="CASCADE"), index=True)
+  wifi_network_id: Mapped[UUID] = mapped_column(
+    ForeignKey("wifi_network.id", ondelete="CASCADE"), index=True
+  )
