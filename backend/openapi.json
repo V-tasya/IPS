@@ -1923,8 +1923,15 @@
             "title": "Map Id"
           },
           "positioning_config_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Positioning Config Id"
           },
           "measured_at": {

@@ -14,6 +14,8 @@ dependencies = [
     "uvicorn[standard]>=0.54.0",
     "fastapi-mqtt>=2.2.0",
     "gmqtt>=0.7.0",
+    "numpy>=2.0",
+    "scipy>=1.15.2",
     "pillow>=13.0.0",
     "defusedxml>=0.7.1",
 ]

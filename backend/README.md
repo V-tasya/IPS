@@ -55,6 +55,20 @@ uv run ips
 
 Host commands need Postgres running. The API does not start without a database.
 
+## Tests
+
+Run all tests from `backend/`:
+
+```bash
+uv run pytest
+```
+
+To run only the trilateration tests:
+
+```bash
+uv run pytest -q tests/positioning/test_trilateration.py
+```
+
 ## Editor
 
 `.vscode/` (in the repo root and in `backend/`) sets Ruff as the Python formatter on save, 2-space indentation and `standard` type checking. Install the recommended extensions (Python, Ruff). The interpreter is `backend/.venv`. On macOS and Linux pick `backend/.venv/bin/python` once with **Python: Select Interpreter**.

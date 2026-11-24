@@ -1,12 +1,21 @@
+import math
+from collections.abc import Sequence
 from datetime import UTC, datetime
+from statistics import median
 from uuid import UUID
 
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ips.domains.devices.models import DeviceType
 from ips.domains.devices.repository import DeviceRepository
 from ips.domains.maps.errors import MapNotFoundError, PositioningConfigNotFoundError
 from ips.domains.maps.repository import MapRepository, PositioningConfigRepository
+from ips.domains.positioning.kalman import (
+  DEFAULT_KALMAN_Q,
+  DEFAULT_KALMAN_R,
+  KalmanFilterRegistry,
+)
 from ips.domains.positioning.messages import UwbMessage, uwb_topic
 from ips.domains.positioning.models import TagPosition, UwbMeasurement
 from ips.domains.positioning.repository import PositioningRepository
@@ -19,9 +28,16 @@ from ips.domains.positioning.schemas import (
   WifiReadingResponse,
   WifiScanResponse,
 )
+from ips.domains.positioning.trilateration import (
+  MapBounds,
+  Position2D,
+  RangeMeasurement,
+  trilaterate,
+)
 from ips.domains.telemetry.errors import TelemetryMessageNotFoundError
 from ips.domains.telemetry.models import TelemetryMessage, TelemetryMessageType
 from ips.domains.telemetry.repository import TelemetryRepository
+from ips.domains.wifi_networks.models import WifiMeasurement
 from ips.domains.wifi_networks.repository import WifiNetworkRepository
 from ips.domains.wifi_networks.schemas import WifiMeasurementCreate, WifiNetworkCreate
 from ips.domains.wifi_networks.service import WifiNetworkService
@@ -30,7 +46,31 @@ from ips.realtime.ws.hub import WebSocketHub
 log = structlog.get_logger(__name__)
 
 
+def median_wifi_readings(measurements: Sequence[WifiMeasurement]) -> list[WifiReadingResponse]:
+  readings_by_network: dict[UUID, list[float]] = {}
+  for measurement in measurements:
+    readings_by_network.setdefault(measurement.wifi_network_id, []).append(measurement.rssi_dbm)
+  return [
+    WifiReadingResponse(wifi_network_id=network_id, rssi_dbm=median(values))
+    for network_id, values in readings_by_network.items()
+  ]
+
+
+def positive_positioning_parameter(
+  parameters: dict[str, object],
+  name: str,
+  default: float,
+) -> float:
+  value = parameters.get(name)
+  if isinstance(value, bool) or not isinstance(value, (int, float)):
+    return default
+  number = float(value)
+  return number if math.isfinite(number) and number >= 0 else default
+
+
 class PositioningService:
+  kalman_filters = KalmanFilterRegistry()
+
   # MQTT ingestion creates the service without a hub, so it publishes nothing.
   def __init__(self, session: AsyncSession, hub: WebSocketHub | None = None) -> None:
     self.session = session
@@ -77,10 +117,7 @@ class PositioningService:
         measured_at=position.measured_at,
         x_m=position.x_m,
         y_m=position.y_m,
-        readings=[
-          WifiReadingResponse(wifi_network_id=reading.wifi_network_id, rssi_dbm=reading.rssi_dbm)
-          for reading in position.telemetry_message.wifi_measurements
-        ],
+        readings=median_wifi_readings(position.telemetry_message.wifi_measurements),
       )
       for position in positions
     ]
@@ -89,16 +126,17 @@ class PositioningService:
     self,
     telemetry_message_id: UUID,
     map_id: UUID,
-    positioning_config_id: UUID,
+    positioning_config_id: UUID | None,
     measured_at: datetime,
     x_m: float,
     y_m: float,
   ) -> TagPositionResponse:
     if await self.maps.get(map_id) is None:
       raise MapNotFoundError(map_id)
-    config = await self.configs.get(positioning_config_id)
-    if config is None or config.map_id != map_id:
-      raise PositioningConfigNotFoundError(map_id, positioning_config_id)
+    if positioning_config_id is not None:
+      config = await self.configs.get(positioning_config_id)
+      if config is None or config.map_id != map_id:
+        raise PositioningConfigNotFoundError(map_id, positioning_config_id)
     telemetry_message = await self.telemetry.get(telemetry_message_id)
     if telemetry_message is None:
       raise TelemetryMessageNotFoundError(telemetry_message_id)
@@ -116,9 +154,15 @@ class PositioningService:
     await self.session.commit()
 
     response = TagPositionResponse.model_validate(position)
-    if self.hub is not None:
-      self.hub.publish(uwb_topic(map_id), UwbMessage(position=response))
+    self._publish_position(response)
     return response
+
+  def _publish_position(
+    self,
+    position: TagPositionResponse,
+  ) -> None:
+    if self.hub is not None:
+      self.hub.publish(uwb_topic(position.map_id), UwbMessage(position=position))
 
   async def create_uwb_scan_telemetry(self, data: UwbMeasurementCreate) -> UwbMeasurementResponse:
 
@@ -139,7 +183,50 @@ class PositioningService:
   async def record_uwb_ranging(
     self, mac: str, reported_at: datetime, measurements: list[UwbRanging]
   ) -> None:
+    await self._record_uwb_message(
+      mac=mac,
+      reported_at=reported_at,
+      measurements=measurements,
+      message_type=TelemetryMessageType.UWB,
+      publish_positions=False,
+    )
 
+  async def record_uwb_scans(
+    self,
+    mac: str,
+    base_ts: datetime,
+    uwb_measurements: list[UwbRanging],
+    scan_measurements: list[ScanMeasurementItem],
+  ) -> None:
+    await self._record_uwb_message(
+      mac=mac,
+      reported_at=base_ts,
+      measurements=uwb_measurements,
+      message_type=TelemetryMessageType.UWB_WIFI,
+      scan_measurements=scan_measurements,
+      publish_positions=False,
+    )
+
+  async def record_uwb_realtime(
+    self, mac: str, reported_at: datetime, measurements: list[UwbRanging]
+  ) -> None:
+    await self._record_uwb_message(
+      mac=mac,
+      reported_at=reported_at,
+      measurements=measurements,
+      message_type=TelemetryMessageType.UWB,
+      publish_positions=True,
+    )
+
+  async def _record_uwb_message(
+    self,
+    mac: str,
+    reported_at: datetime,
+    measurements: list[UwbRanging],
+    message_type: TelemetryMessageType,
+    scan_measurements: list[ScanMeasurementItem] | None = None,
+    publish_positions: bool = False,
+  ) -> None:
     device = await self.devices.find_by_mac(mac)
     if device is None:
       log.debug("device_not_found_for_telemetry", mac=mac)
@@ -147,12 +234,13 @@ class PositioningService:
 
     message = TelemetryMessage(
       device_id=device.id,
-      type=TelemetryMessageType.UWB,
+      type=message_type,
       reported_at=reported_at,
     )
     await self.telemetry.add(message)
     await self.session.flush()
 
+    anchor_positions_by_map: dict[UUID, dict[str, Position2D]] = {}
     for measurement in measurements:
       anchor_device = await self.devices.find_by_mac(measurement.anchor_mac)
       if anchor_device is None:
@@ -167,50 +255,24 @@ class PositioningService:
         rssi_dbm=measurement.rssi_dbm,
         fpp_dbm=measurement.fpp_dbm,
       )
-
       await self.create_uwb_scan_telemetry(data=uwb_data)
-    await self.session.commit()
 
-  async def record_uwb_scans(
-    self,
-    mac: str,
-    base_ts: datetime,
-    uwb_measurements: list[UwbRanging],
-    scan_measurements: list[ScanMeasurementItem],
-  ) -> None:
+      placement = anchor_device.placement
+      if anchor_device.type == DeviceType.ANCHOR and placement is not None:
+        anchor_positions_by_map.setdefault(placement.map_id, {})[measurement.anchor_mac] = (
+          Position2D(x_m=placement.x_m, y_m=placement.y_m)
+        )
+      elif anchor_device.type != DeviceType.ANCHOR:
+        log.debug("uwb_device_is_not_anchor", anchor_mac=measurement.anchor_mac)
+      else:
+        log.debug("anchor_placement_not_found", anchor_mac=measurement.anchor_mac)
 
-    device = await self.devices.find_by_mac(mac)
-    if device is None:
-      log.debug("device_not_found_for_telemetry", mac=mac)
-      return
-
-    message = TelemetryMessage(
-      device_id=device.id,
-      type=TelemetryMessageType.UWB_WIFI,
-      reported_at=base_ts,
-    )
-    await self.telemetry.add(message)
-    await self.session.flush()
-
-    for measurement in uwb_measurements:
-      anchor_device = await self.devices.find_by_mac(measurement.anchor_mac)
-      if anchor_device is None:
-        log.debug("anchor_device_not_found", anchor_mac=measurement.anchor_mac)
-        continue
-
-      uwb_data = UwbMeasurementCreate(
-        telemetry_message_id=message.id,
-        anchor_device_id=anchor_device.id,
-        measured_at=measurement.measured_at,
-        distance_m=measurement.distance_m,
-        rssi_dbm=measurement.rssi_dbm,
-        fpp_dbm=measurement.fpp_dbm,
-      )
-      await self.create_uwb_scan_telemetry(data=uwb_data)
-    for item in scan_measurements:
-      if item.scan_type.lower() == "wifi":
+    if scan_measurements is not None:
+      for item in scan_measurements:
+        if item.scan_type.lower() != "wifi":
+          continue
         measured_at = datetime.fromtimestamp(
-          (int(base_ts.timestamp() * 1000) + item.dt) / 1000, tz=UTC
+          (int(reported_at.timestamp() * 1000) + item.dt) / 1000, tz=UTC
         )
         scan_data = WifiNetworkCreate(
           mac=item.net_mac,
@@ -226,35 +288,118 @@ class PositioningService:
         await self.wifi_service.create_wifi_scan(
           device_id=device.id, data=scan_data, telemetry_message_id=message.id
         )
+
+    positions = await self._save_trilaterated_positions(
+      message=message,
+      tag_device_id=device.id,
+      measurements=measurements,
+      anchor_positions_by_map=anchor_positions_by_map,
+    )
     await self.session.commit()
 
-  async def record_uwb_realtime(
-    self, mac: str, reported_at: datetime, measurements: list[UwbRanging]
-  ) -> None:
-    device = await self.devices.find_by_mac(mac)
-    if device is None:
-      log.debug("device_not_found_for_telemetry", mac=mac)
-      return
-    message = TelemetryMessage(
-      device_id=device.id,
-      type=TelemetryMessageType.UWB,
-      reported_at=reported_at,
-    )
-    await self.telemetry.add(message)
-    await self.session.flush()
+    if publish_positions:
+      for position in positions:
+        self._publish_position(position)
 
-    for measurement in measurements:
-      anchor_device = await self.devices.find_by_mac(measurement.anchor_mac)
-      if anchor_device is None:
-        log.debug("anchor_device_not_found", anchor_mac=measurement.anchor_mac)
+  async def _save_trilaterated_positions(
+    self,
+    message: TelemetryMessage,
+    tag_device_id: UUID,
+    measurements: list[UwbRanging],
+    anchor_positions_by_map: dict[UUID, dict[str, Position2D]],
+  ) -> list[TagPositionResponse]:
+    if not measurements:
+      log.debug("trilateration_no_uwb_measurements", device_id=str(tag_device_id))
+      return []
+
+    latest_measured_at = max(measurement.measured_at for measurement in measurements)
+    latest_measurements = [
+      measurement for measurement in measurements if measurement.measured_at == latest_measured_at
+    ]
+    positions: list[TagPositionResponse] = []
+
+    for map_id, anchor_positions in anchor_positions_by_map.items():
+      map_ = await self.maps.get(map_id)
+      if map_ is None:
+        log.debug("trilateration_map_not_found", map_id=str(map_id))
         continue
 
-      uwb_data = UwbMeasurementCreate(
-        telemetry_message_id=message.id,
-        anchor_device_id=anchor_device.id,
-        measured_at=measurement.measured_at,
-        distance_m=measurement.distance_m,
-        rssi_dbm=measurement.rssi_dbm,
-        fpp_dbm=measurement.fpp_dbm,
+      if (
+        map_.meters_per_pixel is None
+        or not math.isfinite(map_.meters_per_pixel)
+        or map_.meters_per_pixel <= 0
+      ):
+        log.debug("trilateration_map_scale_missing", map_id=str(map_id))
+        continue
+
+      bounds = MapBounds(
+        width_m=map_.image_width_px * map_.meters_per_pixel,
+        height_m=map_.image_height_px * map_.meters_per_pixel,
       )
-      await self.create_uwb_scan_telemetry(data=uwb_data)
+      configs = await self.configs.list_for_map(map_id)
+      config = configs[0] if configs else None
+      parameters = config.parameters if config is not None else {}
+      kalman_q = positive_positioning_parameter(
+        parameters,
+        "kalman_q",
+        DEFAULT_KALMAN_Q,
+      )
+      kalman_r = positive_positioning_parameter(
+        parameters,
+        "kalman_r",
+        DEFAULT_KALMAN_R,
+      )
+      reset_after_seconds = positive_positioning_parameter(
+        parameters,
+        "kalman_reset_seconds",
+        5.0,
+      )
+      max_residual_m = positive_positioning_parameter(
+        parameters,
+        "max_trilateration_residual_m",
+        2.0,
+      )
+      map_measurements = [
+        RangeMeasurement(anchor_mac=measurement.anchor_mac, distance_m=measurement.distance_m)
+        for measurement in latest_measurements
+        if (
+          measurement.anchor_mac in anchor_positions
+          and math.isfinite(measurement.distance_m)
+          and measurement.distance_m >= 0
+          and measurement.distance_m <= math.hypot(bounds.width_m, bounds.height_m) * 1.25
+        )
+      ]
+      position = trilaterate(
+        anchor_positions,
+        map_measurements,
+        bounds,
+        max_residual_m=max_residual_m,
+      )
+      if position is None:
+        continue
+
+      position = self.kalman_filters.update(
+        tag_device_id=tag_device_id,
+        map_id=map_id,
+        position=position,
+        measured_at=latest_measured_at,
+        bounds=bounds,
+        process_noise=kalman_q,
+        measurement_noise=kalman_r,
+        reset_after_seconds=reset_after_seconds,
+        positioning_config_id=config.id if config is not None else None,
+      )
+
+      tag_position = TagPosition(
+        telemetry_message_id=message.id,
+        device_id=tag_device_id,
+        map_id=map_id,
+        positioning_config_id=config.id if config is not None else None,
+        measured_at=latest_measured_at,
+        x_m=position.x_m,
+        y_m=position.y_m,
+      )
+      await self.positions.add_tag_position(tag_position)
+      positions.append(TagPositionResponse.model_validate(tag_position))
+
+    return positions

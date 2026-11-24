@@ -22,8 +22,8 @@ class TagPosition(Base):
   )
   device_id: Mapped[UUID] = mapped_column(ForeignKey("device.id", ondelete="CASCADE"), index=True)
   map_id: Mapped[UUID] = mapped_column(ForeignKey("map.id", ondelete="CASCADE"), index=True)
-  positioning_config_id: Mapped[UUID] = mapped_column(
-    ForeignKey("positioning_config.id", ondelete="CASCADE"), index=True
+  positioning_config_id: Mapped[UUID | None] = mapped_column(
+    ForeignKey("positioning_config.id", ondelete="CASCADE"), index=True, nullable=True
   )
   measured_at: Mapped[datetime]
   x_m: Mapped[float]
@@ -31,7 +31,9 @@ class TagPosition(Base):
 
   telemetry_message: Mapped["TelemetryMessage"] = relationship(back_populates="tag_positions")
   map: Mapped["Map"] = relationship(back_populates="tag_positions")
-  positioning_config: Mapped["PositioningConfig"] = relationship(back_populates="tag_positions")
+  positioning_config: Mapped["PositioningConfig | None"] = relationship(
+    back_populates="tag_positions"
+  )
 
 
 class UwbMeasurement(Base):
