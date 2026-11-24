@@ -20,6 +20,7 @@ import {
   useCollapsibleSidebar
 } from '@/hooks/ui/use-collapsible-sidebar'
 import { useMediaQuery } from '@/hooks/ui/use-media-query'
+import { useWifiScanEvents } from '@/hooks/ws/use-wifi-scan-events'
 import { DESKTOP_MEDIA_QUERY } from '@/lib/breakpoints'
 import { cn } from '@/lib/utils'
 
@@ -165,6 +166,8 @@ function MobileDashboard() {
 export function DashboardLayout() {
   const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY)
   useRestoreFloorPlan()
+  // Here and not in the sidebar: on a phone the sidebar unmounts when its sheet closes.
+  useWifiScanEvents()
 
   return (
     <>

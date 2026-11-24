@@ -29,7 +29,8 @@ type ClientFrame = { id: string | null; type: string; topics: string[] }
 type TopicEvents = { everyMs: number; read: () => ServerMessage[] }
 
 // What the backend publishes on a topic: the newest position of every tag on the map (`uwb`), and
-// a service message of every device (`service`). Other topics get no events, as on the backend.
+// a service message of every device (`service`). `wifi_scans` only gets the scans asked for, through
+// publishMockEvent. Other topics get no events, as on the backend.
 function topicEvents(topic: string): TopicEvents | null {
   const mapId = mapIdOfUwbTopic(topic)
   if (mapId !== null) {
@@ -188,6 +189,19 @@ function validationError(requestId: string | null, details: FieldError[]): Error
 
 const link = ws.link(websocketUrl())
 
+type MockConnection = { topics: Set<string>; reply: (message: ServerMessage) => void }
+
+const connections = new Set<MockConnection>()
+
+// Sends an event to every connection subscribed to the topic, like hub.publish of the backend.
+export function publishMockEvent(topic: string, message: ServerMessage) {
+  for (const connection of connections) {
+    if (connection.topics.has(topic)) {
+      connection.reply(message)
+    }
+  }
+}
+
 export const wsHandlers = [
   link.addEventListener('connection', ({ client }) => {
     if (scenario === 'error') {
@@ -216,7 +230,11 @@ export const wsHandlers = [
       timers.delete(topic)
     }
 
+    const connection: MockConnection = { topics, reply }
+    connections.add(connection)
+
     client.addEventListener('close', () => {
+      connections.delete(connection)
       for (const topic of timers.keys()) {
         stopEvents(topic)
       }

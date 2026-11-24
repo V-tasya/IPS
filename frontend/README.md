@@ -68,6 +68,10 @@ Domain data stays in the TanStack Query cache. The hooks in `src/hooks/api` call
 | `useMapDevices()`                | Devices with a position on the active map, as fractions of its width and height                   |
 | `useWifiNetworks()`              | Access points measured on the active map, each with its newest measurement there                  |
 | `useWifiNetwork(id)`             | One access point. Does not request without an id                                                  |
+| `useAllWifiNetworks(enabled)`    | Every access point any tag has seen, on any map or none                                           |
+| `useWifiScan(deviceId)`          | Asks a tag to scan now: `scan()`, `scanning` and the newest `result` from the WebSocket           |
+| `useScanConfig(deviceId)`        | The networks a tag is told to scan. Empty means no filter                                         |
+| `useScanConfigMutation()`        | Saves that choice and sends it to the tag                                                         |
 | `useHeatmapNetworks()`           | The network chosen for the heatmap, and whether access points with one SSID are merged            |
 | `useHeatmapSamples(enabled)`     | Wi-Fi scans of the chosen network as points on the active map                                     |
 | `useChannelHeatmap(enabled)`     | Interference on the chosen Wi-Fi channel as points on the active map, and the ranking of channels |
@@ -96,6 +100,8 @@ A device has no status or battery of its own. Both come from its service message
 
 The API keeps positions in meters from the top-left corner of the map: `placement` for an anchor, the newest tag position for a tag. `useMapDevices` reads the newest position of every tag on the map in one request (`GET /api/maps/{id}/tag-positions/latest`). A tag's position arrives over the WebSocket (`uwb:<map_id>`) and replaces its entry in the cache when it is newer. The list is also read again after 60 s without an update while the WebSocket is open, and after 15 s while it is not. TanStack Query restarts `refetchInterval` whenever the data of a query changes, so while events arrive no request is sent. `useMapDevices` turns the positions into fractions of the map's `width_m` and `height_m`, which the map multiplies by the size of the floor plan image. With Smooth tag movement on (Settings, off by default), a tag's marker glides to each new position over about the average time between its last positions (`src/lib/map/marker-motion.ts`), so it arrives as the next one comes in. After a gap of more than 2 s, or when the map changes size, it jumps. Each marker keeps where it is drawn in `useDrawnMarkerStore`, so the box with the selected device's details moves along with it. Only anchors can be dragged or placed on the map, and placing needs a scale. When the drag ends, the position is turned into meters and saved (`PUT /api/devices/{id}/placement`). Until then it stays in `useDevicePositionStore`, so the marker does not jump back. If saving fails, the anchor goes back and a toast says why.
 
+An open tag row in the Tags section can scan on demand and choose which networks the tag scans. **Scan Wi-Fi** sends `POST /api/devices/{id}/scan`, answered with `202`: the tag answers over MQTT, and its scan arrives later as a `wifi_scan` event (see [WebSocket](#websocket)). The command carries no id, so the first scan the tag reports after it ends the wait, whoever started it, and a tag that does not answer within 20 s ends it with a message in the row (`useWifiScanStore`, `src/stores/data/wifi-scan-store.ts`). The row lists the networks of the newest scan the page has received. **Choose networks** opens a dialog with every known network (`GET /api/wifi-networks` without a map) and saves the choice with `PUT /api/devices/{id}/scan-config`, at most 50. No network chosen means no filter. Both calls answer `503` when the backend has no MQTT broker, and then nothing is saved.
+
 The heatmap shows one network at a time, chosen in the Network heatmap section. A sample is one Wi-Fi scan from `GET /api/maps/{id}/wifi-scans`: where the tag was and how strong each network was there. With Merge same SSID on, the samples of every access point with that SSID are put together, and each point takes its strongest access point. A scan carries every network, so choosing another network redraws the heatmap without a request, and the values on the map can list all networks. The list is read with the largest `limit` of the API, 5000, so older scans are left out for now.
 
 The Channel heatmap section answers which channel to put an access point on. For the chosen channel (1 to 13) each scan adds up the networks it saw, each weakened by how little of its band overlaps the channel. Channels are taken as 20 MHz wide and 5 MHz apart, so a network on the same channel counts in full, the next ones 75%, 50% and 25%, and one four or more channels away not at all (`src/lib/wifi/channels.ts`). The signals are added as power in mW and shown in dBm. The scale is reversed: a strong signal is the busy end. The ranking lists the average over all scans of the map and marks the quietest channel.
@@ -117,7 +123,7 @@ The requests still go through Axios, the Orval hooks and `useWsStore`, and show 
 - Paths, query parameters and bodies are checked with the Zod schemas Orval generates (`src/api/generated/**/*.zod.ts`). A request the backend would reject gets the same `422` with the same fields in `details`.
 - Domain errors (`src/mocks/http/errors.ts`) repeat the status, `code` and `message` of `backend/src/ips/domains/*/errors.py`.
 - Writes behave like the backend: what `PATCH` leaves alone and rejects, the checks of an uploaded image, the scale a new image clears, the order of the placement checks, what deleting a map cascades to.
-- The WebSocket handler (`src/mocks/handlers/ws.ts`) follows `backend/src/ips/realtime/ws`: `connected`, `ping`/`pong`, subscriptions and the same validation errors. Orval generates no schemas for WebSocket messages, so its rules are copied from there. While a topic is subscribed it sends its events: every 250 ms the newest position of every tag on `uwb:<map_id>`, from the same generator as the REST answers, and every 5 s a service message of every device on `service`.
+- The WebSocket handler (`src/mocks/handlers/ws.ts`) follows `backend/src/ips/realtime/ws`: `connected`, `ping`/`pong`, subscriptions and the same validation errors. Orval generates no schemas for WebSocket messages, so its rules are copied from there. While a topic is subscribed it sends its events: every 250 ms the newest position of every tag on `uwb:<map_id>`, from the same generator as the REST answers, every 5 s a service message of every device on `service`, and on `wifi_scans` a scan 1.5 s after `POST /api/devices/{id}/scan`, from where the tag is (`publishMockEvent`). The mock broker is always up, so there is no `503`.
 
 ```text
 src/mocks/
@@ -192,14 +198,15 @@ const pong = await request({ type: 'ping' })
 
 `useWsTopics` decides what the server sends. `useWsMessage` decides what to do with each `type`. Domain events do not carry the topic name. Topic names are built in `src/lib/ws-topics.ts`, like on the backend.
 
-The server sends two independent events, handled separately:
+The server sends three independent events, handled separately:
 
-| Topic          | Event     | Hook               | Written to                                                   |
-| -------------- | --------- | ------------------ | ------------------------------------------------------------ |
-| `uwb:<map_id>` | `uwb`     | `useUwbEvents`     | the tag's entry in the newest positions of the map           |
-| `service`      | `service` | `useServiceEvents` | `state` and `last_seen_at` of the device in the device lists |
+| Topic          | Event       | Hook                | Written to                                                                    |
+| -------------- | ----------- | ------------------- | ----------------------------------------------------------------------------- |
+| `uwb:<map_id>` | `uwb`       | `useUwbEvents`      | the tag's entry in the newest positions of the map                            |
+| `service`      | `service`   | `useServiceEvents`  | `state` and `last_seen_at` of the device in the device lists                  |
+| `wifi_scans`   | `wifi_scan` | `useWifiScanEvents` | the tag's newest scan in `useWifiScanStore`; the network lists are read again |
 
-An event carries the models of the REST answers, so it goes into the TanStack Query cache of the matching query, and the components read it as if it came from REST. The server does not replay events: once a query has data it keeps a refetch from `useFallbackRefetchInterval`, 60 s while the WebSocket is open and 15 s while it is not. Do not put high-frequency events in `useState`.
+An event carries the models of the REST answers, so it goes into the TanStack Query cache of the matching query (except `wifi_scan`: a scan is not tied to a map, so it cannot patch the per-map lists), and the components read it as if it came from REST. The server does not replay events: once a query has data it keeps a refetch from `useFallbackRefetchInterval`, 60 s while the WebSocket is open and 15 s while it is not. Do not put high-frequency events in `useState`.
 
 `request` adds an `id` and waits for the reply with the same `request_id`. It rejects with a `WsError` (`src/api/error.ts`), shaped like `ApiError`: `kind` is `server` (the server answered with an `ErrorMessage`, kept in `body`, with `code` and `details`), `timeout` (no reply within 10 s) or `disconnected`. `messageId` is the `id` the client gave the message, not a request id from the backend logs. `errorMessage(error)` turns it into text, as for REST. It can serve as a `mutationFn` for `useMutation`. Each client message type has a reply type in `WsReplies` in the store. A new client message type will not compile until it gets an entry there.
 
@@ -259,6 +266,7 @@ frontend/
 │   ├── stores/
 │   │   ├── data/           # domain state
 │   │   │   ├── selection-store.ts  # selected map and device
+│   │   │   ├── wifi-scan-store.ts  # scans waiting for a tag, newest scan of each tag
 │   │   │   └── ws-store.ts         # WebSocket for /api/ws
 │   │   └── ui/             # settings and view state
 │   ├── env.ts              # checked env values
