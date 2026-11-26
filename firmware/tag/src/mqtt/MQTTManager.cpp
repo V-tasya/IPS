@@ -24,31 +24,23 @@ namespace tag
 
     void MQTTManager::subscribeToTopics()
     {
-        const StringN<64> topic = common::utils::makeTopic(topics::BASE, mac.getEUI48Str(), "/#");
+        StringN<64> topic;
+        topic = common::utils::makeTopic(topics::BASE, mac.getEUI48Str(), topics::SCAN_CMD);
+        mqttClient.subscribe(topic.c_str(), 0);
+        topic = common::utils::makeTopic(topics::BASE, mac.getEUI48Str(), topics::SCAN_CONFIG);
         mqttClient.subscribe(topic.c_str(), 0);
     }
 
-    void MQTTManager::receiveCallback(char *topic, char *payload, size_t length)
+    void MQTTManager::receiveCallback(const Text &topic, const Text &payload)
     {
-        const Text currentTopic(topic);
-        const Text rawJson(payload, length);
 
-        logger.log(LOG_DEBUG, [&currentTopic, &rawJson]() -> String256
-                   {
-        String256 buf;
-        buf.add(F("(MQTTManager::receiveCallback) Received message on topic: '"));
-        buf.add(currentTopic.c_str());
-        buf.add(F("' Payload: "));
-        buf.add(rawJson.c_str());
-        return buf; });
-
-        if (currentTopic.hash() == common::utils::makeTopic(topics::BASE, mac.getEUI48Str(), topics::SCAN_CONFIG).hash())
+        if (topic.hash() == common::utils::makeTopic(topics::BASE, mac.getEUI48Str(), topics::SCAN_CONFIG).hash())
         {
-            processScanConfig(rawJson);
+            processScanConfig(payload);
         }
-        else if (currentTopic.hash() == common::utils::makeTopic(topics::BASE, mac.getEUI48Str(), topics::SCAN_CMD).hash())
+        else if (topic.hash() == common::utils::makeTopic(topics::BASE, mac.getEUI48Str(), topics::SCAN_CMD).hash())
         {
-            processScanCmd(rawJson);
+            processScanCmd();
         }
         else
         {
@@ -128,7 +120,7 @@ namespace tag
         }
     }
 
-    void MQTTManager::processScanCmd(const Text &rawJson)
+    void MQTTManager::processScanCmd()
     {
         logger.log(LOG_INFO, []() -> String128
                    { return F("(MQTTManager::processScanCmd) Received scan command message."); });
@@ -353,12 +345,11 @@ namespace tag
 
     void MQTTManager::setScanConfigCallback(std::function<void(const ScanConfigDTO &)> callback)
     {
-        scanConfigCallback = callback;
-        // TODO std move
+        scanConfigCallback = std::move(callback);
     }
 
     void MQTTManager::setScanCmdCallback(std::function<void()> callback)
     {
-        scanCmdCallback = callback;
+        scanCmdCallback = std::move(callback);
     }
 }

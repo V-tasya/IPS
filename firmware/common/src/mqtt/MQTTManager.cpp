@@ -32,18 +32,21 @@ namespace common
 
         mqttClient.onMessage([this](char *topic, char *payload, AsyncMqttClientMessageProperties properties, size_t len, size_t index, size_t total)
                              {   
-                                logger.log(LOG_DEBUG, [topic, payload, len]() -> String256
+                                const Text currentTopic(topic ? topic : "");
+                                const Text rawJson(payload ? payload : "", payload ? (int16_t)len : 0);
+                                
+                                logger.log(LOG_DEBUG, [currentTopic, rawJson, len]() -> String256
                                 { 
                                     String256 buf;
                                     buf.add(F("(MQTTManager::onMessage) Received message from MQTT broker. Topic: '"));
-                                    buf.add(topic);
+                                    buf.add(currentTopic.c_str());
                                     buf.add(F("' Payload: '"));
-                                    buf.add(payload);
+                                    buf.add(rawJson.c_str());
                                     buf.add(F("' Length: "));
                                     buf.add(len);
                                     return buf; });
                                     
-                                 receiveCallback(topic, payload, len); });
+                                 receiveCallback(currentTopic, rawJson); });
 
         mqttClient.onConnect([this](bool sessionPresent)
                              {
@@ -102,7 +105,7 @@ namespace common
         return;
     }
 
-    void MQTTManager::receiveCallback(char *topic, char *payload, size_t length)
+    void MQTTManager::receiveCallback(const Text &topic, const Text &payload)
     {
         return;
     }

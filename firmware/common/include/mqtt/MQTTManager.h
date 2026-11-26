@@ -44,10 +44,10 @@ namespace common
     virtual void tick();
     static MQTTManager &init(Logger &logger, const MacAddress &mac);
     virtual ~MQTTManager() = default;
-    
+
     bool isConnected();
     void publishServiceTelemetry(const ServiceTelemetryDTO &payload);
-    
+
   protected:
     Logger &logger;
     const MacAddress &mac;
@@ -55,12 +55,11 @@ namespace common
     AsyncMqttClient mqttClient;
     String13 clientId;
 
-
     GTimer<millis> mqttReconnectTimer;
-    
+
     MQTTManager(Logger &logger, const MacAddress &mac);
 
     virtual void subscribeToTopics();
-    virtual void receiveCallback(char *topic, char *payload, size_t length);
+    virtual void receiveCallback(const Text &topic, const Text &payload);
   };
 }

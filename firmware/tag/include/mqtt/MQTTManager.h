@@ -29,10 +29,10 @@ namespace tag
     std::function<void()> scanCmdCallback;
 
     void subscribeToTopics() override;
-    void receiveCallback(char *topic, char *payload, size_t length) override;
+    void receiveCallback(const Text &topic, const Text &payload) override;
 
     void processScanConfig(const Text &rawJson);
-    void processScanCmd(const Text &rawJson);
+    void processScanCmd();
 
     MQTTManager() = delete;
     MQTTManager(Logger &logger, const MacAddress &mac);
