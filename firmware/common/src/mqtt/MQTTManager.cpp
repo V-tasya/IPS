@@ -53,7 +53,7 @@ namespace common
                                 logger.log(LOG_INFO, [this]()
                                 { 
                                     String256 buf;
-                                    buf.add(F("(MQTTManager::tick) Successfully connected to MQTT broker. Server: '"));
+                                    buf.add(F("(MQTTManager::onConnect) Successfully connected to MQTT broker. Server: '"));
                                     buf.add(MQTT_SERVER);
                                     buf.add(F("' Port: "));
                                     buf.add(MQTT_PORT);
