@@ -201,6 +201,8 @@ namespace tag
 
             return buf; });
         }
+
+        DW1000Ng::forceTRxOff();
     }
 
     void UWBManager::failScanAnchors()
@@ -553,6 +555,7 @@ namespace tag
 
                         scanSession.markPayloadReceived();
                         anchorManager.create(&respData[11]);
+                        DW1000Ng::startReceive();
                         break;
                     }
                 }
@@ -596,7 +599,7 @@ namespace tag
                             return buf; });
 
                         uwbState = UWBTagRadioState::TransmittingRange;
-                        transmitFinalMessage(&respData[7], UWB_REPLY_DELAY_US, timePollSent, timePollAckReceived);
+                        transmitFinalMessage(&respData[7], UWB_RANGING_REPLY_DELAY_US, timePollSent, timePollAckReceived);
                         break;
                     }
                 }

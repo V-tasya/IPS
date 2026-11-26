@@ -36,8 +36,16 @@
 #error "UWB_WATCHDOG_TIMEOUT_MS must be defined in platformio.ini"
 #endif
 
-#ifndef UWB_REPLY_DELAY_US
-#error "UWB_REPLY_DELAY_US must be defined in platformio.ini"
+#ifndef UWB_RANGING_REPLY_DELAY_US
+#error "UWB_RANGING_REPLY_DELAY_US must be defined in platformio.ini"
+#endif
+
+#ifndef UWB_SCAN_REPLY_BASE_DELAY_US
+#error "UWB_SCAN_REPLY_BASE_DELAY_US must be defined in platformio.ini"
+#endif
+
+#ifndef UWB_SCAN_REPLY_STEP_US
+#error "UWB_SCAN_REPLY_STEP_US must be defined in platformio.ini"
 #endif
 
 #ifndef UWB_SCAN_SESSION_TIMEOUT_MS

@@ -15,7 +15,7 @@ namespace common
         watchdogTimer.stop();
     }
 
-    void UWBManager::begin()
+    void UWBManager::begin() //TODO: Добавить флаг состояния uwb модуля прочитался ли он
     {
         logger.log(LOG_INFO, [this]()
                    { return F("(UWBManager::begin) Initializing..."); });
