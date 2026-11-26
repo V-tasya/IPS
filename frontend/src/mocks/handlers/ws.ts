@@ -7,9 +7,9 @@ import {
   type ServerMessage
 } from '@/api/generated/model'
 import { websocketUrl } from '@/env'
-import { SERVICE_TOPIC, mapIdOfUwbTopic } from '@/lib/ws-topics'
+import { SERVICE_TOPIC, mapIdOfMapWifiScansTopic, mapIdOfUwbTopic } from '@/lib/ws-topics'
 import { db } from '@/mocks/db/db'
-import { latestTagPositionsOf, serviceMessageOf } from '@/mocks/db/series'
+import { latestTagPositionsOf, serviceMessageOf, takeWifiScans } from '@/mocks/db/series'
 import { MOCK_API_VERSION } from '@/mocks/handlers/health'
 import { LATENCY_MS, scenario } from '@/mocks/scenario'
 
@@ -24,13 +24,15 @@ const UNSUPPORTED_DATA = 1003
 const INTERNAL_ERROR = 1011
 const UWB_EVERY_MS = 250
 const SERVICE_EVERY_MS = 5_000
+const MAP_WIFI_SCAN_EVERY_MS = 10_000
 
 type ClientFrame = { id: string | null; type: string; topics: string[] }
 type TopicEvents = { everyMs: number; read: () => ServerMessage[] }
 
-// What the backend publishes on a topic: the newest position of every tag on the map (`uwb`), and
-// a service message of every device (`service`). `wifi_scans` only gets the scans asked for, through
-// publishMockEvent. Other topics get no events, as on the backend.
+// What the backend publishes on a topic: the newest position of every tag on the map (`uwb`), a
+// new scan of every tag on the map (`map_wifi_scan`) and a service message of every device
+// (`service`). `wifi_scans` only gets the scans asked for, through publishMockEvent. Other topics
+// get no events, as on the backend.
 function topicEvents(topic: string): TopicEvents | null {
   const mapId = mapIdOfUwbTopic(topic)
   if (mapId !== null) {
@@ -38,6 +40,15 @@ function topicEvents(topic: string): TopicEvents | null {
       everyMs: UWB_EVERY_MS,
       read: () =>
         latestTagPositionsOf(mapId).map((position): ServerMessage => ({ type: 'uwb', position }))
+    }
+  }
+
+  const scansMapId = mapIdOfMapWifiScansTopic(topic)
+  if (scansMapId !== null) {
+    return {
+      everyMs: MAP_WIFI_SCAN_EVERY_MS,
+      read: () =>
+        takeWifiScans(scansMapId).map((scan): ServerMessage => ({ type: 'map_wifi_scan', scan }))
     }
   }
 

@@ -1,5 +1,5 @@
 import math
-from collections.abc import Sequence
+from collections.abc import Iterable
 from datetime import UTC, datetime
 from statistics import median
 from uuid import UUID
@@ -16,7 +16,12 @@ from ips.domains.positioning.kalman import (
   DEFAULT_KALMAN_R,
   KalmanFilterRegistry,
 )
-from ips.domains.positioning.messages import UwbMessage, uwb_topic
+from ips.domains.positioning.messages import (
+  MapWifiScanMessage,
+  UwbMessage,
+  map_wifi_scans_topic,
+  uwb_topic,
+)
 from ips.domains.positioning.models import TagPosition, UwbMeasurement
 from ips.domains.positioning.repository import PositioningRepository
 from ips.domains.positioning.schemas import (
@@ -37,7 +42,6 @@ from ips.domains.positioning.trilateration import (
 from ips.domains.telemetry.errors import TelemetryMessageNotFoundError
 from ips.domains.telemetry.models import TelemetryMessage, TelemetryMessageType
 from ips.domains.telemetry.repository import TelemetryRepository
-from ips.domains.wifi_networks.models import WifiMeasurement
 from ips.domains.wifi_networks.repository import WifiNetworkRepository
 from ips.domains.wifi_networks.schemas import WifiMeasurementCreate, WifiNetworkCreate
 from ips.domains.wifi_networks.service import WifiNetworkService
@@ -46,10 +50,10 @@ from ips.realtime.ws.hub import WebSocketHub
 log = structlog.get_logger(__name__)
 
 
-def median_wifi_readings(measurements: Sequence[WifiMeasurement]) -> list[WifiReadingResponse]:
+def median_wifi_readings(measurements: Iterable[tuple[UUID, float]]) -> list[WifiReadingResponse]:
   readings_by_network: dict[UUID, list[float]] = {}
-  for measurement in measurements:
-    readings_by_network.setdefault(measurement.wifi_network_id, []).append(measurement.rssi_dbm)
+  for network_id, rssi_dbm in measurements:
+    readings_by_network.setdefault(network_id, []).append(rssi_dbm)
   return [
     WifiReadingResponse(wifi_network_id=network_id, rssi_dbm=median(values))
     for network_id, values in readings_by_network.items()
@@ -71,7 +75,7 @@ def positive_positioning_parameter(
 class PositioningService:
   kalman_filters = KalmanFilterRegistry()
 
-  # MQTT ingestion creates the service without a hub, so it publishes nothing.
+  # Without a hub it publishes nothing.
   def __init__(self, session: AsyncSession, hub: WebSocketHub | None = None) -> None:
     self.session = session
     self.hub = hub
@@ -117,7 +121,10 @@ class PositioningService:
         measured_at=position.measured_at,
         x_m=position.x_m,
         y_m=position.y_m,
-        readings=median_wifi_readings(position.telemetry_message.wifi_measurements),
+        readings=median_wifi_readings(
+          (measurement.wifi_network_id, measurement.rssi_dbm)
+          for measurement in position.telemetry_message.wifi_measurements
+        ),
       )
       for position in positions
     ]
@@ -163,6 +170,21 @@ class PositioningService:
   ) -> None:
     if self.hub is not None:
       self.hub.publish(uwb_topic(position.map_id), UwbMessage(position=position))
+
+  def _publish_wifi_scan(
+    self, position: TagPositionResponse, readings: list[WifiReadingResponse]
+  ) -> None:
+    if self.hub is None:
+      return
+    scan = WifiScanResponse(
+      id=position.telemetry_message_id,
+      device_id=position.device_id,
+      measured_at=position.measured_at,
+      x_m=position.x_m,
+      y_m=position.y_m,
+      readings=readings,
+    )
+    self.hub.publish(map_wifi_scans_topic(position.map_id), MapWifiScanMessage(scan=scan))
 
   async def create_uwb_scan_telemetry(self, data: UwbMeasurementCreate) -> UwbMeasurementResponse:
 
@@ -267,6 +289,7 @@ class PositioningService:
       else:
         log.debug("anchor_placement_not_found", anchor_mac=measurement.anchor_mac)
 
+    wifi_readings: list[tuple[UUID, float]] = []
     if scan_measurements is not None:
       for item in scan_measurements:
         if item.scan_type.lower() != "wifi":
@@ -285,9 +308,10 @@ class PositioningService:
             )
           ],
         )
-        await self.wifi_service.create_wifi_scan(
+        network_id = await self.wifi_service.create_wifi_scan(
           device_id=device.id, data=scan_data, telemetry_message_id=message.id
         )
+        wifi_readings.append((network_id, item.rssi_dbm))
 
     positions = await self._save_trilaterated_positions(
       message=message,
@@ -300,6 +324,10 @@ class PositioningService:
     if publish_positions:
       for position in positions:
         self._publish_position(position)
+    if wifi_readings:
+      readings = median_wifi_readings(wifi_readings)
+      for position in positions:
+        self._publish_wifi_scan(position, readings)
 
   async def _save_trilaterated_positions(
     self,

@@ -13,3 +13,13 @@ export function mapIdOfUwbTopic(topic: string) {
 }
 
 export const WIFI_SCANS_TOPIC = 'wifi_scans'
+
+const MAP_WIFI_SCANS_PREFIX = 'map_wifi_scans:'
+
+export function mapWifiScansTopic(mapId: string) {
+  return `${MAP_WIFI_SCANS_PREFIX}${mapId}`
+}
+
+export function mapIdOfMapWifiScansTopic(topic: string) {
+  return topic.startsWith(MAP_WIFI_SCANS_PREFIX) ? topic.slice(MAP_WIFI_SCANS_PREFIX.length) : null
+}
