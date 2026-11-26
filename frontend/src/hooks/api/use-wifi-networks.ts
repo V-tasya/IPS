@@ -12,7 +12,8 @@ import { useWifiScanStore } from '@/stores/data/wifi-scan-store'
 
 const SIGNAL_REFETCH_MS = 15_000
 
-// The networks measured on the open map, each with its newest measurement there.
+// The networks measured on the open map, each with its newest measurement there. Only scans
+// taken with a tag position count, so the heatmaps use this list.
 export function useWifiNetworks() {
   const { map, maps } = useActiveMap()
 
@@ -24,9 +25,14 @@ export function useWifiNetworks() {
   })
 }
 
-// Every network any tag has seen, on any map or none.
-export function useAllWifiNetworks(enabled: boolean) {
-  return useListWifiNetworks(undefined, { query: { enabled } })
+// Every network any tag has seen, on any map or none, including scans without a position.
+export function useAllWifiNetworks(enabled = true) {
+  return useListWifiNetworks(undefined, {
+    query: {
+      enabled,
+      refetchInterval: ({ state }) => (state.data === undefined ? false : SIGNAL_REFETCH_MS)
+    }
+  })
 }
 
 export function useWifiNetwork(networkId: string | null) {

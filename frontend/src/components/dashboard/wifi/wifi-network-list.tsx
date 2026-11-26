@@ -4,12 +4,12 @@ import { SidebarListState } from '@/components/dashboard/sidebar/sidebar-list-st
 import { SidebarSection } from '@/components/dashboard/sidebar/sidebar-section'
 import { WifiNetworkRow } from '@/components/dashboard/wifi/wifi-network-row'
 import { Accordion } from '@/components/ui/accordion'
-import { useWifiNetworks } from '@/hooks/api/use-wifi-networks'
+import { useAllWifiNetworks } from '@/hooks/api/use-wifi-networks'
 import { latestScanTime } from '@/lib/wifi/networks'
 import { useSidebarStore } from '@/stores/ui/sidebar-store'
 
 export function WifiNetworkList() {
-  const networks = useWifiNetworks()
+  const networks = useAllWifiNetworks()
   const scanTime = latestScanTime(networks.data ?? [])
   const openNetworkId = useSidebarStore((state) => state.rows.networks ?? '')
   const setOpenRow = useSidebarStore((state) => state.setOpenRow)
