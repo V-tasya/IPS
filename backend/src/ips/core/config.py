@@ -40,6 +40,8 @@ class Settings(BaseSettings):
   cors_origins: Annotated[list[str], NoDecode]
   mqtt_broker_host: str = "mqtt"
   mqtt_broker_port: int = 1883
+  mqtt_username: str
+  mqtt_password: SecretStr
 
   @field_validator("log_level", mode="before")
   @classmethod
