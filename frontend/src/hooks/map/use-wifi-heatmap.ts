@@ -5,6 +5,8 @@ import { getWifiScansQueryLimitMax } from '@/api/generated/maps/maps.zod'
 import type { WifiNetworkResponse } from '@/api/generated/model'
 import { useActiveMap } from '@/hooks/api/use-maps'
 import { useWifiNetworks } from '@/hooks/api/use-wifi-networks'
+import { useFallbackRefetchInterval } from '@/hooks/ws/use-fallback-refetch-interval'
+import { useMapWifiScanEvents } from '@/hooks/ws/use-map-wifi-scan-events'
 import {
   detectedSamples,
   samplesOfNetworks,
@@ -16,7 +18,7 @@ import { wifiAccessPoints, wifiHeatmapOptions } from '@/lib/wifi/networks'
 import { useHeatmapStore } from '@/stores/ui/heatmap-store'
 
 // Older scans are left out until the list is paged.
-const PAGE_SIZE = getWifiScansQueryLimitMax
+const SCANS_PARAMS = { limit: getWifiScansQueryLimitMax }
 const NO_NETWORKS: WifiNetworkResponse[] = []
 
 export function useHeatmapNetworks() {
@@ -54,11 +56,12 @@ export function useHeatmapNetworks() {
 // choosing another network or channel does not wait for a request.
 function useHeatmapScans(enabled: boolean) {
   const { map } = useActiveMap()
-  const scans = useGetWifiScans(
-    map?.id ?? '',
-    { limit: PAGE_SIZE },
-    { query: { enabled: enabled && map !== null } }
-  )
+  const mapId = map?.id ?? ''
+  const refetchInterval = useFallbackRefetchInterval()
+  useMapWifiScanEvents(enabled ? mapId : '', SCANS_PARAMS)
+  const scans = useGetWifiScans(mapId, SCANS_PARAMS, {
+    query: { enabled: enabled && map !== null, refetchInterval }
+  })
 
   return useMemo(() => {
     if (!map || !scans.data) {

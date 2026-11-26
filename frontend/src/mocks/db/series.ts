@@ -85,7 +85,37 @@ export function wifiNetworksOf(mapId: string | null): WifiNetworkResponse[] {
 }
 
 export function wifiScansOf(mapId: string): WifiScanResponse[] {
-  return mapId === MOCK_MAP_ID ? mockWifiScans(new Set(db.networks.keys())) : []
+  const taken = db.wifiScans.get(mapId) ?? []
+  return mapId === MOCK_MAP_ID ? [...taken, ...mockWifiScans(new Set(db.networks.keys()))] : taken
+}
+
+// A `uwb-scan` of every tag on the map, where it stands now, saved as the backend saves it.
+export function takeWifiScans(mapId: string): WifiScanResponse[] {
+  const networkIds = new Set(db.networks.keys())
+  const scans = latestTagPositionsOf(mapId).flatMap((position): WifiScanResponse[] => {
+    const readings = mockWifiScanAt(networkIds, position).flatMap((network) =>
+      network.last_measurement
+        ? { wifi_network_id: network.id, rssi_dbm: network.last_measurement.rssi_dbm }
+        : []
+    )
+    return readings.length === 0
+      ? []
+      : [
+          {
+            id: crypto.randomUUID(),
+            device_id: position.device_id,
+            measured_at: new Date().toISOString(),
+            x_m: position.x_m,
+            y_m: position.y_m,
+            readings
+          }
+        ]
+  })
+
+  if (scans.length > 0) {
+    db.wifiScans.set(mapId, [...scans, ...(db.wifiScans.get(mapId) ?? [])])
+  }
+  return scans
 }
 
 // What a tag reports when asked to scan: the networks around its newest position, or around the

@@ -2455,6 +2455,26 @@
         "title": "ErrorMessage",
         "type": "object"
       },
+      "MapWifiScanMessage": {
+        "description": "A new point of the Wi-Fi heatmaps of a map, as `GET /api/maps/{id}/wifi-scans` lists it.",
+        "properties": {
+          "type": {
+            "const": "map_wifi_scan",
+            "default": "map_wifi_scan",
+            "title": "Type",
+            "type": "string"
+          },
+          "scan": {
+            "$ref": "#/components/schemas/WifiScanResponse"
+          }
+        },
+        "required": [
+          "type",
+          "scan"
+        ],
+        "title": "MapWifiScanMessage",
+        "type": "object"
+      },
       "PongMessage": {
         "properties": {
           "type": {
@@ -2592,6 +2612,7 @@
           "mapping": {
             "connected": "#/components/schemas/ConnectedMessage",
             "error": "#/components/schemas/ErrorMessage",
+            "map_wifi_scan": "#/components/schemas/MapWifiScanMessage",
             "pong": "#/components/schemas/PongMessage",
             "service": "#/components/schemas/ServiceMessage",
             "subscriptions": "#/components/schemas/SubscriptionsMessage",
@@ -2606,6 +2627,9 @@
           },
           {
             "$ref": "#/components/schemas/ErrorMessage"
+          },
+          {
+            "$ref": "#/components/schemas/MapWifiScanMessage"
           },
           {
             "$ref": "#/components/schemas/PongMessage"

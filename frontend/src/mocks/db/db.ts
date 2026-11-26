@@ -2,7 +2,8 @@ import type {
   DeviceResponse,
   MapResponse,
   PositioningConfigResponse,
-  WifiNetworkResponse
+  WifiNetworkResponse,
+  WifiScanResponse
 } from '@/api/generated/model'
 
 // A floor plan image: the bundled one of the seed, or one uploaded through the mock API.
@@ -18,6 +19,8 @@ export type MockDb = {
   networks: Map<string, WifiNetworkResponse>
   // The networks each tag is told to scan, by device id. No entry means no filter.
   scanConfigs: Map<string, string[]>
+  // Scans with a position the tags sent since the page was loaded, by map id, newest first.
+  wifiScans: Map<string, WifiScanResponse[]>
 }
 
 // The entities of the mock API. Writes change them until the page is reloaded.
@@ -27,7 +30,8 @@ export const db: MockDb = {
   configs: new Map(),
   devices: new Map(),
   networks: new Map(),
-  scanConfigs: new Map()
+  scanConfigs: new Map(),
+  wifiScans: new Map()
 }
 
 export function now() {
@@ -38,6 +42,7 @@ export function now() {
 export function deleteMap(mapId: string) {
   db.maps.delete(mapId)
   db.images.delete(mapId)
+  db.wifiScans.delete(mapId)
   for (const config of db.configs.values()) {
     if (config.map_id === mapId) {
       db.configs.delete(config.id)
