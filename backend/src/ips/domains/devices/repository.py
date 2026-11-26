@@ -12,6 +12,9 @@ from ips.domains.telemetry.models import DeviceState, TelemetryMessage, Telemetr
 
 DeviceDetails = tuple[Device, datetime | None, DeviceState | None]
 
+# Any app-wide constant works: Postgres advisory locks are only keys.
+DEVICE_NUMBERING_LOCK = 196_001
+
 
 def device_details_query() -> Select:
   last_seen_at = (
@@ -54,7 +57,8 @@ class DeviceRepository:
     found = await self.session.scalar(select(Device.id).where(Device.id == device_id))
     return found is not None
 
-  # MAC is the only unique column besides the generated id.
+  # (type, number) is also unique, but lock_numbering keeps numbers from clashing, so a conflict
+  # here is the MAC.
   async def add(self, device: Device) -> None:
     self.session.add(device)
     try:
@@ -85,6 +89,11 @@ class DeviceRepository:
   async def get_device_with_details(self, device_id: UUID) -> DeviceDetails | None:
     result = await self.session.execute(device_details_query().where(Device.id == device_id))
     return result.tuples().first()
+
+  # Held until the transaction ends. MQTT messages are handled concurrently, so the first
+  # messages of two new devices would otherwise both read the same next number.
+  async def lock_numbering(self) -> None:
+    await self.session.execute(select(func.pg_advisory_xact_lock(DEVICE_NUMBERING_LOCK)))
 
   async def get_next_number(self, device_type: DeviceType) -> int:
     stmt = select(func.coalesce(func.max(Device.number), 0)).where(Device.type == device_type)

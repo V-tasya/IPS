@@ -87,6 +87,12 @@ class DeviceService:
     if device:
       return device
 
+    await self.devices.lock_numbering()
+    # Another message may have created it while this one waited for the lock.
+    device = await self.devices.find_by_mac(mac)
+    if device:
+      return device
+
     next_number = await self.devices.get_next_number(device_type)
 
     prefix = "A" if device_type == DeviceType.ANCHOR else "T"
