@@ -61,5 +61,11 @@ namespace common
 
     virtual void subscribeToTopics();
     virtual void receiveCallback(const Text &topic, const Text &payload);
+
+  private:
+    StringN<64> willTopic;
+    gson::Str willPayload;
+
+    void registerWillTelemetry();
   };
 }

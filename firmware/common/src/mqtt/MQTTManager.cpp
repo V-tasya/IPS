@@ -29,6 +29,7 @@ namespace common
         mqttClient.setClientId(clientId);
         mqttClient.setKeepAlive(MQTT_KEEPALIVE_SEC);
         mqttClient.setMaxTopicLength(64);
+        this->registerWillTelemetry();
 
         mqttClient.onMessage([this](char *topic, char *payload, AsyncMqttClientMessageProperties properties, size_t len, size_t index, size_t total)
                              {   
@@ -130,19 +131,34 @@ namespace common
         rawJson[F("bat")] = payload.batteryLevel;
         rawJson('}');
 
-        const Text rawJsonStr = rawJson;
-
         const StringN<64> topic = utils::makeTopic(topics::BASE, payload.macAddress.getEUI48Str(), topics::SERVICE_TELEMETRY);
 
-        logger.log(LOG_DEBUG, [&topic, &rawJsonStr]() -> String256
+        logger.log(LOG_DEBUG, [&topic, &rawJson]() -> String256
                    { String256 buf;
             buf.add(F("(MQTTManager::publishServiceTelemetry) Publishing to topic: '"));
             buf.add(topic);
             buf.add(F("' Payload: '"));
-            buf.add(rawJsonStr.c_str());
+            buf.add(rawJson.buf(), rawJson.length());
             buf.add(F("'"));
             return buf; });
 
-        mqttClient.publish(topic.c_str(), 0, false, rawJsonStr.c_str(), rawJsonStr.length());
+        mqttClient.publish(topic.c_str(), 0, false, rawJson.buf(), rawJson.length());
+    }
+
+    void MQTTManager::registerWillTelemetry()
+    {
+        logger.log(LOG_DEBUG, []() -> String128
+                   { return F("(MQTTManager::registerWillTelemetry) Registering will telemetry payload..."); });
+
+        willPayload('{');
+        willPayload[F("mac")] = mac.getEUI48Str();
+        willPayload[F("ts")] = 0;
+        willPayload[F("type")] = DEVICE_TYPE;
+        willPayload[F("bat")] = 0;
+        willPayload[F("st")] = F("inactive");
+        willPayload('}');
+        willTopic = utils::makeTopic(topics::BASE, mac.getEUI48Str(), topics::SERVICE_TELEMETRY);
+
+        mqttClient.setWill(willTopic.c_str(), 0, false, willPayload.buf(), willPayload.length());
     }
 }

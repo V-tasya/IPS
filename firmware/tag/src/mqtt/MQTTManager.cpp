@@ -154,20 +154,18 @@ namespace tag
         rawJson(']');
         rawJson('}');
 
-        const Text rawJsonStr = rawJson;
-
         const StringN<64> topic = common::utils::makeTopic(topics::BASE, mac.getEUI48Str(), topics::SCAN_SNAPSHOT_TELEMETRY);
 
-        logger.log(LOG_DEBUG, [&topic, &rawJsonStr]() -> String256
+        logger.log(LOG_DEBUG, [&topic, &rawJson]() -> String256
                    { String256 buf;
             buf.add(F("(MQTTManager::publishScanSnapshotTelemetry) Publishing to topic: '"));
             buf.add(topic);
             buf.add(F("' Payload: '"));
-            buf.add(rawJsonStr.c_str());
+            buf.add(rawJson.buf(), rawJson.length());
             buf.add(F("'"));
             return buf; });
 
-        mqttClient.publish(topic.c_str(), 0, false, rawJsonStr.c_str(), rawJsonStr.length());
+        mqttClient.publish(topic.c_str(), 0, false, rawJson.buf(), rawJson.length());
     }
 
     void MQTTManager::publishUWBRealtimeTelemetry(const UWBRealtimeTelemetryDTO &payload)
@@ -195,20 +193,18 @@ namespace tag
         rawJson(']');
         rawJson('}');
 
-        const Text rawJsonStr = rawJson;
-
         const StringN<64> topic = common::utils::makeTopic(topics::BASE, mac.getEUI48Str(), topics::UWB_REALTIME_TELEMETRY);
 
-        logger.log(LOG_DEBUG, [&topic, &rawJsonStr]() -> String256
+        logger.log(LOG_DEBUG, [&topic, &rawJson]() -> String256
                    { String256 buf;
             buf.add(F("(MQTTManager::publishUWBRealtimeTelemetry) Publishing to topic: '"));
             buf.add(topic);
             buf.add(F("' Payload: '"));
-            buf.add(rawJsonStr.c_str());
+            buf.add(rawJson.buf(), rawJson.length());
             buf.add(F("'"));
             return buf; });
 
-        mqttClient.publish(topic.c_str(), 0, false, rawJsonStr.c_str(), rawJsonStr.length());
+        mqttClient.publish(topic.c_str(), 0, false, rawJson.buf(), rawJson.length());
     }
 
     void MQTTManager::publishUWBSnapshotTelemetry(const UWBSnapshotTelemetryDTO &payload)
@@ -251,20 +247,18 @@ namespace tag
         rawJson(']');
         rawJson('}');
 
-        const Text rawJsonStr = rawJson;
-
         const StringN<64> topic = common::utils::makeTopic(topics::BASE, mac.getEUI48Str(), topics::UWB_SNAPSHOT_TELEMETRY);
 
-        logger.log(LOG_DEBUG, [&topic, &rawJsonStr]() -> String256
+        logger.log(LOG_DEBUG, [&topic, &rawJson]() -> String256
                    { String256 buf;
             buf.add(F("(MQTTManager::publishUWBSnapshotTelemetry) Publishing to topic: '"));
             buf.add(topic);
             buf.add(F("' Payload: '"));
-            buf.add(rawJsonStr.c_str());
+            buf.add(rawJson.buf(), rawJson.length());
             buf.add(F("'"));
             return buf; });
 
-        mqttClient.publish(topic.c_str(), 0, false, rawJsonStr.c_str(), rawJsonStr.length());
+        mqttClient.publish(topic.c_str(), 0, false, rawJson.buf(), rawJson.length());
     }
 
     void MQTTManager::publishUWBScanSnapshotTelemetry(const UWBScanSnapshotTelemetryDTO &payload)
@@ -327,20 +321,18 @@ namespace tag
         rawJson(']');
         rawJson('}');
 
-        const Text rawJsonStr = rawJson;
-
         const StringN<64> topic = common::utils::makeTopic(topics::BASE, mac.getEUI48Str(), topics::UWB_SCAN_SNAPSHOT_TELEMETRY);
 
-        logger.log(LOG_DEBUG, [&topic, &rawJsonStr]() -> String256
+        logger.log(LOG_DEBUG, [&topic, &rawJson]() -> String256
                    { String256 buf;
             buf.add(F("(MQTTManager::publishUWBScanSnapshotTelemetry) Publishing to topic: '"));
             buf.add(topic);
             buf.add(F("' Payload: '"));
-            buf.add(rawJsonStr.c_str());
+            buf.add(rawJson.buf(), rawJson.length());
             buf.add(F("'"));
             return buf; });
 
-        mqttClient.publish(topic.c_str(), 0, false, rawJsonStr.c_str(), rawJsonStr.length());
+        mqttClient.publish(topic.c_str(), 0, false, rawJson.buf(), rawJson.length());
     }
 
     void MQTTManager::setScanConfigCallback(std::function<void(const ScanConfigDTO &)> callback)
