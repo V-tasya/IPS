@@ -36,7 +36,7 @@ export function SettingRow({
   htmlFor,
   children
 }: {
-  label: string
+  label: ReactNode
   htmlFor: string
   children: ReactNode
 }) {
@@ -57,7 +57,9 @@ export function SettingSlider({
   max,
   step,
   value,
-  onChange
+  disabled,
+  onChange,
+  onCommit
 }: {
   id: string
   label: string
@@ -65,7 +67,10 @@ export function SettingSlider({
   max: number
   step: number
   value: number
+  disabled?: boolean
   onChange: (value: number) => void
+  // Called once when the drag or key press ends, for values saved to the server.
+  onCommit?: (value: number) => void
 }) {
   return (
     <Slider
@@ -75,10 +80,17 @@ export function SettingSlider({
       max={max}
       step={step}
       value={[value]}
+      disabled={disabled}
       onValueChange={(next) => {
         const [first] = next
         if (Number.isFinite(first)) {
           onChange(first)
+        }
+      }}
+      onValueCommit={(next) => {
+        const [first] = next
+        if (onCommit && Number.isFinite(first)) {
+          onCommit(first)
         }
       }}
       aria-label={label}

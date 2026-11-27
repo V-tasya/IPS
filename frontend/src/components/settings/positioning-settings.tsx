@@ -1,96 +1,158 @@
 import { useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 
+import { errorMessage } from '@/api/error'
 import {
   getListPositioningConfigsQueryKey,
+  useCreatePositioningConfig,
   useListPositioningConfigs,
   useUpdatePositioningConfig
 } from '@/api/generated/maps/maps'
+import type { PositioningConfigResponse } from '@/api/generated/model'
 import { SettingRow, SettingSection, SettingSlider } from '@/components/settings/setting-controls'
 import { useActiveMap } from '@/hooks/api/use-maps'
 
-function parameter(parameters: unknown, name: string, fallback: number) {
-  if (typeof parameters !== 'object' || parameters === null) {
-    return fallback
+// The backend reads the first config of a map and falls back to these defaults
+// (backend/src/ips/domains/positioning/service.py).
+const PARAMETERS = [
+  {
+    name: 'kalman_q',
+    label: 'Process noise (Q)',
+    description: 'Kalman process noise',
+    min: 0,
+    max: 1,
+    step: 0.001,
+    fallback: 0.01,
+    digits: 3
+  },
+  // R = 0 makes the Kalman gain singular, so the lowest value only nearly turns smoothing off.
+  {
+    name: 'kalman_r',
+    label: 'Measurement noise (R)',
+    description: 'Kalman measurement noise',
+    min: 0.01,
+    max: 2,
+    step: 0.01,
+    fallback: 0.1,
+    digits: 2
+  },
+  {
+    name: 'kalman_reset_seconds',
+    label: 'Reset after (s)',
+    description: 'Kalman reset after seconds without a position',
+    min: 1,
+    max: 30,
+    step: 1,
+    fallback: 5,
+    digits: 0
+  },
+  {
+    name: 'max_trilateration_residual_m',
+    label: 'Max residual (m)',
+    description: 'Largest trilateration error of a position that is still saved',
+    min: 0.5,
+    max: 10,
+    step: 0.1,
+    fallback: 2,
+    digits: 1
   }
-  const value = (parameters as Record<string, unknown>)[name]
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback
+] as const
+
+type ParameterName = (typeof PARAMETERS)[number]['name']
+
+const DEFAULT_CONFIG_NAME = 'Default'
+
+function savedParameter(parameters: Record<string, unknown> | undefined, name: string) {
+  const value = parameters?.[name]
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined
 }
 
 export function PositioningSettings() {
   const queryClient = useQueryClient()
   const { map } = useActiveMap()
-  const configs = useListPositioningConfigs(map?.id ?? '', {
-    query: { enabled: map !== null }
-  })
-  const config = configs.data?.[0]
-  const updateConfig = useUpdatePositioningConfig({
-    mutation: {
-      onSuccess: () => {
-        if (map) {
-          void queryClient.invalidateQueries({
-            queryKey: getListPositioningConfigsQueryKey(map.id)
-          })
-        }
-      }
-    }
-  })
+  const mapId = map?.id ?? ''
+  const configs = useListPositioningConfigs(mapId, { query: { enabled: map !== null } })
+  const config = configs.data?.at(0)
+  // What a slider shows while it is dragged and saved, so it does not jump back to the old value.
+  const [draft, setDraft] = useState<Partial<Record<ParameterName, number>>>({})
 
-  if (!map || !config) {
+  const onSaved = (saved: PositioningConfigResponse) => {
+    queryClient.setQueryData<PositioningConfigResponse[]>(
+      getListPositioningConfigsQueryKey(saved.map_id),
+      (list) =>
+        list?.some((item) => item.id === saved.id)
+          ? list.map((item) => (item.id === saved.id ? saved : item))
+          : [saved, ...(list ?? [])]
+    )
+    setDraft({})
+  }
+  const onFailed = () => setDraft({})
+  const createConfig = useCreatePositioningConfig({
+    mutation: { onSuccess: onSaved, onError: onFailed }
+  })
+  const updateConfig = useUpdatePositioningConfig({
+    mutation: { onSuccess: onSaved, onError: onFailed }
+  })
+  const saving = createConfig.isPending || updateConfig.isPending
+  const error = createConfig.error ?? updateConfig.error
+
+  if (!map || configs.isPending) {
     return null
   }
 
-  const updateParameter = (name: string, value: number) => {
-    updateConfig.mutate({
-      mapId: map.id,
-      configId: config.id,
-      data: {
-        parameters: {
-          ...config.parameters,
-          [name]: value
-        }
-      }
-    })
+  const save = (name: ParameterName, value: number) => {
+    const parameters = { ...config?.parameters, [name]: value }
+    if (config) {
+      updateConfig.mutate({ mapId, configId: config.id, data: { parameters } })
+    } else {
+      createConfig.mutate({ mapId, data: { name: DEFAULT_CONFIG_NAME, parameters } })
+    }
   }
 
-  const q = parameter(config.parameters, 'kalman_q', 0.01)
-  const r = parameter(config.parameters, 'kalman_r', 0.1)
-  const resetSeconds = parameter(config.parameters, 'kalman_reset_seconds', 5)
-
   return (
-    <SettingSection title="Positioning" description="Kalman filtering for the active map.">
-      <SettingRow label="Process noise (Q)" htmlFor="settings-positioning-kalman-q">
-        <SettingSlider
-          id="settings-positioning-kalman-q"
-          label="Kalman process noise"
-          min={0}
-          max={1}
-          step={0.001}
-          value={q}
-          onChange={(value) => updateParameter('kalman_q', value)}
-        />
-      </SettingRow>
-      <SettingRow label="Measurement noise (R)" htmlFor="settings-positioning-kalman-r">
-        <SettingSlider
-          id="settings-positioning-kalman-r"
-          label="Kalman measurement noise"
-          min={0}
-          max={2}
-          step={0.01}
-          value={r}
-          onChange={(value) => updateParameter('kalman_r', value)}
-        />
-      </SettingRow>
-      <SettingRow label="Reset after" htmlFor="settings-positioning-kalman-reset">
-        <SettingSlider
-          id="settings-positioning-kalman-reset"
-          label="Kalman reset after seconds"
-          min={1}
-          max={30}
-          step={1}
-          value={resetSeconds}
-          onChange={(value) => updateParameter('kalman_reset_seconds', value)}
-        />
-      </SettingRow>
+    <SettingSection
+      title="Positioning"
+      description="How tag positions on the active map are computed. Lower Q or higher R smooths more and follows the tag more slowly."
+    >
+      {PARAMETERS.map((parameter) => {
+        const id = `settings-positioning-${parameter.name}`
+        const value =
+          draft[parameter.name] ??
+          savedParameter(config?.parameters, parameter.name) ??
+          parameter.fallback
+
+        return (
+          <SettingRow
+            key={parameter.name}
+            htmlFor={id}
+            label={
+              <>
+                {parameter.label}{' '}
+                <span className="font-mono text-muted-foreground tabular-nums">
+                  {value.toFixed(parameter.digits)}
+                </span>
+              </>
+            }
+          >
+            <SettingSlider
+              id={id}
+              label={parameter.description}
+              min={parameter.min}
+              max={parameter.max}
+              step={parameter.step}
+              value={value}
+              disabled={saving}
+              onChange={(next) => setDraft((current) => ({ ...current, [parameter.name]: next }))}
+              onCommit={(next) => save(parameter.name, next)}
+            />
+          </SettingRow>
+        )
+      })}
+      {configs.error || error ? (
+        <p role="alert" className="text-destructive">
+          {errorMessage(configs.error ?? error)}
+        </p>
+      ) : null}
     </SettingSection>
   )
 }
