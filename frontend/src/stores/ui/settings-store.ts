@@ -71,7 +71,7 @@ const DEFAULTS: Settings = {
     size: 32,
     anchorColor: 'blue',
     tagColor: 'violet',
-    contrastStroke: true,
+    contrastStroke: false,
     smoothTagMovement: false,
     tagTrail: false
   },
