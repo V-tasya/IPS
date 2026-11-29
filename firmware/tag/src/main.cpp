@@ -210,13 +210,10 @@ void loop()
         tasks.tick();
     }
 
-    if (network.isConnected() && mqtt.isConnected())
-    {
-        publishScanSnapshotTelemetry();
-        publishUWBRealtimeTelemetry();
-        publishServiceTelemetry();
-        publishBufferedUWBScanSnapshotsTelemetry();
-    }
+    publishScanSnapshotTelemetry();
+    publishUWBRealtimeTelemetry();
+    publishServiceTelemetry();
+    publishBufferedUWBScanSnapshotsTelemetry();
 
     TagLedState ledState = static_cast<TagLedState>(tasks.active());
     if (!network.isConnected() && (tasks.active() == TagTask::Idle || tasks.active() == TagTask::ServiceTelemetry || tasks.active() == TagTask::UWBRealtime))
@@ -234,7 +231,7 @@ void startScanSnapshotTask()
     taskContext.scanSnapshot.payload.scans.clear();
     taskContext.scanSnapshot.payloadReady = false;
     taskContext.scanSnapshot.done = false;
-    
+
     const uint64_t nowMs = times.getUnixMillis();
     taskContext.scanSnapshot.payload.macAddress = mac;
 
@@ -261,8 +258,8 @@ void processScanSnapshotTask()
         if (!watchdogExpired && !network.isBusy())
         {
             network.getScanWiFiNetworksAsyncResults();
-            const uint64_t nowMs = times.getUnixMillis(); 
-            if (network.scanWiFiNetworksAsync())          
+            const uint64_t nowMs = times.getUnixMillis();
+            if (network.scanWiFiNetworksAsync())
             {
                 taskContext.scanSnapshot.payload.timestamp = nowMs;
             }
@@ -515,7 +512,7 @@ void processServiceTelemetryTask()
 
     taskContext.serviceTelemetry.payload.type = "tag";
     taskContext.serviceTelemetry.payload.status = "active";
-    taskContext.serviceTelemetry.payload.errorCode = 0; //TODO: пока отключен
+    taskContext.serviceTelemetry.payload.errorCode = 0; // TODO: пока отключен
     taskContext.serviceTelemetry.payload.batteryLevel = 50;
     taskContext.serviceTelemetry.payloadReady = true;
     tasks.finish();
