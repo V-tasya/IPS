@@ -1,14 +1,14 @@
 name: Deploy
+run-name: Deploy ${{ inputs.commit || 'the newest master' }}
 
 on:
-  push:
-    branches: [master]
-    paths:
-      - 'backend/**'
-      - 'frontend/**'
-      - 'deploy/**'
-      - '.github/workflows/deploy.yml'
   workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit of master to deploy (hash). Empty deploys the newest one.
+        required: false
+        default: ''
+        type: string
 
 concurrency:
   group: deploy
@@ -21,15 +21,31 @@ jobs:
     steps:
       - name: Update and restart the stack over SSH
         uses: appleboy/ssh-action@v1.2.5
+        env:
+          DEPLOY_COMMIT: ${{ inputs.commit }}
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ubuntu
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           fingerprint: SHA256:8I/hEc9d19nnYiGLXFy2DPPBIa3/zeUH5kFTpNl1vGM
           command_timeout: 30m
+          envs: DEPLOY_COMMIT
           script: |
             set -euo pipefail
             cd /opt/ips/repo
             git fetch --prune origin master
-            git reset --hard origin/master
+            target=origin/master
+            if [ -n "${DEPLOY_COMMIT:-}" ]; then
+              if ! printf '%s' "$DEPLOY_COMMIT" | grep -Eq '^[0-9a-fA-F]{7,40}$'; then
+                echo "Not a commit hash: $DEPLOY_COMMIT" >&2
+                exit 1
+              fi
+              if ! git merge-base --is-ancestor "$DEPLOY_COMMIT" origin/master; then
+                echo "Commit $DEPLOY_COMMIT is not on master" >&2
+                exit 1
+              fi
+              target=$DEPLOY_COMMIT
+            fi
+            git reset --hard "$target"
+            echo "Deploying $(git rev-parse --short HEAD)"
             bash deploy/deploy.sh
