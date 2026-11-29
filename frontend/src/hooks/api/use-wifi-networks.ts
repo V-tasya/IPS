@@ -6,6 +6,7 @@ import {
   useRequestWifiScan,
   useSetScanConfig
 } from '@/api/generated/devices/devices'
+import type { DeviceResponse } from '@/api/generated/model'
 import { useGetWifiNetwork, useListWifiNetworks } from '@/api/generated/wifi-networks/wifi-networks'
 import { useActiveMap } from '@/hooks/api/use-maps'
 import { useWifiScanStore } from '@/stores/data/wifi-scan-store'
@@ -20,6 +21,17 @@ export function useWifiNetworks() {
   return useListWifiNetworks(map ? { map_id: map.id } : undefined, {
     query: {
       enabled: !maps.isPending,
+      refetchInterval: ({ state }) => (state.data === undefined ? false : SIGNAL_REFETCH_MS)
+    }
+  })
+}
+
+// The networks a tag can be told to scan: those of the map it is pinned to, or every known network
+// while it is not pinned, so a new tag can be set up right after its first scan.
+export function useTagWifiNetworks(device: DeviceResponse) {
+  const mapId = device.pinned_map_id
+  return useListWifiNetworks(mapId ? { map_id: mapId } : undefined, {
+    query: {
       refetchInterval: ({ state }) => (state.data === undefined ? false : SIGNAL_REFETCH_MS)
     }
   })

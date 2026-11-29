@@ -286,7 +286,6 @@ class PositioningService:
       device_id=device.id,
       type=message_type,
       reported_at=reported_at,
-      map_id=device.pinned_map_id,
     )
     await self.telemetry.add(message)
     await self.session.flush()
@@ -364,6 +363,9 @@ class PositioningService:
       saved_by_map=saved_by_map,
       anchor_heights_by_map=anchor_heights_by_map,
     )
+    # Without a position the scan still belongs to the map the tag is pinned to.
+    if not positions:
+      message.map_id = device.pinned_map_id
     await self.session.commit()
 
     if publish_positions:

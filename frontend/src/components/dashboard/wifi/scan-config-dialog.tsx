@@ -19,7 +19,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import {
   useScanConfig,
   useScanConfigMutation,
-  useWifiNetworks
+  useTagWifiNetworks
 } from '@/hooks/api/use-wifi-networks'
 import { wifiNetworkName } from '@/lib/wifi/networks'
 
@@ -151,13 +151,13 @@ function ScanConfigForm({
 }
 
 function ScanConfigContent({ device, onDone }: { device: DeviceResponse; onDone: () => void }) {
-  const networks = useWifiNetworks()
+  const networks = useTagWifiNetworks(device)
   const config = useScanConfig(device.id)
   const items = useMemo(() => {
     if (!networks.data || !config.data) {
       return undefined
     }
-    // Networks of the open map, plus the chosen ones seen only on other maps.
+    // The chosen networks stay listed even when they were seen only on other maps.
     const onMap = new Set(networks.data.map((network) => network.id))
     return [...networks.data, ...config.data.filter((network) => !onMap.has(network.id))]
   }, [config.data, networks.data])
@@ -167,7 +167,7 @@ function ScanConfigContent({ device, onDone }: { device: DeviceResponse; onDone:
       items={items}
       error={networks.error ?? config.error}
       errorTitle="Could not load Wi-Fi networks"
-      empty="No Wi-Fi networks scanned on this map yet. Scan with a tag pinned to it first."
+      empty="No Wi-Fi networks scanned yet. Scan with this tag first."
       onRetry={() => {
         void networks.refetch()
         void config.refetch()
