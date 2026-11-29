@@ -73,7 +73,12 @@ export function MapCanvas({
     >
       {visible.floorPlan ? <FloorPlanLayer image={image} theme={theme} world={world} /> : null}
       {(visible.heatmap || visible.channelHeatmap) && scanPoints.length > 0 ? (
-        <HeatmapLayer world={world} samples={heatmapSamples} inverted={visible.channelHeatmap} />
+        <HeatmapLayer
+          world={world}
+          samples={heatmapSamples}
+          inverted={visible.channelHeatmap}
+          opaque={!visible.floorPlan || !image}
+        />
       ) : null}
       {showScanPoints ? (
         <ScanPointsLayer

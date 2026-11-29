@@ -6,6 +6,8 @@ import {
   HEATMAP_INTENSITY_MIN,
   HEATMAP_OPACITY_MAX,
   HEATMAP_OPACITY_MIN,
+  HEATMAP_RADIUS_M_MAX,
+  HEATMAP_RADIUS_M_MIN,
   SCAN_POINT_SIZE_MAX,
   SCAN_POINT_SIZE_MIN
 } from '@/lib/heatmap/heatmap-limits'
@@ -36,6 +38,8 @@ type MarkerSettings = {
 type HeatmapSettings = {
   opacity: number
   intensity: number
+  // How far from a scan the heatmap reaches, in meters.
+  radiusM: number
   lowColor: MapColor
   highColor: MapColor
 }
@@ -79,7 +83,7 @@ const DEFAULTS: Settings = {
     tagTrail: false,
     macBadge: 'none'
   },
-  heatmap: { opacity: 0.4, intensity: 0.5, lowColor: 'red', highColor: 'green' },
+  heatmap: { opacity: 0.4, intensity: 0.5, radiusM: 3, lowColor: 'red', highColor: 'green' },
   scanPoints: { size: 4, color: 'slate' }
 }
 
@@ -115,6 +119,12 @@ function readHeatmap(value: unknown): HeatmapSettings {
       HEATMAP_INTENSITY_MIN,
       HEATMAP_INTENSITY_MAX,
       defaults.intensity
+    ),
+    radiusM: readNumberInRange(
+      raw.radiusM,
+      HEATMAP_RADIUS_M_MIN,
+      HEATMAP_RADIUS_M_MAX,
+      defaults.radiusM
     ),
     lowColor: readMapColor(raw.lowColor, defaults.lowColor),
     highColor: readMapColor(raw.highColor, defaults.highColor)

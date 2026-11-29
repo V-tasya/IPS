@@ -6,7 +6,8 @@ import { wifiNetworkLabel, wifiNetworkName, type WifiNetworkName } from '@/lib/w
 
 export type HeatmapInspectRow = WifiNetworkName & {
   id: string
-  rssi: number
+  // Null where the heatmap has no data: farther than its reach from every scan.
+  rssi: number | null
   selected: boolean
 }
 
@@ -19,7 +20,7 @@ type InspectContext = {
 function networkRow(
   { networks, selected }: InspectContext,
   network: WifiNetworkResponse,
-  rssi: number
+  rssi: number | null
 ): HeatmapInspectRow {
   return {
     id: network.id,
@@ -36,7 +37,8 @@ export function cursorInspectRows(
   samplesByNetwork: ReadonlyMap<string, RssiSample[]>,
   mergedSamples: RssiSample[],
   x: number,
-  y: number
+  y: number,
+  radius: number
 ): HeatmapInspectRow[] {
   const { networks, selected, showAll } = context
   if (!showAll && selected.length > 1) {
@@ -47,7 +49,7 @@ export function cursorInspectRows(
             id: selected[0].id,
             name: wifiNetworkLabel(selected[0]),
             detail: null,
-            rssi: rssiAt(mergedSamples, x, y),
+            rssi: rssiAt(mergedSamples, x, y, radius),
             selected: true
           }
         ]
@@ -55,7 +57,7 @@ export function cursorInspectRows(
 
   return (showAll ? networks : selected).flatMap((network) => {
     const samples = samplesByNetwork.get(network.id)
-    return samples ? [networkRow(context, network, rssiAt(samples, x, y))] : []
+    return samples ? [networkRow(context, network, rssiAt(samples, x, y, radius))] : []
   })
 }
 
@@ -69,7 +71,7 @@ export function scanInspectRows(
   })
 }
 
-export function channelInspectRow(channel: number, rssi: number): HeatmapInspectRow {
+export function channelInspectRow(channel: number, rssi: number | null): HeatmapInspectRow {
   return {
     id: channelReadingId(channel),
     name: `Channel ${channel}`,

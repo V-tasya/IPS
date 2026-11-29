@@ -33,12 +33,18 @@ export function HeatmapInspectList({
         >
           <NameWithDetail name={row.name} detail={row.detail} />
           <span className="flex items-center gap-1.5 font-mono tabular-nums">
-            <span
-              aria-hidden
-              className="size-2 rounded-full"
-              style={{ backgroundColor: rssiFill(row.rssi, low, high, intensity) }}
-            />
-            {formatDbm(row.rssi)}
+            {row.rssi === null ? (
+              <span className="font-sans text-muted-foreground">No data</span>
+            ) : (
+              <>
+                <span
+                  aria-hidden
+                  className="size-2 rounded-full"
+                  style={{ backgroundColor: rssiFill(row.rssi, low, high, intensity) }}
+                />
+                {formatDbm(row.rssi)}
+              </>
+            )}
           </span>
         </li>
       ))}

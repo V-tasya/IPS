@@ -13,6 +13,7 @@ import { useDeviceList } from '@/hooks/api/use-devices'
 import { useHeatmapInspect } from '@/hooks/map/use-heatmap-inspect'
 import { useImageSource } from '@/hooks/map/use-image-source'
 import { useMapDeviceInteraction } from '@/hooks/map/use-map-device-interaction'
+import { useMapExport } from '@/hooks/map/use-map-export'
 import type { MapGestureHandlers } from '@/hooks/map/use-map-gestures'
 import { useMapTools } from '@/hooks/map/use-map-tools'
 import { useMapViewport } from '@/hooks/map/use-map-viewport'
@@ -66,6 +67,7 @@ export function FloorPlanViewer({
   const interaction = useMapDeviceInteraction(view, viewport.centerOn, toWorld)
   const heatmap = useHeatmapInspect(view, cursorPoint)
   const startCalibration = useStartCalibration()
+  const exportMap = useMapExport(stageRef, view)
 
   if (source.kind === 'none') {
     return (
@@ -185,6 +187,7 @@ export function FloorPlanViewer({
         onZoomIn={() => viewport.zoomTowardCenter(1)}
         onZoomOut={() => viewport.zoomTowardCenter(-1)}
         onFit={viewport.fit}
+        onExport={imageShown ? () => void exportMap() : undefined}
         offsetRight={controlsOffsetRight}
       />
     </section>

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 
 import { DeviceType } from '@/api/generated/model'
+import { useActiveMap } from '@/hooks/api/use-maps'
 import { useMapDevices } from '@/hooks/map/use-map-devices'
 import { useMapLayers } from '@/hooks/map/use-map-layers'
 import {
@@ -10,7 +11,7 @@ import {
 } from '@/hooks/map/use-wifi-heatmap'
 import { useMediaQuery } from '@/hooks/ui/use-media-query'
 import { PHONE_MEDIA_QUERY } from '@/lib/breakpoints'
-import { rssiAt, type RssiSample } from '@/lib/heatmap/heatmap'
+import { heatmapRadius, rssiAt, type RssiSample } from '@/lib/heatmap/heatmap'
 import {
   channelInspectRow,
   channelScanRows,
@@ -58,6 +59,8 @@ export function useHeatmapInspect(view: MapView, cursorPoint: MapPoint | null) {
   const showAllNetworks = useHeatmapStore((state) => state.showAllNetworks)
   const dotSize = useSettingsStore((state) => state.scanPoints.size)
   const markerSize = useSettingsStore((state) => state.markers.size)
+  const radiusM = useSettingsStore((state) => state.heatmap.radiusM)
+  const { map } = useActiveMap()
   const devices = useMapDevices()
   const { networks, accessPoints } = useHeatmapNetworks()
   const channelMode = visible.channelHeatmap
@@ -69,6 +72,7 @@ export function useHeatmapInspect(view: MapView, cursorPoint: MapPoint | null) {
   const scanPoints = channelMode ? channelSamples : detected
   const worldWidth = view.world.width
   const worldHeight = view.world.height
+  const reach = heatmapRadius(radiusM, map, worldWidth)
 
   const inspect = useMemo(
     () => ({ networks, selected: accessPoints, showAll: showAllNetworks }),
@@ -97,14 +101,21 @@ export function useHeatmapInspect(view: MapView, cursorPoint: MapPoint | null) {
   const rowsAt = useCallback(
     (world: MapPoint): HeatmapInspectRow[] => {
       if (!channelMode) {
-        return cursorInspectRows(inspect, rssiSamplesByNetwork, rssiSamples, world.x, world.y)
+        return cursorInspectRows(
+          inspect,
+          rssiSamplesByNetwork,
+          rssiSamples,
+          world.x,
+          world.y,
+          reach
+        )
       }
 
       return rssiSamples.length > 0
-        ? [channelInspectRow(channel, rssiAt(rssiSamples, world.x, world.y))]
+        ? [channelInspectRow(channel, rssiAt(rssiSamples, world.x, world.y, reach))]
         : []
     },
-    [channel, channelMode, inspect, rssiSamples, rssiSamplesByNetwork]
+    [channel, channelMode, inspect, reach, rssiSamples, rssiSamplesByNetwork]
   )
 
   const cursorBox = useMemo((): HeatmapInspectTarget | null => {
