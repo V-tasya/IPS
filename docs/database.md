@@ -14,6 +14,7 @@ erDiagram
     VARCHAR_100 name
     device_type type
     INTEGER number
+    DOUBLE_PRECISION height_m
     TIMESTAMPTZ created_at
     TIMESTAMPTZ updated_at
   }
@@ -36,6 +37,7 @@ erDiagram
     UUID map_id FK
     DOUBLE_PRECISION x_m
     DOUBLE_PRECISION y_m
+    DOUBLE_PRECISION z_m
     TIMESTAMPTZ created_at
     TIMESTAMPTZ updated_at
   }

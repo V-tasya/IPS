@@ -1023,6 +1023,60 @@
         }
       }
     },
+    "/api/devices/{device_id}/height": {
+      "put": {
+        "tags": [
+          "devices"
+        ],
+        "summary": "Set Tag Height",
+        "description": "Set how high a tag is carried above the floor. Its next positions use it.",
+        "operationId": "set_tag_height",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagHeightUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/devices/{device_id}/placement": {
       "put": {
         "tags": [
@@ -1732,6 +1786,11 @@
           "type": {
             "$ref": "#/components/schemas/DeviceType"
           },
+          "height_m": {
+            "type": "number",
+            "title": "Height M",
+            "description": "Height of a tag above the floor in meters. An anchor's is `placement.z_m`."
+          },
           "placement": {
             "anyOf": [
               {
@@ -1776,6 +1835,7 @@
           "mac",
           "name",
           "type",
+          "height_m",
           "placement",
           "state",
           "last_seen_at",
@@ -2176,6 +2236,22 @@
         ],
         "title": "ScanConfigUpdate",
         "description": "The networks the tag scans from now on. An empty list removes the filter."
+      },
+      "TagHeightUpdate": {
+        "properties": {
+          "height_m": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Height M"
+          }
+        },
+        "type": "object",
+        "required": [
+          "height_m"
+        ],
+        "title": "TagHeightUpdate",
+        "description": "The height of a tag above the floor in meters."
       },
       "TagPositionResponse": {
         "properties": {

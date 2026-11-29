@@ -9,7 +9,9 @@ import {
   SetScanConfigBody,
   SetScanConfigParams,
   SetDevicePlacementBody,
-  SetDevicePlacementParams
+  SetDevicePlacementParams,
+  SetTagHeightBody,
+  SetTagHeightParams
 } from '@/api/generated/devices/devices.zod'
 import { SetAnchorHeightBody, SetAnchorHeightParams } from '@/api/generated/maps/maps.zod'
 import {
@@ -29,6 +31,7 @@ import {
   notAnAnchor,
   notATag,
   placementOutOfBounds,
+  tagHeightNotATag,
   wifiNetworkNotFound
 } from '@/mocks/http/errors'
 import { json, latency, noContent } from '@/mocks/http/responses'
@@ -127,6 +130,28 @@ export const deviceHandlers = [
     }
     db.devices.set(device.id, { ...device, placement })
     return json(placement)
+  }),
+
+  http.put(api('/devices/:device_id/height'), async ({ params, request }) => {
+    await latency()
+    const input = await validate({
+      params: { schema: SetTagHeightParams, value: params },
+      body: { schema: SetTagHeightBody, request }
+    })
+    if (!input.ok) {
+      return input.response
+    }
+
+    const device = db.devices.get(input.params.device_id)
+    if (!device) {
+      return deviceNotFound()
+    }
+    if (device.type !== DeviceType.tag) {
+      return tagHeightNotATag()
+    }
+    const updated = { ...device, height_m: input.body.height_m }
+    db.devices.set(device.id, updated)
+    return json(withDeviceState(updated))
   }),
 
   http.put(api('/maps/:map_id/anchor-height'), async ({ params, request }) => {

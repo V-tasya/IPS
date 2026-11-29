@@ -3,6 +3,7 @@ import { CopyableValue } from '@/components/dashboard/copyable-value'
 import { AnchorHeightItem } from '@/components/dashboard/devices/anchor-height-item'
 import { BatteryIndicator } from '@/components/dashboard/devices/battery-indicator'
 import { DeviceStatusDot } from '@/components/dashboard/devices/device-status-dot'
+import { TagHeightItem } from '@/components/dashboard/devices/tag-height-item'
 import { DetailItem, DetailList, SidebarRow } from '@/components/dashboard/sidebar/sidebar-row'
 import { TagWifiScan } from '@/components/dashboard/wifi/tag-wifi-scan'
 import { Button } from '@/components/ui/button'
@@ -49,6 +50,7 @@ export function DeviceRow({ device, onMap }: { device: DeviceResponse; onMap: bo
             placement={device.placement}
           />
         ) : null}
+        {device.type === DeviceType.tag ? <TagHeightItem device={device} /> : null}
         <DetailItem label="MAC">
           <CopyableValue value={formatMac(device.mac)} label="MAC address" />
         </DetailItem>

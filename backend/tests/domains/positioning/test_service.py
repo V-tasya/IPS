@@ -201,3 +201,62 @@ async def test_wifi_snapshot_records_positions_without_websocket_publication(mon
     scan_measurements=[],
     publish_positions=False,
   )
+
+
+@pytest.mark.asyncio
+async def test_trilateration_projects_distances_by_tag_and_anchor_heights() -> None:
+  now = datetime.now(UTC)
+  tag_device_id = uuid4()
+  map_id = uuid4()
+  map_ = Map(
+    id=map_id,
+    name="test-map",
+    meters_per_pixel=1.0,
+    image_width_px=10,
+    image_height_px=10,
+    image=b"",
+    image_media_type="image/png",
+  )
+  service = PositioningService(AsyncMock())
+  service.maps = StubMapRepository(map_)
+  service.positions = StubPositioningRepository(now)
+  service.configs = StubPositioningConfigRepository(AsyncMock())
+  # Anchors 3 m up, the tag 1 m up: every distance has a vertical part of 2 m.
+  floor_distances = {
+    "000000000001": 5.0,
+    "000000000002": math.sqrt(65),
+    "000000000003": math.sqrt(45),
+  }
+  measurements = [
+    UwbRanging(
+      anchor_mac=mac,
+      measured_at=now,
+      distance_m=math.hypot(distance, 2.0),
+      rssi_dbm=-60,
+      fpp_dbm=-60,
+    )
+    for mac, distance in floor_distances.items()
+  ]
+
+  positions = await service._save_trilaterated_positions(
+    message=TelemetryMessage(
+      id=uuid4(),
+      device_id=tag_device_id,
+      type=TelemetryMessageType.UWB,
+      reported_at=now,
+    ),
+    tag_device_id=tag_device_id,
+    measurements=measurements,
+    anchor_positions_by_map={
+      map_id: {
+        "000000000001": Position2D(0.0, 0.0),
+        "000000000002": Position2D(10.0, 0.0),
+        "000000000003": Position2D(0.0, 10.0),
+      }
+    },
+    anchor_heights_by_map={map_id: dict.fromkeys(floor_distances, 3.0)},
+    tag_height_m=1.0,
+  )
+
+  assert len(positions) == 1
+  assert (positions[0].x_m, positions[0].y_m) == pytest.approx((3.0, 4.0))

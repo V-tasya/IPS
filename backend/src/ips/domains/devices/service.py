@@ -8,6 +8,7 @@ from ips.domains.devices.errors import (
   DeviceNotFoundError,
   NotAnAnchorError,
   PlacementOutOfBoundsError,
+  TagHeightNotATagError,
 )
 from ips.domains.devices.models import (
   DEFAULT_ANCHOR_HEIGHT_M,
@@ -22,6 +23,7 @@ from ips.domains.devices.schemas import (
   AnchorPlacementUpsert,
   DeviceResponse,
   DeviceStatusResponse,
+  TagHeightUpdate,
 )
 from ips.domains.maps.errors import MapHasNoScaleError, MapNotFoundError
 from ips.domains.maps.repository import MapRepository
@@ -75,6 +77,14 @@ class DeviceService:
         setattr(placement, field, value)
     await self.session.commit()
     return AnchorPlacementResponse.model_validate(placement)
+
+  async def set_tag_height(self, device_id: UUID, data: TagHeightUpdate) -> DeviceResponse:
+    device = await self.find_device(device_id)
+    if device.type != DeviceType.TAG:
+      raise TagHeightNotATagError(device_id)
+    device.height_m = data.height_m
+    await self.session.commit()
+    return await self.get_device(device_id)
 
   async def set_anchor_height(self, map_id: UUID, data: AnchorHeightUpdate) -> None:
     if await self.maps.get(map_id) is None:
@@ -131,6 +141,7 @@ def device_response(
     mac=str(device.mac),
     name=device.name,
     type=device.type,
+    height_m=device.height_m,
     placement=AnchorPlacementResponse.model_validate(device.placement)
     if device.placement
     else None,

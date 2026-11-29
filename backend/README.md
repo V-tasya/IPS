@@ -115,11 +115,10 @@ The column is left out of the other queries, so listing maps does not load the f
 | `kalman_r`                     | 0.1     | Measurement noise, above 0. Higher smooths more                                 |
 | `kalman_reset_seconds`         | 5       | Start the filter again after this long without a position                       |
 | `max_trilateration_residual_m` | 2.0     | Drop a position whose largest weighted error is above this                      |
-| `tag_height_m`                 | 1.0     | Height of the tags above the floor                                              |
 | `nlos_threshold_db`            | 6       | An anchor whose RSSI exceeds its first path power by more than this is blocked |
 | `nlos_weight`                  | 0.3     | How much a blocked anchor counts, above 0 and up to 1                           |
 
-Each placement has a height `z_m` (0 m unless set). A measured distance is projected to the floor, `sqrt(d² − (z_anchor − tag_height_m)²)`, before the trilateration. `PUT /api/maps/{id}/anchor-height` sets one height for every anchor on the map.
+Each placement has a height `z_m` and each tag a height `height_m`, both 0 m unless set. A measured distance is projected to the floor, `sqrt(d² − (z_anchor − height_m)²)`, before the trilateration. `PUT /api/devices/{id}/height` sets the height of a tag. `PUT /api/maps/{id}/anchor-height` sets one height for every anchor on the map.
 
 ## Errors
 

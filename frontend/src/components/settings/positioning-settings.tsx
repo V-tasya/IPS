@@ -64,16 +64,6 @@ const PARAMETERS = [
     digits: 1
   },
   {
-    name: 'tag_height_m',
-    label: 'Tag height (m)',
-    description: 'Height of the tags above the floor',
-    min: 0,
-    max: 3,
-    step: 0.05,
-    fallback: 1,
-    digits: 2
-  },
-  {
     name: 'nlos_threshold_db',
     label: 'NLOS threshold (dB)',
     description: 'RSSI minus first path power above which an anchor counts as blocked',

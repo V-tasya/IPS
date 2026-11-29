@@ -49,10 +49,19 @@ class DeviceResponse(BaseModel):
   mac: str
   name: str
   type: DeviceType
+  height_m: float = Field(
+    description="Height of a tag above the floor in meters. An anchor's is `placement.z_m`."
+  )
   placement: AnchorPlacementResponse | None
   state: DeviceStatusResponse | None
   last_seen_at: datetime | None
   created_at: datetime
+
+
+class TagHeightUpdate(BaseModel):
+  """The height of a tag above the floor in meters."""
+
+  height_m: Height
 
 
 class AnchorHeightUpdate(BaseModel):

@@ -82,7 +82,6 @@ def tag_position_response(position: TagPosition) -> TagPositionResponse:
   return response
 
 
-DEFAULT_TAG_HEIGHT_M = 1.0
 DEFAULT_NLOS_THRESHOLD_DB = 6.0
 DEFAULT_NLOS_WEIGHT = 0.3
 
@@ -351,6 +350,7 @@ class PositioningService:
     positions = await self._save_trilaterated_positions(
       message=message,
       tag_device_id=device.id,
+      tag_height_m=device.height_m,
       measurements=measurements,
       anchor_positions_by_map=anchor_positions_by_map,
       saved_by_map=saved_by_map,
@@ -374,6 +374,7 @@ class PositioningService:
     anchor_positions_by_map: dict[UUID, dict[str, Position2D]],
     saved_by_map: dict[UUID, list[UwbMeasurementResponse]] | None = None,
     anchor_heights_by_map: dict[UUID, dict[str, float]] | None = None,
+    tag_height_m: float = 0.0,
   ) -> list[TagPositionResponse]:
     if not measurements:
       log.debug("trilateration_no_uwb_measurements", device_id=str(tag_device_id))
@@ -427,9 +428,6 @@ class PositioningService:
         parameters,
         "max_trilateration_residual_m",
         2.0,
-      )
-      tag_height_m = positive_positioning_parameter(
-        parameters, "tag_height_m", DEFAULT_TAG_HEIGHT_M
       )
       nlos_threshold_db = positive_positioning_parameter(
         parameters, "nlos_threshold_db", DEFAULT_NLOS_THRESHOLD_DB

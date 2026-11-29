@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 
 
 DEFAULT_ANCHOR_HEIGHT_M = 0.0
+DEFAULT_TAG_HEIGHT_M = 0.0
 
 
 class DeviceType(StrEnum):
@@ -31,6 +32,8 @@ class Device(Base):
   name: Mapped[str] = mapped_column(String(100), nullable=False)
   type: Mapped[DeviceType] = mapped_column(pg_enum(DeviceType, "device_type"))
   number: Mapped[int] = mapped_column(Integer, nullable=False)
+  # Only a tag uses it. An anchor's height belongs to its placement.
+  height_m: Mapped[float] = mapped_column(default=DEFAULT_TAG_HEIGHT_M)
   # Postgres deletes the placement together with the device (ON DELETE CASCADE),
   # so SQLAlchemy does not have to load it first.
   placement: Mapped["AnchorPlacement | None"] = relationship(

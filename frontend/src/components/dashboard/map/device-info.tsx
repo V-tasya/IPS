@@ -3,6 +3,7 @@ import { Move } from 'lucide-react'
 import { DeviceType, type DeviceResponse } from '@/api/generated/model'
 import { AnchorHeightItem } from '@/components/dashboard/devices/anchor-height-item'
 import { DeviceStatusDot } from '@/components/dashboard/devices/device-status-dot'
+import { TagHeightItem } from '@/components/dashboard/devices/tag-height-item'
 import { DetailItem, DetailList } from '@/components/dashboard/sidebar/sidebar-row'
 import {
   deviceStatusLabel,
@@ -50,6 +51,7 @@ export function DeviceInfo({
             placement={device.placement}
           />
         ) : null}
+        {device.type === DeviceType.tag ? <TagHeightItem device={device} /> : null}
         <DetailItem label="MAC">{formatMac(device.mac)}</DetailItem>
       </DetailList>
       {showDebugInfo && rangings.length > 0 ? (

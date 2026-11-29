@@ -6,7 +6,8 @@ import {
   useDeleteDevicePlacement,
   useGetDevice,
   useListDevices,
-  useSetDevicePlacement
+  useSetDevicePlacement,
+  useSetTagHeight
 } from '@/api/generated/devices/devices'
 import type { DeviceResponse } from '@/api/generated/model/deviceResponse'
 import type { DeviceType } from '@/api/generated/model/deviceType'
@@ -55,8 +56,19 @@ export function useDeviceMutations() {
   const deletePlacement = useDeleteDevicePlacement({
     mutation: { onSuccess: (_placement, variables) => refreshOne(variables.deviceId) }
   })
+  const setTagHeight = useSetTagHeight({
+    mutation: {
+      onSuccess: (updated) => {
+        queryClient.setQueriesData<DeviceResponse[]>(
+          { queryKey: getListDevicesQueryKey() },
+          (devices) => devices?.map((device) => (device.id === updated.id ? updated : device))
+        )
+        refreshOne(updated.id)
+      }
+    }
+  })
 
-  return { setPlacement, deletePlacement }
+  return { setPlacement, deletePlacement, setTagHeight }
 }
 
 export function useDevice(deviceId: string | null) {
