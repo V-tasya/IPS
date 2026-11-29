@@ -64,7 +64,9 @@ export function useMapExport(stageRef: RefObject<KonvaStage | null>, view: MapVi
     const title = [map?.name ?? 'Map', subject, date.toLocaleString()].filter(Boolean).join(' · ')
     try {
       const canvas = renderMapExport(stage, view, { title, legend })
-      await downloadCanvas(canvas, exportFileName([map?.name ?? 'map', subject ?? ''], date))
+      const fileName = exportFileName([map?.name ?? 'map', subject ?? ''], date)
+      await downloadCanvas(canvas, fileName)
+      toast.success(`Map exported as ${fileName}`)
     } catch (error) {
       toast.error(`Could not export the map: ${errorMessage(error)}`)
     }
