@@ -49,6 +49,8 @@ Run from `frontend/`:
 
 `pnpm generate` needs an OpenAPI spec (`ORVAL_SPEC` or `../backend/openapi.json`). Output goes to `src/api/generated/` and should not be edited by hand. It is not committed, so run `pnpm generate` after cloning and whenever the spec changes.
 
+The build keeps Vite's default target: Chrome and Edge 111, Firefox 114, Safari and iOS 16.4. Vite rewrites newer syntax but adds no polyfills, so code uses only browser APIs that Safari 16.4 has (no `URL.canParse` or `Object.groupBy`, for example).
+
 ## REST
 
 Domain data stays in the TanStack Query cache. The hooks in `src/hooks/api` call the Orval hooks and refresh the related queries after a mutation. The hooks in `src/hooks/map` join that data with the state of the map. `useSelectionStore` (`src/stores/data/selection-store.ts`) only remembers which map and which device are selected. Query parameters stay `snake_case` (`device_id`, `map_id`).

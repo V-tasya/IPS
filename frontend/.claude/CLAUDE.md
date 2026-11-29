@@ -14,6 +14,7 @@ React 19, TypeScript, Vite, Tailwind CSS v4, Shadcn UI (Radix), TanStack Router,
 
 - Oxfmt and Oxlint decide (`.oxfmtrc.json`, `.oxlintrc.json`): 2 spaces, no semicolons, single quotes in TS and double quotes in JSX, no trailing commas, width 100, sorted imports and Tailwind classes. Do not fight the formatter.
 - Filenames are kebab-case. Named function exports, no default exports. Import through `@/` (`src/`).
+- The build targets Safari 16.4 without polyfills: use only browser APIs Safari 16.4 has (not `URL.canParse`, `Object.groupBy`).
 - Hook files are `use-<name>.ts`. Props and state take the Orval models (`DeviceResponse`, `MapResponse`); do not define parallel types for API data.
 
 ## Do not edit
