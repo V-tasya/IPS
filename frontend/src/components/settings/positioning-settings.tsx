@@ -127,6 +127,15 @@ export function PositioningSettings() {
     return null
   }
 
+  const reset = () => {
+    if (config) {
+      updateConfig.mutate(
+        { mapId, configId: config.id, data: { parameters: {} } },
+        { onSuccess: () => toast.success('Positioning reset to the defaults') }
+      )
+    }
+  }
+
   const save = (name: ParameterName, value: number) => {
     const parameters = { ...config?.parameters, [name]: value }
     if (config) {
@@ -140,6 +149,17 @@ export function PositioningSettings() {
     <SettingSection
       title="Positioning"
       description="How tag positions on the active map are computed."
+      action={
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={saving || !config || Object.keys(config.parameters).length === 0}
+          onClick={reset}
+        >
+          Reset
+        </Button>
+      }
     >
       {PARAMETERS.map((parameter) => {
         const id = `settings-positioning-${parameter.name}`

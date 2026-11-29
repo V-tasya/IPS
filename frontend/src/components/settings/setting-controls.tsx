@@ -14,17 +14,22 @@ import { isMapColor, MAP_COLORS, type MapColor } from '@/lib/map/map-colors'
 export function SettingSection({
   title,
   description,
+  action,
   children
 }: {
   title: string
   description: string
+  action?: ReactNode
   children: ReactNode
 }) {
   return (
     <div className="space-y-4">
-      <div className="space-y-1">
-        <p className="font-medium">{title}</p>
-        <p className="text-muted-foreground">{description}</p>
+      <div className="flex items-start justify-between gap-4">
+        <div className="space-y-1">
+          <p className="font-medium">{title}</p>
+          <p className="text-muted-foreground">{description}</p>
+        </div>
+        {action}
       </div>
       {children}
     </div>
