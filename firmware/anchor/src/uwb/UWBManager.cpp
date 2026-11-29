@@ -10,23 +10,41 @@ namespace anchor
 
     UWBManager::UWBManager(Logger &logger, const MacAddress &mac) : common::UWBManager(logger, mac),
                                                                     uwbState(UWBAnchorRadioState::Idle),
-                                                                    scanSession(UWB_SCAN_SESSION_DURATION_MS),
-                                                                    rangingSession(UWB_RANGING_SESSION_DURATION_MS),
+                                                                    scanSession(UWB_SCAN_SESSION_TIMEOUT_MS),
+                                                                    discoveryReplyDelayUs(UWB_SCAN_REPLY_BASE_DELAY_US + ((mac.getShortMacAddress() % ANCHOR_UWB_SCAN_REPLY_SLOTS_COUNT) * UWB_SCAN_REPLY_STEP_US)),
+                                                                    timeDiscoveryReceived(0),
+                                                                    rangingSession(UWB_RANGING_SESSION_TIMEOUT_MS),
                                                                     rangingTagShortMacAddress(0),
                                                                     timePollReceived(0),
                                                                     timePollAckSent(0)
     {
     }
 
-    void UWBManager::transmitDiscoveryResp(byte tag_address[])
+    // void UWBManager::transmitDiscoveryResp(byte tag_address[])
+    // {
+    //     byte Resp[] = {DATA, SHORT_SRC_AND_DEST, DW1000NgRTLS::increaseSequenceNumber(), 0, 0, 0, 0, 0, 0, ACTIVITY_CONTROL, DISCOVERY_FINISHED, 0, 0, 0, 0, 0, 0, 0, 0};
+    //     DW1000Ng::getNetworkId(&Resp[3]);
+    //     memcpy(&Resp[5], tag_address, 2);
+    //     DW1000Ng::getDeviceAddress(&Resp[7]);
+    //     mac.getEUI64Bytes(&Resp[11]);
+    //     DW1000Ng::setTransmitData(Resp, sizeof(Resp));
+    //     DW1000Ng::startTransmit();
+    // }
+
+    void UWBManager::transmitDiscoveryResp(byte tag_address[], uint16_t reply_delay)
     {
+        byte futureTimeBytes[LENGTH_TIMESTAMP];
+        uint64_t timeRespFuture = timeDiscoveryReceived + DW1000NgTime::microsecondsToUWBTime(reply_delay);
+        DW1000NgUtils::writeValueToBytes(futureTimeBytes, timeRespFuture, LENGTH_TIMESTAMP);
+        DW1000Ng::setDelayedTRX(futureTimeBytes);
+
         byte Resp[] = {DATA, SHORT_SRC_AND_DEST, DW1000NgRTLS::increaseSequenceNumber(), 0, 0, 0, 0, 0, 0, ACTIVITY_CONTROL, DISCOVERY_FINISHED, 0, 0, 0, 0, 0, 0, 0, 0};
         DW1000Ng::getNetworkId(&Resp[3]);
         memcpy(&Resp[5], tag_address, 2);
         DW1000Ng::getDeviceAddress(&Resp[7]);
         mac.getEUI64Bytes(&Resp[11]);
         DW1000Ng::setTransmitData(Resp, sizeof(Resp));
-        DW1000Ng::startTransmit();
+        DW1000Ng::startTransmit(TransmitMode::DELAYED);
     }
 
     void UWBManager::transmitResponseToPoll(byte tag_short_address[], uint16_t reply_delay)
@@ -166,9 +184,12 @@ namespace anchor
             return buf; });
 
         uwbState = UWBAnchorRadioState::Idle;
+        timeDiscoveryReceived = 0;
         rangingTagShortMacAddress = 0;
-        rangingSession.reset();
+        timePollReceived = 0;
+        timePollAckSent = 0;
         scanSession.reset();
+        rangingSession.reset();
 
         common::UWBManager::reset();
         DW1000Ng::forceTRxOff();
@@ -180,6 +201,13 @@ namespace anchor
         common::UWBManager::begin();
         DW1000Ng::forceTRxOff();
         DW1000Ng::startReceive();
+
+        logger.log(LOG_DEBUG, [this]()
+                   { String128 buf;
+                        buf.add(F("(UWBManager::begin) Discovery reply delay: "));
+                        buf.add(discoveryReplyDelayUs);
+                        buf.add(F(" us"));
+                        return buf; });
 
         logger.log(LOG_INFO, [this]()
                    { return F("(UWBManager::begin) initialized."); });
@@ -238,6 +266,7 @@ namespace anchor
                     if (respData[9] == DISCOVERY_TAG_REQ)
                     {
                         scanSession.start();
+                        timeDiscoveryReceived = DW1000Ng::getReceiveTimestamp();
 
                         uint16_t requestingTagShortMacAddress = MacAddress::fromLEShortMacBytes(&respData[7]);
 
@@ -252,7 +281,7 @@ namespace anchor
                         scanSession.markPayloadReceived();
 
                         uwbState = UWBAnchorRadioState::TransmittingDiscoveryResp;
-                        transmitDiscoveryResp(&respData[7]);
+                        transmitDiscoveryResp(&respData[7], discoveryReplyDelayUs);
                         break;
                     }
 
@@ -293,7 +322,7 @@ namespace anchor
                                         return buf; });
 
                         uwbState = UWBAnchorRadioState::TransmittingPollAck;
-                        transmitResponseToPoll(&respData[7], UWB_REPLY_DELAY_US);
+                        transmitResponseToPoll(&respData[7], UWB_RANGING_REPLY_DELAY_US);
                         break;
                     }
                 }
@@ -314,6 +343,8 @@ namespace anchor
                                             buf.add(MacAddress::getShortMacStr(rangingTagShortMacAddress));
                                             buf.add(F("'"));
                                             return buf; });
+
+                            DW1000Ng::startReceive();
                             break;
                         }
 
@@ -357,8 +388,13 @@ namespace anchor
                     }
                 }
                 default:
+                    DW1000Ng::startReceive();
                     break;
                 }
+            }
+            else
+            {
+                DW1000Ng::startReceive();
             }
         }
 

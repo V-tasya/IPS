@@ -12,40 +12,48 @@
 #include "common/include/types/MacAddress.h"
 #include "common/include/uwb/UWBExchangeSession.h"
 
-#ifndef PIN_RST
-#define PIN_RST 9
+#ifndef UWB_RST_PIN
+#error "UWB_RST_PIN must be defined in platformio.ini"
 #endif
 
-#ifndef PIN_IRQ
-#define PIN_IRQ 2
+#ifndef UWB_IRQ_PIN
+#error "UWB_IRQ_PIN must be defined in platformio.ini"
 #endif
 
-#ifndef PIN_SS
-#define PIN_SS SS
+#ifndef UWB_SS_PIN
+#error "UWB_SS_PIN must be defined in platformio.ini"
 #endif
 
-#ifndef NET_ID
-#define NET_ID 10
+#ifndef UWB_NET_ID
+#error "UWB_NET_ID must be defined in platformio.ini"
 #endif
 
-#ifndef ANTEN_DELAY
-#define ANTEN_DELAY 16436
+#ifndef UWB_ANTENNA_DELAY
+#error "UWB_ANTENNA_DELAY must be defined in platformio.ini"
 #endif
 
-#ifndef UWB_RECONNECT_INTERVAL_MS
-#define UWB_RECONNECT_INTERVAL_MS 4000
+#ifndef UWB_WATCHDOG_TIMEOUT_MS
+#error "UWB_WATCHDOG_TIMEOUT_MS must be defined in platformio.ini"
 #endif
 
-#ifndef UWB_REPLY_DELAY_US
-#define UWB_REPLY_DELAY_US 3000
+#ifndef UWB_RANGING_REPLY_DELAY_US
+#error "UWB_RANGING_REPLY_DELAY_US must be defined in platformio.ini"
 #endif
 
-#ifndef UWB_SCAN_SESSION_DURATION_MS
-#define UWB_SCAN_SESSION_DURATION_MS 1000
+#ifndef UWB_SCAN_REPLY_BASE_DELAY_US
+#error "UWB_SCAN_REPLY_BASE_DELAY_US must be defined in platformio.ini"
 #endif
 
-#ifndef UWB_RANGING_SESSION_DURATION_MS
-#define UWB_RANGING_SESSION_DURATION_MS 1000
+#ifndef UWB_SCAN_REPLY_STEP_US
+#error "UWB_SCAN_REPLY_STEP_US must be defined in platformio.ini"
+#endif
+
+#ifndef UWB_SCAN_SESSION_TIMEOUT_MS
+#error "UWB_SCAN_SESSION_TIMEOUT_MS must be defined in platformio.ini"
+#endif
+
+#ifndef UWB_RANGING_SESSION_TIMEOUT_MS
+#error "UWB_RANGING_SESSION_TIMEOUT_MS must be defined in platformio.ini"
 #endif
 
 namespace common
@@ -61,31 +69,18 @@ namespace common
         // Activity codes
         inline constexpr static byte DISCOVERY_FINISHED = 0x03;
 
-        // inline constexpr static device_configuration_t DEFAULT_CONFIG = { // Speed mode
-        //     false,
-        //     true,
-        //     false,
-        //     true,
-        //     true,
-        //     SFDMode::STANDARD_SFD,
-        //     Channel::CHANNEL_5,
-        //     DataRate::RATE_6800KBPS,
-        //     PulseFrequency::FREQ_64MHZ,
-        //     PreambleLength::LEN_128,
-        //     PreambleCode::CODE_3};
-
         inline constexpr static device_configuration_t DEFAULT_CONFIG = {
-            false,
-            true,
-            false,
-            true,
-            true,
-            SFDMode::STANDARD_SFD,
-            Channel::CHANNEL_5,
-            DataRate::RATE_110KBPS,
+            false,                   // extendedFrameLength
+            true,                    // receiverAutoReenable
+            true,                   // smartPower
+            true,                    // frameCheck
+            false,                   // nlos
+            SFDMode::STANDARD_SFD,   
+            Channel::CHANNEL_5,    
+            DataRate::RATE_6800KBPS, 
             PulseFrequency::FREQ_64MHZ,
-            PreambleLength::LEN_1024,
-            PreambleCode::CODE_3};
+            PreambleLength::LEN_256, 
+            PreambleCode::CODE_9};
 
         inline constexpr static interrupt_configuration_t DEFAULT_INTERRUPT_CONFIG = {
             true,
@@ -107,7 +102,7 @@ namespace common
 
         inline static boolean sentAck = false;
         inline static boolean receivedAck = false;
-        
+
         inline static volatile boolean interruptFlag = false;
 
         using UWBExchangeSession = common::UWBExchangeSession;
@@ -115,7 +110,7 @@ namespace common
 
         Logger &logger;
         const MacAddress &mac;
-        GTimer<millis> uwbReconnectTimer;
+        GTimer<millis> watchdogTimer;
 
         UWBManager(Logger &logger, const MacAddress &mac);
 

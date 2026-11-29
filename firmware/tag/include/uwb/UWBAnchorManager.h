@@ -4,8 +4,8 @@
 #include <array>
 #include "MacAddress.h"
 
-#ifndef UWB_ANCHOR_MANAGER_MAX_ANCHORS
-#define UWB_ANCHOR_MANAGER_MAX_ANCHORS 10
+#ifndef TAG_UWB_ANCHORS_MAX
+#error "TAG_UWB_ANCHORS_MAX must be defined in platformio.ini"
 #endif
 
 class UWBAnchorManager
@@ -20,8 +20,8 @@ public:
 
     UWBAnchorManager(uint8_t maxErrorsCount, uint8_t minRequiredCount);
 
-    using iterator = std::array<AnchorInfo, UWB_ANCHOR_MANAGER_MAX_ANCHORS>::iterator;
-    using const_iterator = std::array<AnchorInfo, UWB_ANCHOR_MANAGER_MAX_ANCHORS>::const_iterator;
+    using iterator = std::array<AnchorInfo, TAG_UWB_ANCHORS_MAX>::iterator;
+    using const_iterator = std::array<AnchorInfo, TAG_UWB_ANCHORS_MAX>::const_iterator;
 
     bool create(const byte eui64Bytes[]);
     bool update(uint16_t shortMacAddress);
@@ -43,7 +43,7 @@ public:
     bool exists(uint16_t shortMacAddress) const;
 
 private:
-    std::array<AnchorInfo, UWB_ANCHOR_MANAGER_MAX_ANCHORS> anchors;
+    std::array<AnchorInfo, TAG_UWB_ANCHORS_MAX> anchors;
     uint8_t maxErrorsCount;
     uint8_t minRequiredCount;
     size_t activeCount;

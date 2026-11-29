@@ -15,7 +15,7 @@ namespace common
     class UWBExchangeSession
     {
     public:
-        explicit UWBExchangeSession(uint32_t sessionDurationMs);
+        explicit UWBExchangeSession(uint32_t sessionTimeoutMs);
 
         bool start();
         void markPayloadReceived();
