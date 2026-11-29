@@ -55,6 +55,7 @@ enum class TagTask : uint8_t
 enum class TagLedState : uint8_t
 {
     NoNetwork = static_cast<uint8_t>(TagTask::Count),
+    NoMQTT,
     Count
 };
 
@@ -65,12 +66,14 @@ struct TaskContext
         GTimer<millis> triggerTimer{TAG_UWB_REALTIME_INTERVAL_MS, false, GTMode::Interval};
         GTimer<millis> watchdogTimer{TAG_UWB_REALTIME_TIMEOUT_MS, false, GTMode::Overflow};
         UWBRealtimeTelemetryDTO payload;
+        bool payloadReady = false;
     } uwbRealtime;
 
     struct
     {
         GTimer<millis> triggerTimer{TAG_SERVICE_TELEMETRY_INTERVAL_MS, false, GTMode::Interval};
         ServiceTelemetryDTO payload;
+        bool payloadReady = false;
     } serviceTelemetry;
 
     struct
@@ -78,6 +81,8 @@ struct TaskContext
         common::utils::LatchFlag triggerFlag;
         GTimer<millis> watchdogTimer{TAG_SCAN_SNAPSHOT_TIMEOUT_MS, false, GTMode::Overflow};
         ScanSnapshotTelemetryDTO payload;
+        bool payloadReady = false;
+        bool done = false;
     } scanSnapshot;
 
     struct
@@ -88,28 +93,22 @@ struct TaskContext
 
     struct
     {
-
-        uint64_t startTimeMs = 0;
         uButton triggerBtn{USER_SCAN_BUTTON_PIN};
         GTimer<millis> watchdogTimer{TAG_UWB_SCAN_SNAPSHOT_TIMEOUT_MS, false, GTMode::Overflow};
+        UWBScanSnapshotTelemetryDTO payload;
 
         struct
         {
             uint64_t startTimeMs = 0;
-            gtl::stack_static<UWBScanSnapshotItemDTO, TAG_UWB_SCAN_SNAPSHOT_UWB_ITEMS_MAX> items;
         } uwb;
 
         struct
         {
             uint64_t startTimeMs = 0;
-            gtl::stack_static<WiFiScanSnapshotItemDTO, TAG_UWB_SCAN_SNAPSHOT_WIFI_ITEMS_MAX> items;
-        } wifi;
-    } uwbScanSnapshot;
-};
+        } scans;
 
-struct TelemetryBuffers
-{
-    gtl::fifo_static<UWBScanSnapshotTelemetryDTO, TAG_UWB_SCAN_SNAPSHOT_BUFFER_SIZE> uwbScanSnapshots;
+        gtl::fifo_static<UWBScanSnapshotTelemetryDTO, TAG_UWB_SCAN_SNAPSHOT_BUFFER_SIZE> uwbScanSnapshots;
+    } uwbScanSnapshot;
 };
 
 Logger &logger = Logger::init();
@@ -122,38 +121,42 @@ tag::MQTTManager &mqtt = tag::MQTTManager::init(logger, mac);
 tag::UWBManager &uwb = tag::UWBManager::init(logger, mac);
 
 TaskContext taskContext;
-TelemetryBuffers telemetryBuffers;
 common::TaskRunner<TagTask> tasks{TagTask::Idle};
 
 void startUWBRealtimeTask();
 void processUWBRealtimeTask();
+void publishUWBRealtimeTelemetry();
 
 void startScanSnapshotTask();
 void processScanSnapshotTask();
+void publishScanSnapshotTelemetry();
 
 void startUWBScanSnapshotTask();
 void processUWBScanSnapshotTask();
-
-void startScanConfigTask();
-void processScanConfigTask();
+void publishBufferedUWBScanSnapshotsTelemetry();
 
 void startServiceTelemetryTask();
 void processServiceTelemetryTask();
+void publishServiceTelemetry();
 
-void publishBufferedUWBScanSnapshots();
+void startScanConfigTask();
+void processScanConfigTask();
 
 void setup()
 {
     Serial.begin(115200);
     delay(1000);
 
+    led.setBrightness(80);
     led.registerState(static_cast<TagLedState>(TagLedState::NoNetwork), LedColor::RED, LedMode::SOLID);
     led.registerState(static_cast<TagLedState>(TagTask::Idle), LedColor::GREEN, LedMode::SOLID);
     led.registerState(static_cast<TagLedState>(TagTask::UWBRealtime), LedColor::GREEN, LedMode::SOLID);
     led.registerState(static_cast<TagLedState>(TagTask::ServiceTelemetry), LedColor::GREEN, LedMode::SOLID);
 
-    led.registerState(static_cast<TagLedState>(TagTask::ScanSnapshot), LedColor::CYAN, LedMode::BLINK, 250);
     led.registerState(static_cast<TagLedState>(TagTask::UWBScanSnapshot), LedColor::YELLOW, LedMode::BLINK, 120);
+
+    led.registerState(static_cast<TagLedState>(TagTask::ScanSnapshot), {LedColor::CYAN, LedMode::BLINK, 120}, {LedColor::GREEN, LedMode::BLINK, 120}, {LedColor::RED, LedMode::BLINK, 120});
+    // led.registerState(static_cast<TagLedState>(TagTask::UWBScanSnapshot), {LedColor::YELLOW, LedMode::BLINK, 120}, {LedColor::GREEN, LedMode::SOLID}, {LedColor::RED, LedMode::SOLID});
 
     tasks.registerTask(TagTask::UWBRealtime, []()
                        { return taskContext.uwbRealtime.triggerTimer.tick(); }, startUWBRealtimeTask, processUWBRealtimeTask, {true});
@@ -164,7 +167,7 @@ void setup()
 
     tasks.registerTask(
         TagTask::UWBScanSnapshot, []()
-        { taskContext.uwbScanSnapshot.triggerBtn.tick(); return taskContext.uwbScanSnapshot.triggerBtn.click(); }, startUWBScanSnapshotTask, processUWBScanSnapshotTask);
+        { taskContext.uwbScanSnapshot.triggerBtn.tick(); return taskContext.uwbScanSnapshot.triggerBtn.click(); }, startUWBScanSnapshotTask, processUWBScanSnapshotTask, {true});
 
     tasks.registerTask(
         TagTask::ScanConfig, []()
@@ -188,8 +191,8 @@ void setup()
     network.begin();
     mqtt.begin();
 
-    // taskContext.uwbRealtime.triggerTimer.start();
-    // taskContext.serviceTelemetry.triggerTimer.start();
+    taskContext.uwbRealtime.triggerTimer.start();
+    taskContext.serviceTelemetry.triggerTimer.start();
 }
 
 void loop()
@@ -207,9 +210,12 @@ void loop()
         tasks.tick();
     }
 
-        if (network.isConnected() && mqtt.isConnected())
+    if (network.isConnected() && mqtt.isConnected())
     {
-        publishBufferedUWBScanSnapshots();
+        publishScanSnapshotTelemetry();
+        publishUWBRealtimeTelemetry();
+        publishServiceTelemetry();
+        publishBufferedUWBScanSnapshotsTelemetry();
     }
 
     TagLedState ledState = static_cast<TagLedState>(tasks.active());
@@ -222,22 +228,17 @@ void loop()
     led.tick();
 }
 
-void publishBufferedUWBScanSnapshots()
-{
-    while (!telemetryBuffers.uwbScanSnapshots.isEmpty())
-    {
-        UWBScanSnapshotTelemetryDTO &payload = telemetryBuffers.uwbScanSnapshots.read();
-        mqtt.publishUWBScanSnapshotTelemetry(payload);
-    }
-}
-
 void startScanSnapshotTask()
 {
     taskContext.scanSnapshot.watchdogTimer.start();
+    taskContext.scanSnapshot.payload.scans.clear();
+    taskContext.scanSnapshot.payloadReady = false;
+    taskContext.scanSnapshot.done = false;
+    
     const uint64_t nowMs = times.getUnixMillis();
     taskContext.scanSnapshot.payload.macAddress = mac;
 
-    if (network.scanWiFiNetworksAsync(false))
+    if (network.scanWiFiNetworksAsync())
     {
         taskContext.scanSnapshot.payload.timestamp = nowMs;
     }
@@ -246,37 +247,51 @@ void startScanSnapshotTask()
 void processScanSnapshotTask()
 {
     const bool watchdogExpired = taskContext.scanSnapshot.watchdogTimer.tick();
-    const ScanState scanState = network.getScanState();
 
-    if (scanState == ScanState::COMPLETED)
+    if (network.getScanState() == ScanState::COMPLETED)
     {
         const auto &networksFound = network.getScanWiFiNetworksAsyncResults();
-        if (network.isConnected() && mqtt.isConnected())
-        {
-            taskContext.scanSnapshot.payload.scans = networksFound;
-            mqtt.publishScanSnapshotTelemetry(taskContext.scanSnapshot.payload);
-        }
-        taskContext.scanSnapshot.watchdogTimer.stop();
-        tasks.finish();
+        taskContext.scanSnapshot.payload.scans = networksFound;
+        taskContext.scanSnapshot.payloadReady = true;
+        taskContext.scanSnapshot.done = true;
+        led.complete();
     }
-    else if (scanState == ScanState::FAILED)
+    else if (!taskContext.scanSnapshot.done && (network.getScanState() == ScanState::FAILED || network.getScanState() == ScanState::IDLE))
     {
-        network.getScanWiFiNetworksAsyncResults();
-
         if (!watchdogExpired && !network.isBusy())
         {
-            const uint64_t nowMs = times.getUnixMillis();
-            if (network.scanWiFiNetworksAsync(false))
+            network.getScanWiFiNetworksAsyncResults();
+            const uint64_t nowMs = times.getUnixMillis(); 
+            if (network.scanWiFiNetworksAsync())          
             {
                 taskContext.scanSnapshot.payload.timestamp = nowMs;
             }
         }
+        else if (watchdogExpired && !network.isBusy())
+        {
+            network.getScanWiFiNetworksAsyncResults();
+            led.failed();
+        }
     }
 
-    if (watchdogExpired && !network.isBusy())
+    if (!led.isShowingResult() && (taskContext.scanSnapshot.done || (watchdogExpired && !network.isBusy())))
     {
         taskContext.scanSnapshot.watchdogTimer.stop();
         tasks.finish();
+    }
+}
+
+void publishScanSnapshotTelemetry()
+{
+    if (!taskContext.scanSnapshot.payloadReady)
+    {
+        return;
+    }
+
+    if (network.isConnected() && mqtt.isConnected())
+    {
+        mqtt.publishScanSnapshotTelemetry(taskContext.scanSnapshot.payload);
+        taskContext.scanSnapshot.payloadReady = false;
     }
 }
 
@@ -321,11 +336,10 @@ void processUWBRealtimeTask()
     if (uwb.getRangingState() == UWBRangingState::Completed)
     {
         const auto &results = uwb.getRangingAsyncResults();
-        if (results.length() >= uwb.getMinRequiredAnchors() &&
-            network.isConnected() && mqtt.isConnected())
+        if (results.length() >= uwb.getMinRequiredAnchors())
         {
             taskContext.uwbRealtime.payload.anchors = results;
-            mqtt.publishUWBRealtimeTelemetry(taskContext.uwbRealtime.payload);
+            taskContext.uwbRealtime.payloadReady = true;
         }
 
         taskContext.uwbRealtime.watchdogTimer.stop();
@@ -353,17 +367,39 @@ void processUWBRealtimeTask()
     {
         taskContext.uwbRealtime.watchdogTimer.stop();
         tasks.finish();
+    } // TODO проверить тут как работает uwbCycled
+}
+
+void publishUWBRealtimeTelemetry()
+{
+    if (!taskContext.uwbRealtime.payloadReady)
+    {
+        return;
     }
+
+    if (network.isConnected() && mqtt.isConnected())
+    {
+        mqtt.publishUWBRealtimeTelemetry(taskContext.uwbRealtime.payload);
+    }
+
+    taskContext.uwbRealtime.payloadReady = false;
 }
 
 void startUWBScanSnapshotTask()
 {
+    if (!network.hasScanParam())
+    {
+        tasks.finish();
+        return;
+    } // TODO: сделать так чтобы ошибка эта покызывалась светодиодом
+
     const uint64_t nowMs = times.getUnixMillis();
 
-    taskContext.uwbScanSnapshot.startTimeMs = nowMs;
+    taskContext.uwbScanSnapshot.payload.timestamp = nowMs;
+    taskContext.uwbScanSnapshot.payload.macAddress = mac;
     taskContext.uwbScanSnapshot.watchdogTimer.start();
-    taskContext.uwbScanSnapshot.uwb.items.clear();
-    taskContext.uwbScanSnapshot.wifi.items.clear();
+    taskContext.uwbScanSnapshot.payload.uwb.clear();
+    taskContext.uwbScanSnapshot.payload.scans.clear();
 
     const bool uwbStarted = uwb.isValidAnchors()
                                 ? uwb.startRangingAnchorsAsync()
@@ -373,9 +409,9 @@ void startUWBScanSnapshotTask()
         taskContext.uwbScanSnapshot.uwb.startTimeMs = nowMs;
     }
 
-    if (network.scanWiFiNetworksAsync(true))
+    if (network.scanWiFiNetworksFilteredAsync())
     {
-        taskContext.uwbScanSnapshot.wifi.startTimeMs = nowMs;
+        taskContext.uwbScanSnapshot.scans.startTimeMs = nowMs;
     }
 }
 
@@ -392,12 +428,10 @@ void processUWBScanSnapshotTask()
     if (uwb.getRangingState() == UWBRangingState::Completed)
     {
         const auto &results = uwb.getRangingAsyncResults();
-        if (results.length() >= uwb.getMinRequiredAnchors() &&
-            taskContext.uwbScanSnapshot.uwb.items.canAdd())
+        if (results.length() >= uwb.getMinRequiredAnchors() && taskContext.uwbScanSnapshot.payload.uwb.canAdd())
         {
-            const uint64_t offsetMs = taskContext.uwbScanSnapshot.uwb.startTimeMs -
-                                      taskContext.uwbScanSnapshot.startTimeMs;
-            taskContext.uwbScanSnapshot.uwb.items.push(UWBScanSnapshotItemDTO(offsetMs, results));
+            const uint64_t offsetMs = taskContext.uwbScanSnapshot.uwb.startTimeMs - taskContext.uwbScanSnapshot.payload.timestamp;
+            taskContext.uwbScanSnapshot.payload.uwb.push(UWBScanSnapshotItemDTO(offsetMs, results));
         }
         uwbCycleFinished = true;
     }
@@ -410,11 +444,10 @@ void processUWBScanSnapshotTask()
     if (network.getScanState() == ScanState::COMPLETED)
     {
         const auto &networksFound = network.getScanWiFiNetworksAsyncResults();
-        if (taskContext.uwbScanSnapshot.wifi.items.canAdd())
+        if (taskContext.uwbScanSnapshot.payload.scans.canAdd())
         {
-            const uint64_t offsetMs = taskContext.uwbScanSnapshot.wifi.startTimeMs -
-                                      taskContext.uwbScanSnapshot.startTimeMs;
-            taskContext.uwbScanSnapshot.wifi.items.push(WiFiScanSnapshotItemDTO(offsetMs, networksFound));
+            const uint64_t offsetMs = taskContext.uwbScanSnapshot.scans.startTimeMs - taskContext.uwbScanSnapshot.payload.timestamp;
+            taskContext.uwbScanSnapshot.payload.scans.push(WiFiScanSnapshotItemDTO(offsetMs, networksFound));
         }
     }
     else if (network.getScanState() == ScanState::FAILED)
@@ -422,7 +455,7 @@ void processUWBScanSnapshotTask()
         network.getScanWiFiNetworksAsyncResults();
     }
 
-    const bool isUwbFull = common::utils::isStackStaticFull(taskContext.uwbScanSnapshot.uwb.items);
+    const bool isUwbFull = common::utils::isStackStaticFull(taskContext.uwbScanSnapshot.payload.uwb);
     if (!watchdogExpired && !uwb.isBusy() && !isUwbFull)
     {
         const bool started = !uwb.isValidAnchors()
@@ -434,12 +467,12 @@ void processUWBScanSnapshotTask()
         }
     }
 
-    const bool isWifiFull = common::utils::isStackStaticFull(taskContext.uwbScanSnapshot.wifi.items);
+    const bool isWifiFull = common::utils::isStackStaticFull(taskContext.uwbScanSnapshot.payload.scans);
     if (!watchdogExpired && !network.isBusy() && !isWifiFull)
     {
-        if (network.scanWiFiNetworksAsync(true))
+        if (network.scanWiFiNetworksFilteredAsync())
         {
-            taskContext.uwbScanSnapshot.wifi.startTimeMs = times.getUnixMillis();
+            taskContext.uwbScanSnapshot.scans.startTimeMs = times.getUnixMillis();
         }
     }
 
@@ -449,21 +482,25 @@ void processUWBScanSnapshotTask()
     if (isSnapshotFull || canFinishByTimeout)
     {
         const bool hasData =
-            !common::utils::isStackStaticEmpty(taskContext.uwbScanSnapshot.uwb.items) ||
-            !common::utils::isStackStaticEmpty(taskContext.uwbScanSnapshot.wifi.items);
+            !common::utils::isStackStaticEmpty(taskContext.uwbScanSnapshot.payload.uwb) &&
+            !common::utils::isStackStaticEmpty(taskContext.uwbScanSnapshot.payload.scans);
 
         if (hasData)
         {
-            telemetryBuffers.uwbScanSnapshots.write(
-                UWBScanSnapshotTelemetryDTO(
-                    mac,
-                    taskContext.uwbScanSnapshot.startTimeMs,
-                    taskContext.uwbScanSnapshot.uwb.items,
-                    taskContext.uwbScanSnapshot.wifi.items));
+            taskContext.uwbScanSnapshot.uwbScanSnapshots.write(taskContext.uwbScanSnapshot.payload);
         }
 
         taskContext.uwbScanSnapshot.watchdogTimer.stop();
         tasks.finish();
+    }
+}
+
+void publishBufferedUWBScanSnapshotsTelemetry()
+{
+    while (!taskContext.uwbScanSnapshot.uwbScanSnapshots.isEmpty())
+    {
+        UWBScanSnapshotTelemetryDTO &payload = taskContext.uwbScanSnapshot.uwbScanSnapshots.read();
+        mqtt.publishUWBScanSnapshotTelemetry(payload);
     }
 }
 
@@ -475,23 +512,36 @@ void startServiceTelemetryTask()
 
 void processServiceTelemetryTask()
 {
+
+    taskContext.serviceTelemetry.payload.type = "tag";
+    taskContext.serviceTelemetry.payload.status = "active";
+    taskContext.serviceTelemetry.payload.errorCode = 0; //TODO: пока отключен
+    taskContext.serviceTelemetry.payload.batteryLevel = 50;
+    taskContext.serviceTelemetry.payloadReady = true;
+    tasks.finish();
+}
+
+void publishServiceTelemetry()
+{
+    if (!taskContext.serviceTelemetry.payloadReady)
+    {
+        return;
+    }
+
     if (network.isConnected() && mqtt.isConnected())
     {
-        taskContext.serviceTelemetry.payload.type = "tag";
-        taskContext.serviceTelemetry.payload.status = "active";
-        taskContext.serviceTelemetry.payload.errorCode = 0;
-        taskContext.serviceTelemetry.payload.batteryLevel = 85;
         mqtt.publishServiceTelemetry(taskContext.serviceTelemetry.payload);
     }
-    tasks.finish();
+
+    taskContext.serviceTelemetry.payloadReady = false;
 }
 
 void startScanConfigTask()
 {
+    network.setScanParam(taskContext.scanConfig.configs);
+    tasks.finish();
 }
 
 void processScanConfigTask()
 {
-    network.setScanParam(taskContext.scanConfig.configs);
-    tasks.finish(); // TODO move in startScanConfigTask
 }

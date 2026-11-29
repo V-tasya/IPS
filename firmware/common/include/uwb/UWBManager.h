@@ -69,31 +69,18 @@ namespace common
         // Activity codes
         inline constexpr static byte DISCOVERY_FINISHED = 0x03;
 
-        // inline constexpr static device_configuration_t DEFAULT_CONFIG = { // Speed mode
-        //     false,
-        //     true,
-        //     false,
-        //     true,
-        //     true,
-        //     SFDMode::STANDARD_SFD,
-        //     Channel::CHANNEL_5,
-        //     DataRate::RATE_6800KBPS,
-        //     PulseFrequency::FREQ_64MHZ,
-        //     PreambleLength::LEN_128,
-        //     PreambleCode::CODE_3};
-
         inline constexpr static device_configuration_t DEFAULT_CONFIG = {
-            false,
-            true,
-            false,
-            true,
-            true,
-            SFDMode::STANDARD_SFD,
-            Channel::CHANNEL_5,
-            DataRate::RATE_110KBPS,
+            false,                   // extendedFrameLength
+            true,                    // receiverAutoReenable
+            true,                   // smartPower
+            true,                    // frameCheck
+            false,                   // nlos
+            SFDMode::STANDARD_SFD,   
+            Channel::CHANNEL_5,    
+            DataRate::RATE_6800KBPS, 
             PulseFrequency::FREQ_64MHZ,
-            PreambleLength::LEN_1024,
-            PreambleCode::CODE_3};
+            PreambleLength::LEN_256, 
+            PreambleCode::CODE_9};
 
         inline constexpr static interrupt_configuration_t DEFAULT_INTERRUPT_CONFIG = {
             true,
@@ -115,7 +102,7 @@ namespace common
 
         inline static boolean sentAck = false;
         inline static boolean receivedAck = false;
-        
+
         inline static volatile boolean interruptFlag = false;
 
         using UWBExchangeSession = common::UWBExchangeSession;

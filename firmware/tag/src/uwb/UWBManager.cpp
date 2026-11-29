@@ -578,7 +578,8 @@ namespace tag
                                 buf.add(rangingAnchorMacAddress.getShortMacStr());
                                 buf.add(F("'"));
                                 return buf; });
-
+                                
+                            DW1000Ng::startReceive();
                             break;
                         }
 
@@ -619,7 +620,8 @@ namespace tag
                                 buf.add(rangingAnchorMacAddress.getShortMacStr());
                                 buf.add(F("'"));
                                 return buf; });
-
+                            
+                            DW1000Ng::startReceive();
                             break;
                         }
 

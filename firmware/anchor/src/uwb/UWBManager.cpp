@@ -184,9 +184,12 @@ namespace anchor
             return buf; });
 
         uwbState = UWBAnchorRadioState::Idle;
+        timeDiscoveryReceived = 0;
         rangingTagShortMacAddress = 0;
-        rangingSession.reset();
+        timePollReceived = 0;
+        timePollAckSent = 0;
         scanSession.reset();
+        rangingSession.reset();
 
         common::UWBManager::reset();
         DW1000Ng::forceTRxOff();
@@ -340,6 +343,8 @@ namespace anchor
                                             buf.add(MacAddress::getShortMacStr(rangingTagShortMacAddress));
                                             buf.add(F("'"));
                                             return buf; });
+
+                            DW1000Ng::startReceive();
                             break;
                         }
 
@@ -383,8 +388,13 @@ namespace anchor
                     }
                 }
                 default:
+                    DW1000Ng::startReceive();
                     break;
                 }
+            }
+            else
+            {
+                DW1000Ng::startReceive();
             }
         }
 
