@@ -56,8 +56,6 @@ export function SettingsDialog() {
             <Separator />
             <HeatmapSettings />
             <Separator />
-            <PositioningSettings />
-            <Separator />
             <LabeledSwitch
               id="settings-debug-info"
               label="Show debug info"
@@ -65,6 +63,12 @@ export function SettingsDialog() {
               checked={showDebugInfo}
               onChange={setShowDebugInfo}
             />
+            {showDebugInfo ? (
+              <>
+                <Separator />
+                <PositioningSettings />
+              </>
+            ) : null}
             <MockSettings />
           </div>
         </ScrollArea>

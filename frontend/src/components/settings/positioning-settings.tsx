@@ -149,7 +149,7 @@ export function PositioningSettings() {
   return (
     <SettingSection
       title="Positioning"
-      description="How tag positions on the active map are computed. Lower Q or higher R smooths more and follows the tag more slowly. Distances are projected to the floor from the anchor and tag heights, and anchors with a weak first path count less."
+      description="How tag positions on the active map are computed."
     >
       {PARAMETERS.map((parameter) => {
         const id = `settings-positioning-${parameter.name}`
