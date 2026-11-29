@@ -1,5 +1,5 @@
 import { LoaderCircle } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { errorMessage } from '@/api/error'
 import type { DeviceResponse } from '@/api/generated/model'
@@ -63,8 +63,8 @@ function ScanResultList({ result }: { result: WifiScanResult }) {
   )
 }
 
-// Scanning on demand and the scan filter of one tag.
-export function TagWifiScan({ device }: { device: DeviceResponse }) {
+// Scanning on demand and the scan filter of one tag. `action` goes to the right of its buttons.
+export function TagWifiScan({ device, action }: { device: DeviceResponse; action?: ReactNode }) {
   const { scan, scanning, error, unanswered, result } = useWifiScan(device.id)
   const config = useScanConfig(device.id)
   const [filterOpen, setFilterOpen] = useState(false)
@@ -90,14 +90,15 @@ export function TagWifiScan({ device }: { device: DeviceResponse }) {
           {error ? errorMessage(error) : 'The tag did not answer the scan request.'}
         </p>
       ) : null}
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outline" size="sm" onClick={() => setFilterOpen(true)}>
           Choose networks
         </Button>
         <Button type="button" variant="outline" size="sm" disabled={scanning} onClick={scan}>
           {scanning ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
-          {scanning ? 'Scanning…' : 'Scan Wi-Fi'}
+          {scanning ? 'Scanning…' : 'Scan'}
         </Button>
+        {action ? <div className="ml-auto">{action}</div> : null}
       </div>
       <ScanConfigDialog device={device} open={filterOpen} onOpenChange={setFilterOpen} />
     </div>

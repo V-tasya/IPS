@@ -37,11 +37,23 @@ export function DetailList({ children }: { children: ReactNode }) {
 
 // A link-like button next to a detail's label, such as Change. It stays clickable inside the map
 // popup, which lets the pointer through everywhere else.
-export function DetailAction({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+export function DetailAction({
+  children,
+  onClick,
+  disabled = false,
+  title
+}: {
+  children: ReactNode
+  onClick: () => void
+  disabled?: boolean
+  title?: string
+}) {
   return (
     <button
       type="button"
-      className="pointer-events-auto cursor-pointer text-primary underline-offset-2 outline-none hover:underline focus-visible:underline"
+      disabled={disabled}
+      title={title}
+      className="pointer-events-auto cursor-pointer text-primary underline-offset-2 outline-none hover:underline focus-visible:underline disabled:cursor-default disabled:opacity-50 disabled:hover:no-underline"
       onClick={onClick}
     >
       {children}

@@ -2,7 +2,7 @@ import { Move } from 'lucide-react'
 
 import { DeviceType, type DeviceResponse } from '@/api/generated/model'
 import { AnchorHeightItem } from '@/components/dashboard/devices/anchor-height-item'
-import { DevicePinButton } from '@/components/dashboard/devices/device-pin-button'
+import { DevicePinItem } from '@/components/dashboard/devices/device-pin-item'
 import { DeviceStatusDot } from '@/components/dashboard/devices/device-status-dot'
 import { TagHeightItem } from '@/components/dashboard/devices/tag-height-item'
 import { DetailItem, DetailList } from '@/components/dashboard/sidebar/sidebar-row'
@@ -56,6 +56,7 @@ export function DeviceInfo({
         ) : null}
         {device.type === DeviceType.tag ? <TagHeightItem device={device} /> : null}
         <DetailItem label="MAC">{formatMac(device.mac)}</DetailItem>
+        <DevicePinItem device={device} />
       </DetailList>
       {showDebugInfo && rangings.length > 0 ? (
         <RangingTable
@@ -63,12 +64,6 @@ export function DeviceInfo({
           peerLabel={device.type === DeviceType.tag ? 'Anchor' : 'Tag'}
         />
       ) : null}
-      {pinned ? null : (
-        <div className="pointer-events-auto mt-1.5 flex flex-col gap-1.5 border-t pt-1.5">
-          <p className="text-muted-foreground">Not pinned here. Its position is remembered.</p>
-          <DevicePinButton device={device} />
-        </div>
-      )}
       {device.type === DeviceType.anchor ? (
         <p className="mt-1.5 flex items-center gap-1 border-t pt-1.5 text-muted-foreground">
           <Move aria-hidden className="size-3" />
