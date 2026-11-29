@@ -7,11 +7,7 @@ import { useActiveMap } from '@/hooks/api/use-maps'
 import { useWifiNetworks } from '@/hooks/api/use-wifi-networks'
 import { useFallbackRefetchInterval } from '@/hooks/ws/use-fallback-refetch-interval'
 import { useMapWifiScanEvents } from '@/hooks/ws/use-map-wifi-scan-events'
-import {
-  detectedSamples,
-  samplesOfNetworks,
-  type HeatmapSamplePoint
-} from '@/lib/heatmap/heatmap-samples'
+import { samplesOfNetworks, type HeatmapSamplePoint } from '@/lib/heatmap/heatmap-samples'
 import { metersToUnit } from '@/lib/map/device-position'
 import { channelRanking, channelSamples } from '@/lib/wifi/channels'
 import { wifiAccessPoints, wifiHeatmapOptions } from '@/lib/wifi/networks'
@@ -92,9 +88,7 @@ export function useHeatmapSamples(enabled: boolean) {
     [accessPoints, scans]
   )
 
-  const detected = useMemo(() => detectedSamples(samples), [samples])
-
-  return { scans, samples, detected }
+  return { scans, samples }
 }
 
 export function useChannelHeatmap(enabled: boolean) {

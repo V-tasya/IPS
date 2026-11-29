@@ -32,7 +32,7 @@ function render() {
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <RouterProvider router={router} />
-          <Toaster />
+          <Toaster position="bottom-left" richColors />
         </TooltipProvider>
       </QueryClientProvider>
     </StrictMode>
