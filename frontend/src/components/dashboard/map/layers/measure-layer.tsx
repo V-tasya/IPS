@@ -2,28 +2,22 @@ import { Circle, Layer, Line } from 'react-konva'
 
 import type { MapPoint } from '@/lib/map/map-geometry'
 
-export function MeasureLayer({
+function MeasureLine({
   points,
-  scale,
+  stroke,
+  radius,
   color
 }: {
   points: MapPoint[]
-  scale: number
+  stroke: number
+  radius: number
   color: string
 }) {
-  if (scale <= 0 || points.length === 0) {
-    return null
-  }
-
-  const stroke = 2 / scale
-  const radius = 4 / scale
-  const flat = points.flatMap((point) => [point.x, point.y])
-
   return (
-    <Layer listening={false}>
+    <>
       {points.length > 1 ? (
         <Line
-          points={flat}
+          points={points.flatMap((point) => [point.x, point.y])}
           stroke={color}
           strokeWidth={stroke}
           lineCap="round"
@@ -41,6 +35,43 @@ export function MeasureLayer({
           listening={false}
         />
       ))}
+    </>
+  )
+}
+
+// The finished measurements and the line being drawn, which ends at the cursor.
+export function MeasureLayer({
+  lines,
+  draft,
+  scale,
+  color
+}: {
+  lines: { id: string; start: MapPoint; end: MapPoint }[]
+  draft: MapPoint[]
+  scale: number
+  color: string
+}) {
+  if (scale <= 0 || (lines.length === 0 && draft.length === 0)) {
+    return null
+  }
+
+  const stroke = 2 / scale
+  const radius = 4 / scale
+
+  return (
+    <Layer listening={false}>
+      {lines.map((line) => (
+        <MeasureLine
+          key={line.id}
+          points={[line.start, line.end]}
+          stroke={stroke}
+          radius={radius}
+          color={color}
+        />
+      ))}
+      {draft.length > 0 ? (
+        <MeasureLine points={draft} stroke={stroke} radius={radius} color={color} />
+      ) : null}
     </Layer>
   )
 }

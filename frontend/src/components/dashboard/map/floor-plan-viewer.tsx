@@ -9,6 +9,7 @@ import { MapContextMenuContent } from '@/components/dashboard/map/map-context-me
 import { MapControls } from '@/components/dashboard/map/map-controls'
 import { FloorPlanLoading, MapPopups } from '@/components/dashboard/map/map-overlays'
 import { MapScale } from '@/components/dashboard/map/map-scale'
+import { MeasureLabels } from '@/components/dashboard/map/measure-labels'
 import { ScanDeleteBar } from '@/components/dashboard/map/scan-delete-bar'
 import { useDeviceList } from '@/hooks/api/use-devices'
 import { useHeatmapInspect } from '@/hooks/map/use-heatmap-inspect'
@@ -148,7 +149,8 @@ export function FloorPlanViewer({
               heatmapSamples={heatmap.samples}
               scanPoints={heatmap.scanPoints}
               calibrationSegment={tools.calibrationSegment}
-              measurePoints={tools.measurePoints}
+              measurements={tools.measurements}
+              measureDraft={tools.measureDraft}
             />
           </motion.div>
         ) : null}
@@ -179,7 +181,17 @@ export function FloorPlanViewer({
           selectedDevice={interaction.selectedDevice}
           dimmed={interaction.dragging}
           measuring={tools.measuring}
-          measurePoints={tools.measurePoints}
+        />
+        <MeasureLabels
+          measurements={tools.measurements}
+          draft={tools.measureDraft}
+          bounds={{
+            left: controlsOffsetLeft,
+            top: 0,
+            right: width - controlsOffsetRight,
+            bottom: height
+          }}
+          view={view}
           calibration={tools.calibration}
         />
       </div>

@@ -18,6 +18,7 @@ import type { HeatmapSamplePoint } from '@/lib/heatmap/heatmap-samples'
 import { mapColorHex } from '@/lib/map/map-colors'
 import type { MapPoint, MapSize, MapView } from '@/lib/map/map-geometry'
 import { useHeatmapStore } from '@/stores/ui/heatmap-store'
+import type { Measurement } from '@/stores/ui/map-measure-store'
 import { useScanDeleteStore } from '@/stores/ui/scan-delete-store'
 import { useSettingsStore } from '@/stores/ui/settings-store'
 
@@ -37,7 +38,8 @@ export function MapCanvas({
   heatmapSamples,
   scanPoints,
   calibrationSegment,
-  measurePoints
+  measurements,
+  measureDraft
 }: {
   size: MapSize
   view: MapView
@@ -52,7 +54,8 @@ export function MapCanvas({
   heatmapSamples: HeatmapSamplePoint[]
   scanPoints: HeatmapSamplePoint[]
   calibrationSegment: { start: MapPoint; end: MapPoint } | null
-  measurePoints: MapPoint[]
+  measurements: Measurement[]
+  measureDraft: MapPoint[]
 }) {
   const { visible } = useMapLayers()
   const theme = useMapTheme()
@@ -120,9 +123,12 @@ export function MapCanvas({
           color={theme.foreground}
         />
       ) : null}
-      {measurePoints.length > 0 ? (
-        <MeasureLayer points={measurePoints} scale={scale} color={theme.foreground} />
-      ) : null}
+      <MeasureLayer
+        lines={measurements}
+        draft={measureDraft}
+        scale={scale}
+        color={theme.foreground}
+      />
     </MapStage>
   )
 }
