@@ -861,6 +861,53 @@
         }
       }
     },
+    "/api/maps/{map_id}/wifi-scans/delete": {
+      "post": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Delete Wifi Scans",
+        "description": "Delete the Wi-Fi readings of these scans of the map. The tag positions stay.\n\nIds of scans that are not on the map are skipped.",
+        "operationId": "delete_wifi_scans",
+        "parameters": [
+          {
+            "name": "map_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Map Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WifiScanDelete"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/devices": {
       "get": {
         "tags": [
@@ -2657,6 +2704,26 @@
           "rssi_dbm"
         ],
         "title": "WifiReadingResponse"
+      },
+      "WifiScanDelete": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "WifiScanDelete",
+        "description": "Scans to delete, by the `id` of `WifiScanResponse`."
       },
       "WifiScanResponse": {
         "properties": {

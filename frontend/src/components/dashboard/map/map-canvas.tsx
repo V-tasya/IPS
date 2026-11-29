@@ -18,7 +18,10 @@ import type { HeatmapSamplePoint } from '@/lib/heatmap/heatmap-samples'
 import { mapColorHex } from '@/lib/map/map-colors'
 import type { MapPoint, MapSize, MapView } from '@/lib/map/map-geometry'
 import { useHeatmapStore } from '@/stores/ui/heatmap-store'
+import { useScanDeleteStore } from '@/stores/ui/scan-delete-store'
 import { useSettingsStore } from '@/stores/ui/settings-store'
+
+const NOTHING_PICKED: Record<string, true> = {}
 
 export function MapCanvas({
   size,
@@ -27,6 +30,7 @@ export function MapCanvas({
   handlers,
   calibrating,
   measuring,
+  pickingScans,
   contextMenu,
   image,
   devices,
@@ -41,6 +45,7 @@ export function MapCanvas({
   handlers: MapGestureHandlers
   calibrating: boolean
   measuring: boolean
+  pickingScans: boolean
   contextMenu: ReactNode
   image: HTMLImageElement | null
   devices: MapDevice[]
@@ -53,6 +58,8 @@ export function MapCanvas({
   const theme = useMapTheme()
   const showScanPoints = useHeatmapStore((state) => state.showScanPoints)
   const scanPointStyle = useSettingsStore((state) => state.scanPoints)
+  const picked = useScanDeleteStore((state) => state.selected)
+  const pickArea = useScanDeleteStore((state) => state.area)
   const { tagTrail, tagColor } = useSettingsStore((state) => state.markers)
   const showTrails = tagTrail && visible.tags
   useTagTrails(devices, showTrails)
@@ -69,6 +76,7 @@ export function MapCanvas({
       handlers={handlers}
       calibrating={calibrating}
       measuring={measuring}
+      pickingScans={pickingScans}
       contextMenu={contextMenu}
     >
       {visible.floorPlan ? <FloorPlanLayer image={image} theme={theme} world={world} /> : null}
@@ -80,12 +88,15 @@ export function MapCanvas({
           opaque={!visible.floorPlan || !image}
         />
       ) : null}
-      {showScanPoints ? (
+      {showScanPoints || pickingScans ? (
         <ScanPointsLayer
           world={world}
           samples={scanPoints}
           size={scanPointStyle.size}
           color={scanPointStyle.color}
+          scale={scale}
+          picked={pickingScans ? picked : NOTHING_PICKED}
+          area={pickingScans ? pickArea : null}
         />
       ) : null}
       {showTrails ? (

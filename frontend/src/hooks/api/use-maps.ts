@@ -2,13 +2,16 @@ import { useQueryClient } from '@tanstack/react-query'
 
 import {
   getGetMapQueryKey,
+  getGetWifiScansQueryKey,
   getListMapsQueryKey,
   useCreateMap,
+  useDeleteWifiScans,
   useDeleteMap,
   useGetMap,
   useListMaps,
   useUpdateMap
 } from '@/api/generated/maps/maps'
+import { getListWifiNetworksQueryKey } from '@/api/generated/wifi-networks/wifi-networks'
 import { apiUrl } from '@/env'
 import { useSelectionStore } from '@/stores/data/selection-store'
 
@@ -62,4 +65,18 @@ export function useSelectedMap() {
   const map = useMap(mapId)
 
   return { mapId, map }
+}
+
+// Deletes the Wi-Fi readings of scans of a map, so they leave its heatmaps and the networks.
+export function useDeleteMapWifiScans() {
+  const queryClient = useQueryClient()
+
+  return useDeleteWifiScans({
+    mutation: {
+      onSuccess: (_result, { mapId }) => {
+        void queryClient.invalidateQueries({ queryKey: getGetWifiScansQueryKey(mapId) })
+        void queryClient.invalidateQueries({ queryKey: getListWifiNetworksQueryKey() })
+      }
+    }
+  })
 }

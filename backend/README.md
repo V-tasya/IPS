@@ -130,6 +130,8 @@ A device is pinned to at most one map (`device.pinned_map_id`). `GET /api/device
 - `DELETE /api/devices/{id}` deletes a device with its telemetry, positions, placements, Wi-Fi readings and scan filter. A device that is still on is created again by its next message, without that history.
 - A new map image of another size unpins every anchor of the map and drops their placements on it, because they no longer match the plan.
 
+`POST /api/maps/{id}/wifi-scans/delete` with `{"ids": [...]}` deletes the Wi-Fi readings of those scans of the map (the `id` of `GET /api/maps/{id}/wifi-scans`). The tag positions stay, and ids of scans on other maps are skipped.
+
 ## Errors
 
 Every error response has the same body:

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
@@ -9,6 +11,7 @@ export function LabeledSwitch({
   checked,
   disabled,
   size = 'default',
+  action,
   onChange
 }: {
   id: string
@@ -17,6 +20,8 @@ export function LabeledSwitch({
   checked: boolean
   disabled?: boolean
   size?: 'sm' | 'default'
+  // Shown between the label and the switch.
+  action?: ReactNode
   onChange: (checked: boolean) => void
 }) {
   return (
@@ -24,6 +29,7 @@ export function LabeledSwitch({
       <Label htmlFor={id} className="flex-1 cursor-pointer font-normal">
         {label}
       </Label>
+      {action}
       <Switch
         id={id}
         size={size}

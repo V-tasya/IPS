@@ -12,10 +12,12 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { useActiveMap } from '@/hooks/api/use-maps'
 import { useHeatmapNetworks } from '@/hooks/map/use-wifi-heatmap'
 import { useMediaQuery } from '@/hooks/ui/use-media-query'
 import { PHONE_MEDIA_QUERY } from '@/lib/breakpoints'
 import { useHeatmapStore } from '@/stores/ui/heatmap-store'
+import { useScanDeleteStore } from '@/stores/ui/scan-delete-store'
 
 export function NetworkHeatmap() {
   // A phone has no cursor to show values under.
@@ -27,6 +29,8 @@ export function NetworkHeatmap() {
   const setShowScanPoints = useHeatmapStore((state) => state.setShowScanPoints)
   const setShowAllNetworks = useHeatmapStore((state) => state.setShowAllNetworks)
   const { options, selectedId, mergeSsid, setNetworkId, setMergeSsid } = useHeatmapNetworks()
+  const { map } = useActiveMap()
+  const startDeleting = useScanDeleteStore((state) => state.start)
 
   return (
     <SidebarSection id="networkHeatmap" title="Network heatmap" icon={Signal}>
@@ -77,6 +81,20 @@ export function NetworkHeatmap() {
           label="Scanned points"
           ariaLabel="Toggle scanned points"
           checked={showScanPoints}
+          action={
+            map ? (
+              <button
+                type="button"
+                className="cursor-pointer text-xs text-destructive underline-offset-2 outline-none hover:underline focus-visible:underline"
+                onClick={() => {
+                  setShowScanPoints(true)
+                  startDeleting(map.id)
+                }}
+              >
+                Delete
+              </button>
+            ) : null
+          }
           onChange={setShowScanPoints}
         />
         <LabeledSwitch
