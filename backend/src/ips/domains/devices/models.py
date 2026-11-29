@@ -14,7 +14,7 @@ if TYPE_CHECKING:
   from ips.domains.telemetry.models import TelemetryMessage
 
 
-DEFAULT_ANCHOR_HEIGHT_M = 2.0
+DEFAULT_ANCHOR_HEIGHT_M = 0.0
 
 
 class DeviceType(StrEnum):

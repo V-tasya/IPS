@@ -1610,7 +1610,7 @@
               }
             ],
             "title": "Z M",
-            "description": "Height above the floor in meters. Omitted keeps the current height, 2 m for a new placement."
+            "description": "Height above the floor in meters. Omitted keeps the current height, 0 m for a new placement."
           }
         },
         "type": "object",

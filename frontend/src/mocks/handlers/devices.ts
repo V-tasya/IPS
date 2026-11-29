@@ -36,7 +36,7 @@ import { api } from '@/mocks/http/routes'
 import { validate } from '@/mocks/http/validation'
 
 // The height the backend gives a new placement.
-const DEFAULT_ANCHOR_HEIGHT_M = 2
+const DEFAULT_ANCHOR_HEIGHT_M = 0
 
 // How long a mock tag takes to scan and answer.
 const SCAN_DURATION_MS = 1_500

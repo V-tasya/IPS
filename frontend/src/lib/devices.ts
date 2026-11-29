@@ -84,3 +84,7 @@ export function parseHeight(text: string, min: number, max: number): number | nu
   const value = Number(text)
   return Number.isFinite(value) && value >= min && value <= max ? value : null
 }
+
+export function formatHeight(meters: number) {
+  return `${meters.toFixed(2)} m`
+}

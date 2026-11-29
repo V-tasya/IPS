@@ -198,7 +198,7 @@ export function PositioningSettings() {
 // Sets one height for every anchor on the map. Each anchor's own height is in the device list.
 function AnchorHeightRow({ mapId }: { mapId: string }) {
   const queryClient = useQueryClient()
-  const [text, setText] = useState('2')
+  const [text, setText] = useState('0')
   const height = parseHeight(text, setAnchorHeightBodyZMMin, setAnchorHeightBodyZMMax)
   const setAnchorHeight = useSetAnchorHeight({
     mutation: {

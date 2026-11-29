@@ -19,7 +19,7 @@ class AnchorPlacementUpsert(BaseModel):
   z_m: Height | None = Field(
     None,
     description=(
-      "Height above the floor in meters. Omitted keeps the current height, 2 m for a new placement."
+      "Height above the floor in meters. Omitted keeps the current height, 0 m for a new placement."
     ),
   )
 
