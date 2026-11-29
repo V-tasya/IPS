@@ -11,8 +11,12 @@
 #error "TAG_NETWORK_WIFI_SCAN_MAX must be defined in platformio.ini"
 #endif
 
-#ifndef TAG_NETWORK_WIFI_SCAN_SESION_TIMEOUT_MS
-#error "TAG_NETWORK_WIFI_SCAN_SESION_TIMEOUT_MS must be defined in platformio.ini"
+#ifndef TAG_NETWORK_WIFI_SCAN_TIMEOUT_MS
+#error "TAG_NETWORK_WIFI_SCAN_TIMEOUT_MS must be defined in platformio.ini"
+#endif
+
+#ifndef TAG_NETWORK_WIFI_SCAN_FILTERED_TIMEOUT_MS
+#error "TAG_NETWORK_WIFI_SCAN_FILTERED_TIMEOUT_MS must be defined in platformio.ini"
 #endif
 
 namespace tag
@@ -45,7 +49,8 @@ namespace tag
 
         ScanParam scanParam;
         bool scanStarted;
-        uint32_t scanStartMs;
+        uint32_t scanSessionStartMs;
+        uint32_t scanSessionTimeoutMs;
 
         bool scanWiFiNetworksAsync(uint8_t channel, const uint8_t *bssid);
         NetworkManager() = delete;

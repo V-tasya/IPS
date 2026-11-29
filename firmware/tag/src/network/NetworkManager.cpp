@@ -14,7 +14,8 @@ namespace tag
                                                      scanResults(),
                                                      scanParam{0, MacAddress(), false},
                                                      scanStarted(false),
-                                                     scanStartMs(0)
+                                                     scanSessionStartMs(0),
+                                                     scanSessionTimeoutMs(TAG_NETWORK_WIFI_SCAN_TIMEOUT_MS)
     {
     }
 
@@ -43,7 +44,7 @@ namespace tag
 
         const int state = WiFi.scanComplete();
 
-        if (static_cast<ScanState>(state) == ScanState::RUNNING)
+        if (static_cast<ScanState>(state) == ScanState::RUNNING || state >= 0)
         {
             logger.log(LOG_INFO, []() -> String128
                        {
@@ -51,7 +52,7 @@ namespace tag
             buf.add(F("(NetworkManager::scanWiFiNetworksAsync) Asynchronous Wi-Fi scan started."));
             return buf; });
             scanStarted = true;
-            scanStartMs = millis();
+            scanSessionStartMs = millis();
             return true;
         }
 
@@ -75,7 +76,7 @@ namespace tag
 
     bool NetworkManager::scanWiFiNetworksAsync()
     {
-
+        scanSessionTimeoutMs = TAG_NETWORK_WIFI_SCAN_TIMEOUT_MS;
         return scanWiFiNetworksAsync(0, nullptr);
     }
 
@@ -90,6 +91,7 @@ namespace tag
                         return buf; });
             return false;
         }
+        scanSessionTimeoutMs = TAG_NETWORK_WIFI_SCAN_FILTERED_TIMEOUT_MS;
         return scanWiFiNetworksAsync(scanParam.channel, scanParam.bssid.getEUI48Bytes());
     }
 
@@ -104,7 +106,7 @@ namespace tag
 
         if (static_cast<ScanState>(networksFound) == ScanState::RUNNING || static_cast<ScanState>(networksFound) == ScanState::FAILED)
         {
-            if (millis() - scanStartMs < TAG_NETWORK_WIFI_SCAN_SESION_TIMEOUT_MS)
+            if (millis() - scanSessionStartMs < scanSessionTimeoutMs)
             {
                 return emptyScanResults;
             }
@@ -194,7 +196,7 @@ namespace tag
             return ScanState::COMPLETED;
         }
 
-        if (millis() - scanStartMs < TAG_NETWORK_WIFI_SCAN_SESION_TIMEOUT_MS)
+        if (millis() - scanSessionStartMs < scanSessionTimeoutMs)
         {
             return ScanState::RUNNING;
         }
@@ -231,3 +233,5 @@ namespace tag
         this->scanParam.enabled = false;
     }
 }
+
+//TODO: Написать так тчобы фильтр был не только по одну сеть а под несколько
