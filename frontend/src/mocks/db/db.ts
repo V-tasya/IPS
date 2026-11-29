@@ -70,10 +70,25 @@ export function withPin(
   return { ...next, placement }
 }
 
-export function unpinAnchors(mapId: string) {
+// Like DELETE /devices/{id}/pin: an anchor also loses its placement on the map it leaves.
+export function unpinned(device: DeviceResponse): DeviceResponse {
+  return withPin(device, {
+    pinned_map_id: null,
+    placements: device.placements.filter((item) => item.map_id !== device.pinned_map_id)
+  })
+}
+
+export function removeAnchors(mapId: string) {
   for (const device of db.devices.values()) {
-    if (device.type === DeviceType.anchor && device.pinned_map_id === mapId) {
-      db.devices.set(device.id, withPin(device, { pinned_map_id: null }))
+    if (device.type !== DeviceType.anchor) {
+      continue
     }
+    db.devices.set(
+      device.id,
+      withPin(device, {
+        pinned_map_id: device.pinned_map_id === mapId ? null : device.pinned_map_id,
+        placements: device.placements.filter((item) => item.map_id !== mapId)
+      })
+    )
   }
 }

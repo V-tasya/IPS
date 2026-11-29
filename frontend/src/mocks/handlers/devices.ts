@@ -22,7 +22,7 @@ import {
   type DeviceResponse
 } from '@/api/generated/model'
 import { WIFI_SCANS_TOPIC } from '@/lib/ws-topics'
-import { db, now, withPin } from '@/mocks/db/db'
+import { db, now, unpinned, withPin } from '@/mocks/db/db'
 import { wifiScanOf, withDeviceState, withLastMeasurement } from '@/mocks/db/series'
 import { publishMockEvent } from '@/mocks/handlers/ws'
 import {
@@ -229,9 +229,9 @@ export const deviceHandlers = [
       return deviceNotFound()
     }
 
-    const unpinned = withPin(device, { pinned_map_id: null })
-    db.devices.set(device.id, unpinned)
-    return json(withDeviceState(unpinned))
+    const next = unpinned(device)
+    db.devices.set(device.id, next)
+    return json(withDeviceState(next))
   }),
 
   // The mock broker is always up, so the 503 of the backend never happens here.

@@ -125,9 +125,9 @@ Each placement has a height `z_m` and each tag a height `height_m`, both 0 m unl
 A device is pinned to at most one map (`device.pinned_map_id`). `GET /api/devices?map_id=` lists the devices pinned to that map.
 
 - An anchor remembers one placement per map. `PUT /api/devices/{id}/placements/{map_id}` sets it and pins the anchor there; `DELETE` forgets it and unpins the anchor when it was pinned there.
-- `PUT /api/devices/{id}/pin` (`{"map_id": ...}`) pins a device, and an anchor needs a placement on that map. `DELETE /api/devices/{id}/pin` unpins it and keeps the placements. `DeviceResponse.placement` is the placement on the pinned map, `placements` all of them.
+- `PUT /api/devices/{id}/pin` (`{"map_id": ...}`) pins a device, and an anchor needs a placement on that map. `DELETE /api/devices/{id}/pin` unpins it, and an anchor also loses its placement on that map. `DeviceResponse.placement` is the placement on the pinned map, `placements` all of them.
 - A tag is pinned without a position. A scan it sends without a UWB position (Scan Wi-Fi) is saved with the map of the tag (`telemetry_message.map_id`), so `GET /api/wifi-networks?map_id=` lists its networks on that map. The heatmaps still use only scans with a tag position.
-- A new map image of another size unpins every anchor of the map, because its positions no longer match the plan.
+- A new map image of another size unpins every anchor of the map and drops their placements on it, because they no longer match the plan.
 
 ## Errors
 

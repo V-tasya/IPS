@@ -150,8 +150,8 @@ timestamps.
 
 - `device.mac` and `wifi_network.mac` are unique MAC addresses.
 - `(device.type, device.number)` is unique.
-- An anchor has at most one `anchor_placement` per map: `(device_id, map_id)` is unique. It keeps
-  the position after the anchor is unpinned from that map.
+- An anchor has at most one `anchor_placement` per map: `(device_id, map_id)` is unique.
+  Unpinning the anchor from a map deletes its placement there.
 - `device.pinned_map_id` is the one map a device is pinned to. Deleting the map unpins it
   (`ON DELETE SET NULL`), like `telemetry_message.map_id`, the map of the tag when it sent the
   message.

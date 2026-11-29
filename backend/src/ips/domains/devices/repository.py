@@ -1,13 +1,13 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import Select, func, select, true, update
+from sqlalchemy import Select, delete, func, select, true, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 
 from ips.domains.devices.errors import DeviceMacTakenError
-from ips.domains.devices.models import Device, DeviceType
+from ips.domains.devices.models import AnchorPlacement, Device, DeviceType
 from ips.domains.telemetry.models import DeviceState, TelemetryMessage, TelemetryMessageType
 
 DeviceDetails = tuple[Device, datetime | None, DeviceState | None]
@@ -71,7 +71,9 @@ class DeviceRepository:
     await self.session.delete(device)
     await self.session.flush()
 
-  async def unpin_anchors(self, map_id: UUID) -> None:
+  # Unpinned anchors leave the map, their positions on it included.
+  async def remove_anchors(self, map_id: UUID) -> None:
+    await self.session.execute(delete(AnchorPlacement).where(AnchorPlacement.map_id == map_id))
     await self.session.execute(
       update(Device)
       .where(Device.pinned_map_id == map_id, Device.type == DeviceType.ANCHOR)

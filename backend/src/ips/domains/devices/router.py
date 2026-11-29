@@ -66,7 +66,7 @@ async def pin_device(device_id: UUID, data: DevicePin, service: DeviceServiceDep
 
 @router.delete("/{device_id}/pin")
 async def unpin_device(device_id: UUID, service: DeviceServiceDep) -> DeviceResponse:
-  """Unpin a device. An anchor keeps its remembered positions."""
+  """Unpin a device. An anchor also loses its position on the map it was pinned to."""
   return await service.unpin(device_id)
 
 

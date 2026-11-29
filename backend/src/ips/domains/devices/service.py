@@ -109,6 +109,9 @@ class DeviceService:
 
   async def unpin(self, device_id: UUID) -> DeviceResponse:
     device = await self.find_device(device_id)
+    pinned = device.pinned_placement
+    if pinned is not None:
+      device.placements.remove(pinned)
     device.pinned_map_id = None
     await self.session.commit()
     return await self.get_device(device_id)

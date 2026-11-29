@@ -10,7 +10,7 @@ import {
   UpdateMapBody,
   UpdateMapParams
 } from '@/api/generated/maps/maps.zod'
-import { db, deleteMap, now, unpinAnchors } from '@/mocks/db/db'
+import { db, deleteMap, now, removeAnchors } from '@/mocks/db/db'
 import { withMapSize } from '@/mocks/fixtures/maps'
 import { mapImageSize, mapImageTooLarge, mapImageType, mapNotFound } from '@/mocks/http/errors'
 import { created, file, json, latency, noContent } from '@/mocks/http/responses'
@@ -184,7 +184,7 @@ export const mapHandlers = [
   }),
 
   // The backend checks the file before it looks for the map, and a new image clears the scale. An
-  // image of another size unpins the anchors of the map.
+  // image of another size removes the anchors from the map.
   http.put(api('/maps/:map_id/image'), async ({ params, request }) => {
     await latency()
     const input = await validate({
@@ -214,7 +214,7 @@ export const mapHandlers = [
     db.maps.set(map.id, updated)
     db.images.set(map.id, { kind: 'upload', data: image.data, mediaType: image.mediaType })
     if (image.width !== map.image_width_px || image.height !== map.image_height_px) {
-      unpinAnchors(map.id)
+      removeAnchors(map.id)
     }
     return json(updated)
   })

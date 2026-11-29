@@ -31,6 +31,7 @@ export function DevicePinButton({ device }: { device: DeviceResponse }) {
         variant="outline"
         size="sm"
         disabled={pending}
+        title={device.type === DeviceType.anchor ? 'Removes the anchor from this map' : undefined}
         onClick={() => unpin.mutate({ deviceId: device.id }, { onError })}
       >
         <PinOff aria-hidden />

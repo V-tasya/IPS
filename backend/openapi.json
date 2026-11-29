@@ -1197,7 +1197,7 @@
           "devices"
         ],
         "summary": "Unpin Device",
-        "description": "Unpin a device. An anchor keeps its remembered positions.",
+        "description": "Unpin a device. An anchor also loses its position on the map it was pinned to.",
         "operationId": "unpin_device",
         "parameters": [
           {
