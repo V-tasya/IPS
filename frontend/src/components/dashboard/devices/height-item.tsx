@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 
 import { errorMessage } from '@/api/error'
+import { NumberInput } from '@/components/common/number-input'
 import { DetailAction, DetailItem } from '@/components/dashboard/sidebar/sidebar-row'
 import { Button } from '@/components/ui/button'
 import {
@@ -11,7 +12,6 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatHeight, parseHeight } from '@/lib/devices'
 
@@ -96,10 +96,8 @@ function HeightForm({
         <Label htmlFor={inputId} className="font-normal">
           Height (m)
         </Label>
-        <Input
+        <NumberInput
           id={inputId}
-          type="number"
-          inputMode="decimal"
           min={min}
           max={max}
           step={0.05}

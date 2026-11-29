@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
+import { NumberInput } from '@/components/common/number-input'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -57,13 +57,11 @@ export function FloorPlanScale() {
             Step 3 of 3: enter the real length between the points.
           </p>
           <div className="flex items-center gap-2">
-            <Input
+            <NumberInput
               id="floor-plan-scale-length"
-              className="appearance-none font-mono tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-              type="number"
+              className="font-mono tabular-nums"
               min={0}
               step="any"
-              inputMode="decimal"
               placeholder="Length"
               aria-label="Segment length"
               value={length}

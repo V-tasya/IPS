@@ -12,9 +12,9 @@ import {
 } from '@/api/generated/maps/maps'
 import { setAnchorHeightBodyZMMax, setAnchorHeightBodyZMMin } from '@/api/generated/maps/maps.zod'
 import type { PositioningConfigResponse } from '@/api/generated/model'
+import { NumberInput } from '@/components/common/number-input'
 import { SettingRow, SettingSection, SettingSlider } from '@/components/settings/setting-controls'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { useActiveMap } from '@/hooks/api/use-maps'
 import { parseHeight } from '@/lib/devices'
 import { toast } from '@/lib/toast'
@@ -204,10 +204,8 @@ function AnchorHeightRow({ mapId }: { mapId: string }) {
     <>
       <SettingRow htmlFor={id} label="Height of all anchors (m)">
         <div className="flex w-full gap-2 sm:w-52">
-          <Input
+          <NumberInput
             id={id}
-            type="number"
-            inputMode="decimal"
             min={setAnchorHeightBodyZMMin}
             max={setAnchorHeightBodyZMMax}
             step={0.05}
