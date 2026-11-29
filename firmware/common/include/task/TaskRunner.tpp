@@ -5,7 +5,7 @@ namespace common
 {
     template <typename TaskEnum>
     TaskRunner<TaskEnum>::TaskRunner(TaskEnum idleTask)
-        : idleTask(idleTask), activeTask(idleTask)
+        : idleTask(idleTask), activeTask(idleTask), activeTaskId(0)
     {
     }
 
@@ -33,6 +33,12 @@ namespace common
     TaskEnum TaskRunner<TaskEnum>::active() const
     {
         return activeTask;
+    }
+
+    template <typename TaskEnum>
+    uint32_t TaskRunner<TaskEnum>::activeId() const
+    {
+        return activeTaskId;
     }
 
     template <typename TaskEnum>
@@ -110,6 +116,8 @@ namespace common
         }
 
         activeTask = nextTask;
+        ++activeTaskId;
+
         const size_t idx = static_cast<size_t>(nextTask);
         if (idx < handlers.size())
         {

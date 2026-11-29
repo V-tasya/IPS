@@ -28,6 +28,7 @@ namespace common
         void registerTask(TaskEnum task, Trigger onTrigger, Handler onStart, Handler onProcess = nullptr, Options options = {});
         void finish();
         TaskEnum active() const;
+        uint32_t activeId() const;
         void tick();
 
     private:
@@ -44,6 +45,8 @@ namespace common
 
         TaskEnum idleTask;
         TaskEnum activeTask;
+        uint32_t activeTaskId;
+
         gtl::fifo_static<TaskEnum, TASK_RUNNER_QUEUE_SIZE> priorityQueue;
         gtl::fifo_static<TaskEnum, TASK_RUNNER_QUEUE_SIZE> normalQueue;
         std::array<TaskHandlers, static_cast<size_t>(TaskEnum::Count)> handlers{};

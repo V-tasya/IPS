@@ -44,9 +44,23 @@ enum class LedMode : uint8_t
     BLINK = 1
 };
 
+enum class LedStep : uint8_t
+{
+    IDLE = 0,       // Обычное статичное состояние (OFF, READY и т.д.)
+    PROCESSING = 1, // Идет выполнение задачи
+    COMPLETE = 2,   // Успешное завершение
+    FAILED = 3      // Ошибка выполнения
+};
+
+struct LedProfile
+{
+    Color color{LedColor::BLACK};
+    LedMode mode{LedMode::SOLID};
+    uint32_t intervalMs = 0;
+};
+
 namespace common
 {
-
     template <typename StateEnum>
     class LedManager
     {
@@ -55,39 +69,48 @@ namespace common
 
         void begin();
         void tick();
-
         void setBrightness(uint8_t brightness);
-        bool registerState(StateEnum state, const Color &color, LedMode mode = LedMode::SOLID, uint32_t intervalMs = 0);
+        bool registerState(StateEnum state, const Color &color, LedMode mode, uint32_t intervalMs = 0);
+        bool registerState(StateEnum state, const LedProfile &processing, const LedProfile &complete, const LedProfile &failed, uint32_t resultHoldMs = 1500);
+
         bool setState(StateEnum state);
+
+        bool complete();
+        bool failed();
+        bool isShowingResult() const;
+
         StateEnum currentState() const;
+        LedStep currentStage() const;
 
     private:
         struct LedState
         {
-            Color color{LedColor::BLACK};
-            LedMode mode{LedMode::SOLID};
-            GTimer<millis> timer{0, false, GTMode::Interval};
             bool registered = false;
+            bool isWorkflow = false;
+            uint32_t resultHoldMs = 0;
 
-            LedState() = default;
-            LedState(const Color &color, LedMode mode, uint32_t intervalMs)
-                : color(color), mode(mode), timer(intervalMs, false, GTMode::Interval, true), registered(true) {}
-
-            // clang-format off
-            void enable() { if (LedMode::BLINK == mode) timer.start(); }
-            void disable() { if (LedMode::BLINK == mode) timer.stop(); }
-            bool tick() { return (LedMode::BLINK == mode) && timer.tick(); }
-            // clang-format on
+            LedProfile processing{};
+            LedProfile complete{};
+            LedProfile failed{};
         };
-
-        void writeColor(const Color &color);
-        static constexpr Color applyBrightness(const Color &color, uint8_t brightness);
 
         Logger &logger;
         uint8_t brightness;
         bool isLedOn;
+
         StateEnum activeState;
-        std::array<LedState, static_cast<size_t>(StateEnum::Count)> states{};
+        LedStep activeStage;
+
+        GTimer<millis> blinkTimer;
+        mutable GTimer<millis> holdTimer;
+
+        std::array<LedState, static_cast<size_t>(StateEnum::Count)> states;
+
+        void applyStage(StateEnum state, LedStep stage);
+        const LedProfile &getProfileForStage(const LedState &st, LedStep stage) const;
+
+        static constexpr Color applyBrightness(const Color &color, uint8_t brightness);
+        void writeColor(const Color &color);
     };
 }
 

@@ -157,8 +157,8 @@ namespace common
         willPayload[F("bat")] = 0;
         willPayload[F("st")] = F("inactive");
         willPayload('}');
+        
         willTopic = utils::makeTopic(topics::BASE, mac.getEUI48Str(), topics::SERVICE_TELEMETRY);
-
         mqttClient.setWill(willTopic.c_str(), 0, false, willPayload.buf(), willPayload.length());
     }
 }

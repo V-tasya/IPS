@@ -5,7 +5,13 @@ namespace common
 {
     template <typename StateEnum>
     LedManager<StateEnum>::LedManager(Logger &logger, StateEnum offState)
-        : logger(logger), brightness(255), isLedOn(false), activeState(offState)
+        : logger(logger),
+          brightness(255),
+          isLedOn(false),
+          activeState(offState),
+          activeStage(LedStep::IDLE),
+          blinkTimer(0, false, GTMode::Interval),
+          holdTimer(0, false, GTMode::Overflow)
     {
     }
 
@@ -23,9 +29,9 @@ namespace common
         if (isLedOn)
         {
             const size_t idx = static_cast<size_t>(activeState);
-            if (idx < states.size())
+            if (idx < states.size() && states[idx].registered)
             {
-                writeColor(states[idx].color);
+                writeColor(getProfileForStage(states[idx], activeStage).color);
             }
         }
     }
@@ -39,36 +45,130 @@ namespace common
             return false;
         }
 
-        states[idx] = LedState(color, mode, intervalMs);
+        LedState st;
+        st.registered = true;
+        st.isWorkflow = false;
+        st.processing = {color, mode, intervalMs};
+
+        states[idx] = st;
+        return true;
+    }
+
+    template <typename StateEnum>
+    bool LedManager<StateEnum>::registerState(StateEnum state,
+                                                      const LedProfile &processing,
+                                                      const LedProfile &complete,
+                                                      const LedProfile &failed,
+                                                      uint32_t resultHoldMs)
+    {
+        const size_t idx = static_cast<size_t>(state);
+        if (idx >= states.size())
+        {
+            return false;
+        }
+
+        LedState st;
+        st.registered = true;
+        st.isWorkflow = true;
+        st.processing = processing;
+        st.complete = complete;
+        st.failed = failed;
+        st.resultHoldMs = resultHoldMs;
+
+        states[idx] = st;
         return true;
     }
 
     template <typename StateEnum>
     bool LedManager<StateEnum>::setState(StateEnum state)
     {
-        if (state == activeState)
-        {
-            return true;
-        }
-
         const size_t nextIdx = static_cast<size_t>(state);
         if (nextIdx >= states.size() || !states[nextIdx].registered)
         {
             return false;
         }
 
-        const size_t prevIdx = static_cast<size_t>(activeState);
-        if (prevIdx < states.size())
+        if (state == activeState && !states[nextIdx].isWorkflow)
         {
-            states[prevIdx].disable();
+            return true;
         }
 
-        activeState = state;
-        states[nextIdx].enable();
-        isLedOn = true;
-        writeColor(states[nextIdx].color);
-
+        LedStep initialStage = states[nextIdx].isWorkflow ? LedStep::PROCESSING : LedStep::IDLE;
+        applyStage(state, initialStage);
         return true;
+    }
+
+    template <typename StateEnum>
+    bool LedManager<StateEnum>::complete()
+    {
+        if (activeStage != LedStep::PROCESSING)
+        {
+            return false;
+        }
+        applyStage(activeState, LedStep::COMPLETE);
+        return true;
+    }
+
+    template <typename StateEnum>
+    bool LedManager<StateEnum>::failed()
+    {
+        if (activeStage != LedStep::PROCESSING)
+        {
+            return false;
+        }
+        applyStage(activeState, LedStep::FAILED);
+        return true;
+    }
+
+    template <typename StateEnum>
+    bool LedManager<StateEnum>::isShowingResult() const
+    {
+        return holdTimer.running() && !holdTimer.tick();
+    }
+
+    template <typename StateEnum>
+    void LedManager<StateEnum>::applyStage(StateEnum state, LedStep stage)
+    {
+
+        activeState = state;
+        activeStage = stage;
+
+        const LedState &st = states[static_cast<size_t>(state)];
+        const LedProfile &profile = getProfileForStage(st, stage);
+
+        blinkTimer.stop();
+        holdTimer.stop();
+
+        if (profile.mode == LedMode::BLINK && profile.intervalMs > 0)
+        {
+            blinkTimer.setTime(profile.intervalMs);
+            blinkTimer.start();
+        }
+
+        if ((stage == LedStep::COMPLETE || stage == LedStep::FAILED) && st.resultHoldMs > 0)
+        {
+            holdTimer.setTime(st.resultHoldMs);
+            holdTimer.start();
+        }
+
+        isLedOn = true;
+        writeColor(profile.color);
+    }
+
+    template <typename StateEnum>
+    const LedProfile &LedManager<StateEnum>::getProfileForStage(const LedState &st, LedStep stage) const
+    {
+        switch (stage)
+        {
+        case LedStep::COMPLETE:
+            return st.complete;
+        case LedStep::FAILED:
+            return st.failed;
+        case LedStep::PROCESSING:
+        case LedStep::IDLE:
+        default:
+            return st.processing;
+        }
     }
 
     template <typename StateEnum>
@@ -78,13 +178,23 @@ namespace common
     }
 
     template <typename StateEnum>
+    LedStep LedManager<StateEnum>::currentStage() const
+    {
+        return activeStage;
+    }
+
+    template <typename StateEnum>
     void LedManager<StateEnum>::tick()
     {
-        const size_t currIdx = static_cast<size_t>(activeState);
-        if (currIdx < states.size() && states[currIdx].tick())
+        if (blinkTimer.tick())
         {
-            isLedOn = !isLedOn;
-            writeColor(isLedOn ? states[currIdx].color : LedColor::BLACK);
+            const size_t currIdx = static_cast<size_t>(activeState);
+            if (currIdx < states.size())
+            {
+                const LedProfile &profile = getProfileForStage(states[currIdx], activeStage);
+                isLedOn = !isLedOn;
+                writeColor(isLedOn ? profile.color : LedColor::BLACK);
+            }
         }
     }
 
