@@ -34,7 +34,7 @@ src/hooks/ws/       the only way components use the WebSocket
 src/hooks/ui/       generic view hooks (useMediaQuery, useElementSize, ...)
 src/lib/            helpers without React state, by domain: map/, heatmap/, wifi/, storage/
 src/mocks/          MSW mock of the API and the WebSocket, dev server only
-src/stores/data/    domain client state (selection, floor plan, WebSocket, Wi-Fi scans, MQTT debug)
+src/stores/data/    domain client state (selection, floor plan, WebSocket, Wi-Fi scans, MQTT debug, tag trails)
 src/stores/ui/      settings and view state
 ```
 

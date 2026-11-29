@@ -7,12 +7,15 @@ import { HeatmapLayer } from '@/components/dashboard/map/layers/heatmap-layer'
 import { MarkersLayer } from '@/components/dashboard/map/layers/markers-layer'
 import { MeasureLayer } from '@/components/dashboard/map/layers/measure-layer'
 import { ScanPointsLayer } from '@/components/dashboard/map/layers/scan-points-layer'
+import { TagTrailsLayer } from '@/components/dashboard/map/layers/tag-trails-layer'
 import { MapStage } from '@/components/dashboard/map/map-stage'
 import type { MapDevice } from '@/hooks/map/use-map-devices'
 import type { MapGestureHandlers } from '@/hooks/map/use-map-gestures'
 import { useMapLayers } from '@/hooks/map/use-map-layers'
 import { useMapTheme } from '@/hooks/map/use-map-theme'
+import { useTagTrails } from '@/hooks/map/use-tag-trails'
 import type { HeatmapSamplePoint } from '@/lib/heatmap/heatmap-samples'
+import { mapColorHex } from '@/lib/map/map-colors'
 import type { MapPoint, MapSize, MapView } from '@/lib/map/map-geometry'
 import { useHeatmapStore } from '@/stores/ui/heatmap-store'
 import { useSettingsStore } from '@/stores/ui/settings-store'
@@ -50,6 +53,9 @@ export function MapCanvas({
   const theme = useMapTheme()
   const showScanPoints = useHeatmapStore((state) => state.showScanPoints)
   const scanPointStyle = useSettingsStore((state) => state.scanPoints)
+  const { tagTrail, tagColor } = useSettingsStore((state) => state.markers)
+  const showTrails = tagTrail && visible.tags
+  useTagTrails(devices, showTrails)
   const { scale, world } = view
 
   return (
@@ -76,6 +82,9 @@ export function MapCanvas({
           size={scanPointStyle.size}
           color={scanPointStyle.color}
         />
+      ) : null}
+      {showTrails ? (
+        <TagTrailsLayer world={world} scale={scale} color={mapColorHex(tagColor)} />
       ) : null}
       {visible.anchors || visible.tags ? (
         <MarkersLayer

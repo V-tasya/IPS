@@ -27,6 +27,7 @@ type MarkerSettings = {
   tagColor: MapColor
   contrastStroke: boolean
   smoothTagMovement: boolean
+  tagTrail: boolean
 }
 
 type HeatmapSettings = {
@@ -71,7 +72,8 @@ const DEFAULTS: Settings = {
     anchorColor: 'blue',
     tagColor: 'violet',
     contrastStroke: true,
-    smoothTagMovement: false
+    smoothTagMovement: false,
+    tagTrail: false
   },
   heatmap: { opacity: 0.4, intensity: 0.5, lowColor: 'red', highColor: 'green' },
   scanPoints: { size: 4, color: 'slate' }
@@ -87,7 +89,8 @@ function readMarkers(value: unknown): MarkerSettings {
     anchorColor: readMapColor(raw.anchorColor, defaults.anchorColor),
     tagColor: readMapColor(raw.tagColor, defaults.tagColor),
     contrastStroke: readBoolean(raw.contrastStroke, defaults.contrastStroke),
-    smoothTagMovement: readBoolean(raw.smoothTagMovement, defaults.smoothTagMovement)
+    smoothTagMovement: readBoolean(raw.smoothTagMovement, defaults.smoothTagMovement),
+    tagTrail: readBoolean(raw.tagTrail, defaults.tagTrail)
   }
 }
 

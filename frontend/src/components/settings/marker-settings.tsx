@@ -84,6 +84,13 @@ export function MarkerSettings() {
         checked={markers.smoothTagMovement}
         onChange={(smoothTagMovement) => setMarkers({ smoothTagMovement })}
       />
+      <LabeledSwitch
+        id="settings-tag-trail"
+        label="Tag trail of the last 10 s"
+        ariaLabel="Toggle tag trail"
+        checked={markers.tagTrail}
+        onChange={(tagTrail) => setMarkers({ tagTrail })}
+      />
     </SettingSection>
   )
 }
