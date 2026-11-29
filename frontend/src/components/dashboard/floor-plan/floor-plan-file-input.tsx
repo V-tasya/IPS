@@ -5,7 +5,13 @@ import { pickFloorPlanFile } from '@/hooks/map/use-floor-plan'
 const FILE_ACCEPT = '.png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml'
 
 // Hidden: a button of the caller opens it through the ref.
-export function FloorPlanFileInput({ ref }: { ref: Ref<HTMLInputElement> }) {
+export function FloorPlanFileInput({
+  ref,
+  onPick
+}: {
+  ref: Ref<HTMLInputElement>
+  onPick?: () => void
+}) {
   return (
     <input
       ref={ref}
@@ -17,6 +23,7 @@ export function FloorPlanFileInput({ ref }: { ref: Ref<HTMLInputElement> }) {
         event.target.value = ''
         if (file) {
           pickFloorPlanFile(file)
+          onPick?.()
         }
       }}
     />
