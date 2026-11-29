@@ -207,7 +207,7 @@ The server sends four independent events, handled separately:
 | `wifi_scans`              | `wifi_scan`     | `useWifiScanEvents`    | the tag's newest scan in `useWifiScanStore`; the network lists are read again                        |
 | `map_wifi_scans:<map_id>` | `map_wifi_scan` | `useMapWifiScanEvents` | a new point in the heatmap scans of the map, while a heatmap is on; the network lists are read again |
 
-The bug button in the navbar opens the MQTT messages panel (`MqttDebugSheet`). While it is open, `useMqttDebugEvents` subscribes to `mqtt` and keeps every `mqtt_message` (each raw message the backend got from the broker and what it did with it) in `useMqttDebugStore`, newest 500 first, until the page is reloaded. It can be filtered by topic or payload, paused and cleared.
+With **Show debug info** on, a bug button in the navbar opens the MQTT messages panel (`MqttDebugSheet`). While it is open, `useMqttDebugEvents` subscribes to `mqtt` and keeps every `mqtt_message` (each raw message the backend got from the broker and what it did with it) in `useMqttDebugStore`, newest 500 first, until the page is reloaded. It can be filtered by topic or payload, paused and cleared.
 
 With **Show debug info** on, the popup of a device on the map also lists the UWB ranging of the newest positions (`anchors` of `TagPositionResponse`, collected by `deviceRangings` in `lib/devices.ts`): a tag its anchors, an anchor the tags that ranged it, with distance, RSSI, FPP and their difference. A difference above 6 dB is marked as a likely non-line-of-sight reading.
 
