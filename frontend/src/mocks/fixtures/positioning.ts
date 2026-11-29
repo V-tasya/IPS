@@ -1,5 +1,9 @@
-import type { PositioningConfigResponse, TagPositionResponse } from '@/api/generated/model'
-import { MOCK_DEVICE_IDS } from '@/mocks/fixtures/devices'
+import type {
+  AnchorRangingResponse,
+  PositioningConfigResponse,
+  TagPositionResponse
+} from '@/api/generated/model'
+import { MOCK_DEVICE_IDS, mockDevices } from '@/mocks/fixtures/devices'
 import { MOCK_MAP_ID } from '@/mocks/fixtures/maps'
 import { CREATED_AT, secondsAgo } from '@/mocks/fixtures/time'
 import { mockScans } from '@/mocks/fixtures/wifi-scans'
@@ -20,6 +24,25 @@ const TRACK = { x_m: 8, y_m: 8.5, radius_m: 1.2 }
 const LAP_MS = 30_000
 const LAST_SEEN_SECONDS = 2
 
+// Ranging to every placed anchor from the tag's position. The last anchor gets a weak first path, so
+// the debug view shows a non-line-of-sight reading.
+function anchorRangings(x_m: number, y_m: number): AnchorRangingResponse[] {
+  const placed = mockDevices.filter((device) => device.placement !== null)
+  return placed.map((device, index) => {
+    const distance = Math.hypot(
+      (device.placement?.x_m ?? 0) - x_m,
+      (device.placement?.y_m ?? 0) - y_m
+    )
+    const rssi = -78 - distance * 0.8
+    return {
+      anchor_device_id: device.id,
+      distance_m: distance,
+      rssi_dbm: rssi,
+      fpp_dbm: rssi - (index === placed.length - 1 ? 9 : 2)
+    }
+  })
+}
+
 function position(
   id: string,
   telemetryMessageId: string,
@@ -36,6 +59,7 @@ function position(
     measured_at: measuredAt,
     x_m,
     y_m,
+    anchors: anchorRangings(x_m, y_m),
     created_at: measuredAt,
     updated_at: measuredAt
   }

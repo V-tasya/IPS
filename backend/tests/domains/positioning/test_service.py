@@ -73,7 +73,8 @@ def test_median_wifi_readings_groups_samples_by_network() -> None:
   ]
 
   medians = {
-    reading.wifi_network_id: reading.rssi_dbm for reading in median_wifi_readings(measurements)
+    reading.wifi_network_id: reading.rssi_dbm
+    for reading in median_wifi_readings((m.wifi_network_id, m.rssi_dbm) for m in measurements)
   }
   assert medians == pytest.approx({network_id: -62.0, other_network_id: -45.0})
 

@@ -7,7 +7,12 @@ import {
   type ServerMessage
 } from '@/api/generated/model'
 import { websocketUrl } from '@/env'
-import { SERVICE_TOPIC, mapIdOfMapWifiScansTopic, mapIdOfUwbTopic } from '@/lib/ws-topics'
+import {
+  MQTT_TOPIC,
+  SERVICE_TOPIC,
+  mapIdOfMapWifiScansTopic,
+  mapIdOfUwbTopic
+} from '@/lib/ws-topics'
 import { db } from '@/mocks/db/db'
 import { latestTagPositionsOf, serviceMessageOf, takeWifiScans } from '@/mocks/db/series'
 import { MOCK_API_VERSION } from '@/mocks/handlers/health'
@@ -24,15 +29,43 @@ const UNSUPPORTED_DATA = 1003
 const INTERNAL_ERROR = 1011
 const UWB_EVERY_MS = 250
 const SERVICE_EVERY_MS = 5_000
+const MQTT_EVERY_MS = 2_000
 const MAP_WIFI_SCAN_EVERY_MS = 10_000
 
 type ClientFrame = { id: string | null; type: string; topics: string[] }
 type TopicEvents = { everyMs: number; read: () => ServerMessage[] }
 
+// The service messages of the devices as the firmware would send them over MQTT.
+function mqttServiceMessages(): ServerMessage[] {
+  return [...db.devices.values()].flatMap((device): ServerMessage[] => {
+    const telemetry = serviceMessageOf(device.id)
+    if (!telemetry?.state) {
+      return []
+    }
+    const mac = device.mac.replaceAll(':', '').toUpperCase()
+    return [
+      {
+        type: 'mqtt_message',
+        mqtt_topic: `ips/v1/device/${mac}/service`,
+        payload: {
+          mac,
+          ts: Date.parse(telemetry.reported_at),
+          type: device.type,
+          st: telemetry.state.status,
+          bat: telemetry.state.battery_level
+        },
+        received_at: new Date().toISOString(),
+        result: 'handled',
+        error: null
+      }
+    ]
+  })
+}
+
 // What the backend publishes on a topic: the newest position of every tag on the map (`uwb`), a
-// new scan of every tag on the map (`map_wifi_scan`) and a service message of every device
-// (`service`). `wifi_scans` only gets the scans asked for, through publishMockEvent. Other topics
-// get no events, as on the backend.
+// new scan of every tag on the map (`map_wifi_scan`), a service message of every device
+// (`service`) and the same as raw MQTT messages (`mqtt`). `wifi_scans` only gets the scans asked
+// for, through publishMockEvent. Other topics get no events, as on the backend.
 function topicEvents(topic: string): TopicEvents | null {
   const mapId = mapIdOfUwbTopic(topic)
   if (mapId !== null) {
@@ -50,6 +83,10 @@ function topicEvents(topic: string): TopicEvents | null {
       read: () =>
         takeWifiScans(scansMapId).map((scan): ServerMessage => ({ type: 'map_wifi_scan', scan }))
     }
+  }
+
+  if (topic === MQTT_TOPIC) {
+    return { everyMs: MQTT_EVERY_MS, read: mqttServiceMessages }
   }
 
   if (topic === SERVICE_TOPIC) {

@@ -25,6 +25,7 @@ from ips.domains.positioning.messages import (
 from ips.domains.positioning.models import TagPosition, UwbMeasurement
 from ips.domains.positioning.repository import PositioningRepository
 from ips.domains.positioning.schemas import (
+  AnchorRangingResponse,
   ScanMeasurementItem,
   TagPositionResponse,
   UwbMeasurementCreate,
@@ -60,6 +61,25 @@ def median_wifi_readings(measurements: Iterable[tuple[UUID, float]]) -> list[Wif
   ]
 
 
+def anchor_rangings(
+  measurements: Iterable[UwbMeasurement | UwbMeasurementResponse], measured_at: datetime
+) -> list[AnchorRangingResponse]:
+  return [
+    AnchorRangingResponse.model_validate(measurement)
+    for measurement in measurements
+    if measurement.measured_at == measured_at
+  ]
+
+
+# Expects `telemetry_message.uwb_measurements` to be loaded.
+def tag_position_response(position: TagPosition) -> TagPositionResponse:
+  response = TagPositionResponse.model_validate(position)
+  response.anchors = anchor_rangings(
+    position.telemetry_message.uwb_measurements, position.measured_at
+  )
+  return response
+
+
 def positive_positioning_parameter(
   parameters: dict[str, object],
   name: str,
@@ -91,7 +111,7 @@ class PositioningService:
     if await self.maps.get(map_id) is None:
       raise MapNotFoundError(map_id)
     positions = await self.positions.get_latest_for_map(map_id)
-    return [TagPositionResponse.model_validate(position) for position in positions]
+    return [tag_position_response(position) for position in positions]
 
   async def get_tag_positions_history(
     self,
@@ -106,7 +126,7 @@ class PositioningService:
     positions = await self.positions.get_tag_positions_history(
       map_id, device_id, limit, since, before
     )
-    return [TagPositionResponse.model_validate(position) for position in positions]
+    return [tag_position_response(position) for position in positions]
 
   async def get_wifi_scans(
     self, map_id: UUID, limit: int, since: datetime | None, before: datetime | None
@@ -263,6 +283,7 @@ class PositioningService:
     await self.session.flush()
 
     anchor_positions_by_map: dict[UUID, dict[str, Position2D]] = {}
+    saved_by_map: dict[UUID, list[UwbMeasurementResponse]] = {}
     for measurement in measurements:
       anchor_device = await self.devices.find_by_mac(measurement.anchor_mac)
       if anchor_device is None:
@@ -277,13 +298,14 @@ class PositioningService:
         rssi_dbm=measurement.rssi_dbm,
         fpp_dbm=measurement.fpp_dbm,
       )
-      await self.create_uwb_scan_telemetry(data=uwb_data)
+      saved = await self.create_uwb_scan_telemetry(data=uwb_data)
 
       placement = anchor_device.placement
       if anchor_device.type == DeviceType.ANCHOR and placement is not None:
         anchor_positions_by_map.setdefault(placement.map_id, {})[measurement.anchor_mac] = (
           Position2D(x_m=placement.x_m, y_m=placement.y_m)
         )
+        saved_by_map.setdefault(placement.map_id, []).append(saved)
       elif anchor_device.type != DeviceType.ANCHOR:
         log.debug("uwb_device_is_not_anchor", anchor_mac=measurement.anchor_mac)
       else:
@@ -318,6 +340,7 @@ class PositioningService:
       tag_device_id=device.id,
       measurements=measurements,
       anchor_positions_by_map=anchor_positions_by_map,
+      saved_by_map=saved_by_map,
     )
     await self.session.commit()
 
@@ -335,6 +358,7 @@ class PositioningService:
     tag_device_id: UUID,
     measurements: list[UwbRanging],
     anchor_positions_by_map: dict[UUID, dict[str, Position2D]],
+    saved_by_map: dict[UUID, list[UwbMeasurementResponse]] | None = None,
   ) -> list[TagPositionResponse]:
     if not measurements:
       log.debug("trilateration_no_uwb_measurements", device_id=str(tag_device_id))
@@ -428,6 +452,8 @@ class PositioningService:
         y_m=position.y_m,
       )
       await self.positions.add_tag_position(tag_position)
-      positions.append(TagPositionResponse.model_validate(tag_position))
+      response = TagPositionResponse.model_validate(tag_position)
+      response.anchors = anchor_rangings((saved_by_map or {}).get(map_id, []), latest_measured_at)
+      positions.append(response)
 
     return positions

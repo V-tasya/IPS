@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Menu } from 'lucide-react'
 import { useState } from 'react'
 
+import { MqttDebugSheet } from '@/components/layout/mqtt-debug-sheet'
 import { SettingsDialog } from '@/components/settings/settings-dialog'
 import { ThemeToggle } from '@/components/settings/theme-toggle'
 import { Button } from '@/components/ui/button'
@@ -15,6 +16,7 @@ import {
 } from '@/components/ui/sheet'
 import { NAV_LINKS } from '@/lib/nav-links'
 import { cn } from '@/lib/utils'
+import { useSettingsStore } from '@/stores/ui/settings-store'
 
 function NavLinks({ className, onNavigate }: { className?: string; onNavigate?: () => void }) {
   return (
@@ -38,6 +40,7 @@ function NavLinks({ className, onNavigate }: { className?: string; onNavigate?: 
 
 export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const showDebugInfo = useSettingsStore((state) => state.showDebugInfo)
   // Hamburger menu only appears when there are links to show.
   const hasNavLinks = NAV_LINKS.length > 0
 
@@ -81,6 +84,7 @@ export function Navbar() {
         ) : null}
       </div>
       <div className="flex items-center gap-1">
+        {showDebugInfo ? <MqttDebugSheet /> : null}
         <ThemeToggle />
         <SettingsDialog />
       </div>

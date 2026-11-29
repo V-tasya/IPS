@@ -16,10 +16,10 @@ The READMEs of `backend/` and `frontend/` are detailed and current. Read the rel
 
 ## How the parts connect
 
-- **Firmware → backend (MQTT):** the contract is `docs/mqtt-firmware-backend.yaml` (AsyncAPI) with payload schemas in `docs/schemas/`. The backend validates payloads with `backend/src/ips/realtime/mqtt/schemas.py`. A payload change touches the firmware, those schemas and the docs together.
+- **Firmware → backend (MQTT):** the contract is `docs/schemas/mqtt-firmware-backend.asyncapi.yaml` (AsyncAPI) with payload schemas in `docs/schemas/`. The backend validates payloads with `backend/src/ips/realtime/mqtt/schemas.py`. A payload change touches the firmware, those schemas and the docs together.
 - **Backend → frontend (REST and WebSocket):** the contract is `backend/openapi.json`, committed and written by `uv run export-openapi`. It also holds the WebSocket message types (`ServerMessage`, `ClientMessage`). The frontend generates its client from it with `pnpm generate` (Orval, output not committed). An API change means: backend code, export `openapi.json`, `pnpm generate`, then the frontend code and its MSW mock handler.
 - **Error messages are shared:** the frontend mocks repeat the status, `code` and `message` of `backend/src/ips/domains/*/errors.py` in `frontend/src/mocks/http/errors.ts`.
-- **Production:** a push to `master` that touches `backend/`, `frontend/` or `deploy/` deploys it to the VPS: `.github/workflows/deploy.yml` runs `deploy/deploy.sh` there over SSH. Settings live in `/opt/ips/.env` on the server (template `deploy/.env.example`). Whatever is merged goes live, and every deploy starts on an empty database. Caddy puts one shared login in front of the site, the API and the WebSocket; MQTT on port 1883 is outside it.
+- **Production:** deploys run by hand: the Deploy workflow (`.github/workflows/deploy.yml`, Run workflow in GitHub Actions) takes a commit of `master`, the newest when left empty, and runs `deploy/deploy.sh` on the VPS over SSH. A merge does not deploy. Settings live in `/opt/ips/.env` on the server (template `deploy/.env.example`). Every deploy starts on an empty database. Caddy puts one shared login in front of the site, the API and the WebSocket; MQTT on port 1883 is outside it.
 - **Units:** positions are meters from the top-left corner of a map (`x_m`, `y_m`). Ids are UUIDs. JSON fields and query parameters are `snake_case` on both sides.
 
 ## Git workflow
@@ -38,7 +38,7 @@ CI (`.github/workflows/pr-validation.yml`) runs only for the parts a PR changes.
 
 | Part       | From         | Commands                                                                 |
 | ---------- | ------------ | ------------------------------------------------------------------------ |
-| backend    | `backend/`   | `uv run ruff check`, `uv run ruff format --check`, `uv run pyright`      |
+| backend    | `backend/`   | `uv run ruff check`, `uv run ruff format --check`, `uv run pyright`, `uv run pytest` (local only, not in CI) |
 | frontend   | `frontend/`  | `pnpm generate`, `pnpm lint`, `pnpm fmt:check`, `pnpm build`             |
 | firmware   | `firmware/`  | `pio check`, `pio build` (`docs/linters.md` still names cpplint; CI uses PlatformIO) |
 

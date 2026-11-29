@@ -1539,6 +1539,36 @@
         ],
         "title": "AnchorPlacementUpsert"
       },
+      "AnchorRangingResponse": {
+        "properties": {
+          "anchor_device_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Anchor Device Id"
+          },
+          "distance_m": {
+            "type": "number",
+            "title": "Distance M"
+          },
+          "rssi_dbm": {
+            "type": "number",
+            "title": "Rssi Dbm"
+          },
+          "fpp_dbm": {
+            "type": "number",
+            "title": "Fpp Dbm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "anchor_device_id",
+          "distance_m",
+          "rssi_dbm",
+          "fpp_dbm"
+        ],
+        "title": "AnchorRangingResponse",
+        "description": "One anchor's ranging from the measurement a position was computed from."
+      },
       "Body_create_map": {
         "properties": {
           "name": {
@@ -2112,6 +2142,14 @@
             "type": "number",
             "title": "Y M"
           },
+          "anchors": {
+            "items": {
+              "$ref": "#/components/schemas/AnchorRangingResponse"
+            },
+            "type": "array",
+            "title": "Anchors",
+            "default": []
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -2133,6 +2171,7 @@
           "measured_at",
           "x_m",
           "y_m",
+          "anchors",
           "created_at",
           "updated_at"
         ],
@@ -2455,6 +2494,7 @@
         "title": "ErrorMessage",
         "type": "object"
       },
+      "JsonValue": {},
       "MapWifiScanMessage": {
         "description": "A new point of the Wi-Fi heatmaps of a map, as `GET /api/maps/{id}/wifi-scans` lists it.",
         "properties": {
@@ -2473,6 +2513,60 @@
           "scan"
         ],
         "title": "MapWifiScanMessage",
+        "type": "object"
+      },
+      "MqttMessage": {
+        "description": "A message the backend received over MQTT, for debugging. `payload` is the parsed JSON, or\nthe text when it is not JSON. `error` says why a message was not handled.",
+        "properties": {
+          "type": {
+            "const": "mqtt_message",
+            "default": "mqtt_message",
+            "title": "Type",
+            "type": "string"
+          },
+          "mqtt_topic": {
+            "title": "Mqtt Topic",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          },
+          "result": {
+            "enum": [
+              "handled",
+              "unknown_topic",
+              "invalid",
+              "failed"
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "required": [
+          "type",
+          "mqtt_topic",
+          "payload",
+          "received_at",
+          "result",
+          "error"
+        ],
+        "title": "MqttMessage",
         "type": "object"
       },
       "PongMessage": {
@@ -2613,6 +2707,7 @@
             "connected": "#/components/schemas/ConnectedMessage",
             "error": "#/components/schemas/ErrorMessage",
             "map_wifi_scan": "#/components/schemas/MapWifiScanMessage",
+            "mqtt_message": "#/components/schemas/MqttMessage",
             "pong": "#/components/schemas/PongMessage",
             "service": "#/components/schemas/ServiceMessage",
             "subscriptions": "#/components/schemas/SubscriptionsMessage",
@@ -2630,6 +2725,9 @@
           },
           {
             "$ref": "#/components/schemas/MapWifiScanMessage"
+          },
+          {
+            "$ref": "#/components/schemas/MqttMessage"
           },
           {
             "$ref": "#/components/schemas/PongMessage"
