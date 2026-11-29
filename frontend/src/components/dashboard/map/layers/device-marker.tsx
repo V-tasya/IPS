@@ -20,6 +20,7 @@ export function DeviceMarker({
   stroke,
   ring,
   selected,
+  dimmed,
   pingToken,
   smooth,
   frame
@@ -36,6 +37,7 @@ export function DeviceMarker({
   stroke: string
   ring: string
   selected: boolean
+  dimmed: boolean
   pingToken: number
   smooth: boolean
   frame: string
@@ -51,7 +53,7 @@ export function DeviceMarker({
   )
 
   return (
-    <Group ref={group} deviceId={id}>
+    <Group ref={group} deviceId={id} opacity={dimmed && !selected ? 0.45 : 1}>
       <PingRing key={pingToken} x={0} y={0} size={size} token={pingToken} color={ring} />
       {selected ? (
         <SelectionRing size={size} style={style} color={fill} strokeWidth={strokeWidth} />

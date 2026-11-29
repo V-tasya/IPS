@@ -43,7 +43,7 @@ export function useMapDeviceInteraction(
       const meters = activeMap && unitToMeters(point, activeMap)
       try {
         if (activeMap && meters) {
-          await setPlacement({ deviceId: id, data: { map_id: activeMap.id, ...meters } })
+          await setPlacement({ deviceId: id, mapId: activeMap.id, data: meters })
         }
       } catch (error) {
         toast.error(errorMessage(error))

@@ -4,12 +4,12 @@ import { SidebarListState } from '@/components/dashboard/sidebar/sidebar-list-st
 import { SidebarSection } from '@/components/dashboard/sidebar/sidebar-section'
 import { WifiNetworkRow } from '@/components/dashboard/wifi/wifi-network-row'
 import { Accordion } from '@/components/ui/accordion'
-import { useAllWifiNetworks } from '@/hooks/api/use-wifi-networks'
+import { useWifiNetworks } from '@/hooks/api/use-wifi-networks'
 import { latestScanTime } from '@/lib/wifi/networks'
 import { useSidebarStore } from '@/stores/ui/sidebar-store'
 
 export function WifiNetworkList() {
-  const networks = useAllWifiNetworks()
+  const networks = useWifiNetworks()
   const scanTime = latestScanTime(networks.data ?? [])
   const openNetworkId = useSidebarStore((state) => state.rows.networks ?? '')
   const setOpenRow = useSidebarStore((state) => state.setOpenRow)
@@ -20,7 +20,7 @@ export function WifiNetworkList() {
         items={networks.data}
         error={networks.error}
         errorTitle="Could not load Wi-Fi networks"
-        empty="No Wi-Fi networks scanned yet."
+        empty="No Wi-Fi networks scanned on this map yet."
         onRetry={() => void networks.refetch()}
       >
         <Accordion

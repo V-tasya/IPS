@@ -1,9 +1,10 @@
-import type {
-  DeviceResponse,
-  MapResponse,
-  PositioningConfigResponse,
-  WifiNetworkResponse,
-  WifiScanResponse
+import {
+  DeviceType,
+  type DeviceResponse,
+  type MapResponse,
+  type PositioningConfigResponse,
+  type WifiNetworkResponse,
+  type WifiScanResponse
 } from '@/api/generated/model'
 
 // A floor plan image: the bundled one of the seed, or one uploaded through the mock API.
@@ -49,8 +50,30 @@ export function deleteMap(mapId: string) {
     }
   }
   for (const device of db.devices.values()) {
-    if (device.placement?.map_id === mapId) {
-      db.devices.set(device.id, { ...device, placement: null })
+    db.devices.set(
+      device.id,
+      withPin(device, {
+        pinned_map_id: device.pinned_map_id === mapId ? null : device.pinned_map_id,
+        placements: device.placements.filter((placement) => placement.map_id !== mapId)
+      })
+    )
+  }
+}
+
+// Like the backend's DeviceResponse: `placement` is the placement on the pinned map.
+export function withPin(
+  device: DeviceResponse,
+  changes: Partial<Pick<DeviceResponse, 'pinned_map_id' | 'placements'>>
+): DeviceResponse {
+  const next = { ...device, ...changes }
+  const placement = next.placements.find((item) => item.map_id === next.pinned_map_id) ?? null
+  return { ...next, placement }
+}
+
+export function unpinAnchors(mapId: string) {
+  for (const device of db.devices.values()) {
+    if (device.type === DeviceType.anchor && device.pinned_map_id === mapId) {
+      db.devices.set(device.id, withPin(device, { pinned_map_id: null }))
     }
   }
 }

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 
 import { errorMessage } from '@/api/error'
 import { setScanConfigBodyWifiNetworkIdsMax } from '@/api/generated/devices/devices.zod'
@@ -17,9 +17,9 @@ import {
 import { Label } from '@/components/ui/label'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
-  useAllWifiNetworks,
   useScanConfig,
-  useScanConfigMutation
+  useScanConfigMutation,
+  useWifiNetworks
 } from '@/hooks/api/use-wifi-networks'
 import { wifiNetworkName } from '@/lib/wifi/networks'
 
@@ -151,16 +151,23 @@ function ScanConfigForm({
 }
 
 function ScanConfigContent({ device, onDone }: { device: DeviceResponse; onDone: () => void }) {
-  const networks = useAllWifiNetworks(true)
+  const networks = useWifiNetworks()
   const config = useScanConfig(device.id)
-  const items = networks.data && config.data ? networks.data : undefined
+  const items = useMemo(() => {
+    if (!networks.data || !config.data) {
+      return undefined
+    }
+    // Networks of the open map, plus the chosen ones seen only on other maps.
+    const onMap = new Set(networks.data.map((network) => network.id))
+    return [...networks.data, ...config.data.filter((network) => !onMap.has(network.id))]
+  }, [config.data, networks.data])
 
   return (
     <SidebarListState
       items={items}
       error={networks.error ?? config.error}
       errorTitle="Could not load Wi-Fi networks"
-      empty="No Wi-Fi networks scanned yet. Scan with a tag first."
+      empty="No Wi-Fi networks scanned on this map yet. Scan with a tag pinned to it first."
       onRetry={() => {
         void networks.refetch()
         void config.refetch()

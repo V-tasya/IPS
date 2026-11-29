@@ -11,7 +11,11 @@ from ips.domains.maps.repository import MapRepository, PositioningConfigReposito
 from ips.domains.positioning.models import TagPosition
 from ips.domains.positioning.repository import PositioningRepository
 from ips.domains.positioning.schemas import UwbRanging
-from ips.domains.positioning.service import PositioningService, median_wifi_readings
+from ips.domains.positioning.service import (
+  PositioningService,
+  measured_map,
+  median_wifi_readings,
+)
 from ips.domains.positioning.trilateration import Position2D
 from ips.domains.telemetry.models import TelemetryMessage, TelemetryMessageType
 from ips.domains.wifi_networks.models import WifiMeasurement
@@ -201,6 +205,19 @@ async def test_wifi_snapshot_records_positions_without_websocket_publication(mon
     scan_measurements=[],
     publish_positions=False,
   )
+
+
+def test_measured_map_prefers_the_tag_map_then_the_most_anchors() -> None:
+  first_map, second_map = uuid4(), uuid4()
+  position = Position2D(x_m=0, y_m=0)
+  anchors = {
+    first_map: {"a": position},
+    second_map: {"b": position, "c": position},
+  }
+
+  assert measured_map(anchors, None) == second_map
+  assert measured_map(anchors, uuid4()) == second_map
+  assert measured_map(anchors, first_map) == first_map
 
 
 @pytest.mark.asyncio

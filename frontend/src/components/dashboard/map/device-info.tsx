@@ -2,6 +2,7 @@ import { Move } from 'lucide-react'
 
 import { DeviceType, type DeviceResponse } from '@/api/generated/model'
 import { AnchorHeightItem } from '@/components/dashboard/devices/anchor-height-item'
+import { DevicePinButton } from '@/components/dashboard/devices/device-pin-button'
 import { DeviceStatusDot } from '@/components/dashboard/devices/device-status-dot'
 import { TagHeightItem } from '@/components/dashboard/devices/tag-height-item'
 import { DetailItem, DetailList } from '@/components/dashboard/sidebar/sidebar-row'
@@ -21,10 +22,12 @@ const TYPE_LABELS: Record<DeviceType, string> = {
 
 export function DeviceInfo({
   device,
-  rangings
+  rangings,
+  pinned
 }: {
   device: DeviceResponse
   rangings: DeviceRanging[]
+  pinned: boolean
 }) {
   const showDebugInfo = useSettingsStore((state) => state.showDebugInfo)
   const status = device.state?.status ?? null
@@ -44,7 +47,7 @@ export function DeviceInfo({
         </DetailItem>
         <DetailItem label="Battery">{formatBattery(device.state?.battery_level)}</DetailItem>
         <DetailItem label="Last seen">{formatRelativeTime(device.last_seen_at)}</DetailItem>
-        {device.placement ? (
+        {pinned && device.placement ? (
           <AnchorHeightItem
             deviceId={device.id}
             deviceName={device.name}
@@ -60,6 +63,12 @@ export function DeviceInfo({
           peerLabel={device.type === DeviceType.tag ? 'Anchor' : 'Tag'}
         />
       ) : null}
+      {pinned ? null : (
+        <div className="pointer-events-auto mt-1.5 flex flex-col gap-1.5 border-t pt-1.5">
+          <p className="text-muted-foreground">Not pinned here. Its position is remembered.</p>
+          <DevicePinButton device={device} />
+        </div>
+      )}
       {device.type === DeviceType.anchor ? (
         <p className="mt-1.5 flex items-center gap-1 border-t pt-1.5 text-muted-foreground">
           <Move aria-hidden className="size-3" />

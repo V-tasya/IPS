@@ -9,6 +9,7 @@ from ips.domains.devices.models import DeviceType
 from ips.domains.devices.schemas import (
   AnchorPlacementResponse,
   AnchorPlacementUpsert,
+  DevicePin,
   DeviceResponse,
   TagHeightUpdate,
 )
@@ -25,7 +26,7 @@ router = APIRouter(prefix="/devices", tags=["devices"])
 async def list_devices(
   service: DeviceServiceDep,
   device_type: Annotated[DeviceType | None, Query(alias="type")] = None,
-  map_id: Annotated[UUID | None, Query(description="Only anchors placed on this map")] = None,
+  map_id: Annotated[UUID | None, Query(description="Only devices pinned to this map")] = None,
 ) -> list[DeviceResponse]:
   return await service.list_devices(device_type, map_id)
 
@@ -43,16 +44,30 @@ async def set_tag_height(
   return await service.set_tag_height(device_id, data)
 
 
-@router.put("/{device_id}/placement")
+@router.put("/{device_id}/placements/{map_id}")
 async def set_device_placement(
-  device_id: UUID, data: AnchorPlacementUpsert, service: DeviceServiceDep
+  device_id: UUID, map_id: UUID, data: AnchorPlacementUpsert, service: DeviceServiceDep
 ) -> AnchorPlacementResponse:
-  return await service.set_placement(device_id, data)
+  """Place an anchor on a map and pin it there."""
+  return await service.set_placement(device_id, map_id, data)
 
 
-@router.delete("/{device_id}/placement", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_device_placement(device_id: UUID, service: DeviceServiceDep) -> None:
-  await service.delete_placement(device_id)
+@router.delete("/{device_id}/placements/{map_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_device_placement(device_id: UUID, map_id: UUID, service: DeviceServiceDep) -> None:
+  """Forget where an anchor stood on a map. Unpins it when it was pinned there."""
+  await service.delete_placement(device_id, map_id)
+
+
+@router.put("/{device_id}/pin")
+async def pin_device(device_id: UUID, data: DevicePin, service: DeviceServiceDep) -> DeviceResponse:
+  """Pin a device to a map. An anchor goes back to the position it remembers there."""
+  return await service.pin(device_id, data)
+
+
+@router.delete("/{device_id}/pin")
+async def unpin_device(device_id: UUID, service: DeviceServiceDep) -> DeviceResponse:
+  """Unpin a device. An anchor keeps its remembered positions."""
+  return await service.unpin(device_id)
 
 
 @router.get("/{device_id}/telemetry")

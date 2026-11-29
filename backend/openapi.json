@@ -899,10 +899,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Only anchors placed on this map",
+              "description": "Only devices pinned to this map",
               "title": "Map Id"
             },
-            "description": "Only anchors placed on this map"
+            "description": "Only devices pinned to this map"
           }
         ],
         "responses": {
@@ -1030,12 +1030,13 @@
         }
       }
     },
-    "/api/devices/{device_id}/placement": {
+    "/api/devices/{device_id}/placements/{map_id}": {
       "put": {
         "tags": [
           "devices"
         ],
         "summary": "Set Device Placement",
+        "description": "Place an anchor on a map and pin it there.",
         "operationId": "set_device_placement",
         "parameters": [
           {
@@ -1046,6 +1047,16 @@
               "type": "string",
               "format": "uuid",
               "title": "Device Id"
+            }
+          },
+          {
+            "name": "map_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Map Id"
             }
           }
         ],
@@ -1087,7 +1098,107 @@
           "devices"
         ],
         "summary": "Delete Device Placement",
+        "description": "Forget where an anchor stood on a map. Unpins it when it was pinned there.",
         "operationId": "delete_device_placement",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "map_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Map Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{device_id}/pin": {
+      "put": {
+        "tags": [
+          "devices"
+        ],
+        "summary": "Pin Device",
+        "description": "Pin a device to a map. An anchor goes back to the position it remembers there.",
+        "operationId": "pin_device",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevicePin"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "devices"
+        ],
+        "summary": "Unpin Device",
+        "description": "Unpin a device. An anchor keeps its remembered positions.",
+        "operationId": "unpin_device",
         "parameters": [
           {
             "name": "device_id",
@@ -1101,8 +1212,15 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": "Successful Response"
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error",
@@ -1574,11 +1692,6 @@
       },
       "AnchorPlacementUpsert": {
         "properties": {
-          "map_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Map Id"
-          },
           "x_m": {
             "type": "number",
             "minimum": 0.0,
@@ -1606,7 +1719,6 @@
         },
         "type": "object",
         "required": [
-          "map_id",
           "x_m",
           "y_m"
         ],
@@ -1705,6 +1817,21 @@
         ],
         "title": "ComponentHealth"
       },
+      "DevicePin": {
+        "properties": {
+          "map_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Map Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "map_id"
+        ],
+        "title": "DevicePin",
+        "description": "The map to pin a device to. An anchor needs a placement on it."
+      },
       "DeviceResponse": {
         "properties": {
           "id": {
@@ -1728,6 +1855,18 @@
             "title": "Height M",
             "description": "Height of a tag above the floor in meters. An anchor's is `placement.z_m`."
           },
+          "pinned_map_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned Map Id"
+          },
           "placement": {
             "anyOf": [
               {
@@ -1737,6 +1876,13 @@
                 "type": "null"
               }
             ]
+          },
+          "placements": {
+            "items": {
+              "$ref": "#/components/schemas/AnchorPlacementResponse"
+            },
+            "type": "array",
+            "title": "Placements"
           },
           "state": {
             "anyOf": [
@@ -1773,7 +1919,9 @@
           "name",
           "type",
           "height_m",
+          "pinned_map_id",
           "placement",
+          "placements",
           "state",
           "last_seen_at",
           "created_at"

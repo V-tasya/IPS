@@ -6,8 +6,10 @@ import {
   useDeleteDevicePlacement,
   useGetDevice,
   useListDevices,
+  usePinDevice,
   useSetDevicePlacement,
-  useSetTagHeight
+  useSetTagHeight,
+  useUnpinDevice
 } from '@/api/generated/devices/devices'
 import type { DeviceResponse } from '@/api/generated/model/deviceResponse'
 import type { DeviceType } from '@/api/generated/model/deviceType'
@@ -41,34 +43,40 @@ export function useDeviceMutations() {
     void queryClient.invalidateQueries({ queryKey: getGetDeviceQueryKey(deviceId) })
   }
 
+  const updateDevice = (deviceId: string, update: (device: DeviceResponse) => DeviceResponse) => {
+    queryClient.setQueriesData<DeviceResponse[]>(
+      { queryKey: getListDevicesQueryKey() },
+      (devices) => devices?.map((device) => (device.id === deviceId ? update(device) : device))
+    )
+    refreshOne(deviceId)
+  }
+
+  // Placing an anchor also pins it to that map.
   const setPlacement = useSetDevicePlacement({
     mutation: {
-      onSuccess: (placement, { deviceId }) => {
-        queryClient.setQueriesData<DeviceResponse[]>(
-          { queryKey: getListDevicesQueryKey() },
-          (devices) =>
-            devices?.map((device) => (device.id === deviceId ? { ...device, placement } : device))
-        )
-        refreshOne(deviceId)
-      }
+      onSuccess: (placement, { deviceId, mapId }) =>
+        updateDevice(deviceId, (device) => ({
+          ...device,
+          pinned_map_id: mapId,
+          placement,
+          placements: [...device.placements.filter((item) => item.map_id !== mapId), placement]
+        }))
     }
   })
   const deletePlacement = useDeleteDevicePlacement({
     mutation: { onSuccess: (_placement, variables) => refreshOne(variables.deviceId) }
   })
+  const pin = usePinDevice({
+    mutation: { onSuccess: (device) => updateDevice(device.id, () => device) }
+  })
+  const unpin = useUnpinDevice({
+    mutation: { onSuccess: (device) => updateDevice(device.id, () => device) }
+  })
   const setTagHeight = useSetTagHeight({
-    mutation: {
-      onSuccess: (updated) => {
-        queryClient.setQueriesData<DeviceResponse[]>(
-          { queryKey: getListDevicesQueryKey() },
-          (devices) => devices?.map((device) => (device.id === updated.id ? updated : device))
-        )
-        refreshOne(updated.id)
-      }
-    }
+    mutation: { onSuccess: (device) => updateDevice(device.id, () => device) }
   })
 
-  return { setPlacement, deletePlacement, setTagHeight }
+  return { setPlacement, deletePlacement, pin, unpin, setTagHeight }
 }
 
 export function useDevice(deviceId: string | null) {

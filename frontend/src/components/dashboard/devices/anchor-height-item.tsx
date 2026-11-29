@@ -29,12 +29,8 @@ export function AnchorHeightItem({
           setPlacement.mutate(
             {
               deviceId,
-              data: {
-                map_id: placement.map_id,
-                x_m: placement.x_m,
-                y_m: placement.y_m,
-                z_m: height
-              }
+              mapId: placement.map_id,
+              data: { x_m: placement.x_m, y_m: placement.y_m, z_m: height }
             },
             { onSuccess }
           ),

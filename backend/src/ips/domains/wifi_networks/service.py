@@ -115,6 +115,7 @@ class WifiNetworkService:
       device_id=device.id,
       type=TelemetryMessageType.UWB_WIFI,
       reported_at=scans[0].measured_at,
+      map_id=device.pinned_map_id,
     )
     await self.telemetry.add(message)
     await self.session.flush()
