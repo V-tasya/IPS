@@ -2,15 +2,22 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { errorMessage } from '@/api/error'
+import { getListDevicesQueryKey } from '@/api/generated/devices/devices'
 import {
   getListPositioningConfigsQueryKey,
   useCreatePositioningConfig,
   useListPositioningConfigs,
+  useSetAnchorHeight,
   useUpdatePositioningConfig
 } from '@/api/generated/maps/maps'
+import { setAnchorHeightBodyZMMax, setAnchorHeightBodyZMMin } from '@/api/generated/maps/maps.zod'
 import type { PositioningConfigResponse } from '@/api/generated/model'
 import { SettingRow, SettingSection, SettingSlider } from '@/components/settings/setting-controls'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { useActiveMap } from '@/hooks/api/use-maps'
+import { parseHeight } from '@/lib/devices'
+import { toast } from '@/lib/toast'
 
 // The backend reads the first config of a map and falls back to these defaults
 // (backend/src/ips/domains/positioning/service.py).
@@ -55,6 +62,36 @@ const PARAMETERS = [
     step: 0.1,
     fallback: 2,
     digits: 1
+  },
+  {
+    name: 'tag_height_m',
+    label: 'Tag height (m)',
+    description: 'Height of the tags above the floor',
+    min: 0,
+    max: 3,
+    step: 0.05,
+    fallback: 1,
+    digits: 2
+  },
+  {
+    name: 'nlos_threshold_db',
+    label: 'NLOS threshold (dB)',
+    description: 'RSSI minus first path power above which an anchor counts as blocked',
+    min: 0,
+    max: 20,
+    step: 0.5,
+    fallback: 6,
+    digits: 1
+  },
+  {
+    name: 'nlos_weight',
+    label: 'NLOS weight',
+    description: 'Trust in the distance to a blocked anchor, from almost none to full',
+    min: 0.05,
+    max: 1,
+    step: 0.05,
+    fallback: 0.3,
+    digits: 2
   }
 ] as const
 
@@ -112,7 +149,7 @@ export function PositioningSettings() {
   return (
     <SettingSection
       title="Positioning"
-      description="How tag positions on the active map are computed. Lower Q or higher R smooths more and follows the tag more slowly."
+      description="How tag positions on the active map are computed. Lower Q or higher R smooths more and follows the tag more slowly. Distances are projected to the floor from the anchor and tag heights, and anchors with a weak first path count less."
     >
       {PARAMETERS.map((parameter) => {
         const id = `settings-positioning-${parameter.name}`
@@ -153,6 +190,61 @@ export function PositioningSettings() {
           {errorMessage(configs.error ?? error)}
         </p>
       ) : null}
+      <AnchorHeightRow mapId={mapId} />
     </SettingSection>
+  )
+}
+
+// Sets one height for every anchor on the map. Each anchor's own height is in the device list.
+function AnchorHeightRow({ mapId }: { mapId: string }) {
+  const queryClient = useQueryClient()
+  const [text, setText] = useState('2')
+  const height = parseHeight(text, setAnchorHeightBodyZMMin, setAnchorHeightBodyZMMax)
+  const setAnchorHeight = useSetAnchorHeight({
+    mutation: {
+      onSuccess: () => {
+        void queryClient.invalidateQueries({ queryKey: getListDevicesQueryKey() })
+        toast.success('Anchor heights updated')
+      }
+    }
+  })
+  const id = 'settings-positioning-anchor-height'
+
+  return (
+    <>
+      <SettingRow htmlFor={id} label="Height of all anchors (m)">
+        <div className="flex w-full gap-2 sm:w-52">
+          <Input
+            id={id}
+            type="number"
+            inputMode="decimal"
+            min={setAnchorHeightBodyZMMin}
+            max={setAnchorHeightBodyZMMax}
+            step={0.05}
+            value={text}
+            aria-invalid={height === null}
+            className="font-mono tabular-nums"
+            onChange={(event) => setText(event.target.value)}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            disabled={height === null || setAnchorHeight.isPending}
+            onClick={() => {
+              if (height !== null) {
+                setAnchorHeight.mutate({ mapId, data: { z_m: height } })
+              }
+            }}
+          >
+            Apply
+          </Button>
+        </div>
+      </SettingRow>
+      {setAnchorHeight.error ? (
+        <p role="alert" className="text-destructive">
+          {errorMessage(setAnchorHeight.error)}
+        </p>
+      ) : null}
+    </>
   )
 }

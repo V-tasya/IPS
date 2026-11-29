@@ -75,3 +75,12 @@ export function deviceRangings(
   }
   return rangings
 }
+
+// A height typed into a field, or null when it is not a number within the limits.
+export function parseHeight(text: string, min: number, max: number): number | null {
+  if (text.trim() === '') {
+    return null
+  }
+  const value = Number(text)
+  return Number.isFinite(value) && value >= min && value <= max ? value : null
+}

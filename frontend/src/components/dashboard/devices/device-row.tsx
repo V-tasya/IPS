@@ -1,5 +1,6 @@
 import { DeviceType, type DeviceResponse } from '@/api/generated/model'
 import { CopyableValue } from '@/components/dashboard/copyable-value'
+import { AnchorHeightField } from '@/components/dashboard/devices/anchor-height-field'
 import { BatteryIndicator } from '@/components/dashboard/devices/battery-indicator'
 import { DeviceStatusDot } from '@/components/dashboard/devices/device-status-dot'
 import { DetailItem, DetailList, SidebarRow } from '@/components/dashboard/sidebar/sidebar-row'
@@ -41,6 +42,11 @@ export function DeviceRow({ device, onMap }: { device: DeviceResponse; onMap: bo
         </DetailItem>
         <DetailItem label="Battery">{formatBattery(battery)}</DetailItem>
         <DetailItem label="Last seen">{formatRelativeTime(device.last_seen_at)}</DetailItem>
+        {device.placement ? (
+          <DetailItem label="Height">
+            <AnchorHeightField deviceId={device.id} placement={device.placement} />
+          </DetailItem>
+        ) : null}
         <DetailItem label="MAC">
           <CopyableValue value={formatMac(device.mac)} label="MAC address" />
         </DetailItem>

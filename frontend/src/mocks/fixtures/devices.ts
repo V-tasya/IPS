@@ -15,7 +15,7 @@ function anchor(id: string, mac: string, name: string, x_m: number, y_m: number)
     mac,
     name,
     type: DeviceType.anchor,
-    placement: { map_id: MOCK_MAP_ID, x_m, y_m, updated_at: CREATED_AT },
+    placement: { map_id: MOCK_MAP_ID, x_m, y_m, z_m: 2.4, updated_at: CREATED_AT },
     state: null,
     last_seen_at: null,
     created_at: CREATED_AT

@@ -8,6 +8,8 @@ from ips.domains.positioning.trilateration import (
   MapBounds,
   Position2D,
   RangeMeasurement,
+  horizontal_distance,
+  ranging_weight,
   trilaterate,
 )
 
@@ -172,3 +174,54 @@ def test_kalman_filter_keeps_position_in_map_bounds() -> None:
 
   assert result.x_m == 0.0
   assert result.y_m == 10.0
+
+
+def test_horizontal_distance_removes_the_height_difference() -> None:
+  assert horizontal_distance(5.0, 3.0) == pytest.approx(4.0)
+  assert horizontal_distance(1.0, 1.5) == 0.0
+
+
+def test_trilaterate_with_anchors_above_the_tag() -> None:
+  height_difference = 1.5
+  target = (3.0, 4.0)
+  measurements = [
+    RangeMeasurement(
+      name,
+      horizontal_distance(
+        math.hypot(math.hypot(target[0] - anchor.x_m, target[1] - anchor.y_m), height_difference),
+        height_difference,
+      ),
+    )
+    for name, anchor in ANCHOR_POSITIONS.items()
+  ]
+
+  result = trilaterate(ANCHOR_POSITIONS, measurements, MAP_BOUNDS)
+
+  assert result is not None
+  assert (result.x_m, result.y_m) == pytest.approx(target)
+
+
+def test_ranging_weight_distrusts_a_weak_first_path() -> None:
+  assert ranging_weight(-80.0, -82.0, 6.0, 0.3) == 1.0
+  assert ranging_weight(-80.0, -90.0, 6.0, 0.3) == 0.3
+
+
+def test_trilaterate_leans_on_trusted_anchors() -> None:
+  # D reads 2 m long, as a blocked direct path would.
+  exact = {
+    "A": 5.0,
+    "B": math.sqrt(65),
+    "C": math.sqrt(45),
+    "D": math.sqrt(85) + 2.0,
+  }
+
+  def solve(d_weight: float):
+    measurements = [
+      RangeMeasurement(name, distance, d_weight if name == "D" else 1.0)
+      for name, distance in exact.items()
+    ]
+    result = trilaterate(ANCHOR_POSITIONS, measurements, MAP_BOUNDS, max_residual_m=5.0)
+    assert result is not None
+    return math.hypot(result.x_m - 3.0, result.y_m - 4.0)
+
+  assert solve(0.1) < solve(1.0)

@@ -596,6 +596,53 @@
         }
       }
     },
+    "/api/maps/{map_id}/anchor-height": {
+      "put": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Set Anchor Height",
+        "description": "Set the same height for every anchor placed on the map.",
+        "operationId": "set_anchor_height",
+        "parameters": [
+          {
+            "name": "map_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Map Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnchorHeightUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/maps/{map_id}/tag-positions/latest": {
       "get": {
         "tags": [
@@ -1483,6 +1530,22 @@
   },
   "components": {
     "schemas": {
+      "AnchorHeightUpdate": {
+        "properties": {
+          "z_m": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Z M"
+          }
+        },
+        "type": "object",
+        "required": [
+          "z_m"
+        ],
+        "title": "AnchorHeightUpdate",
+        "description": "The height above the floor in meters for every anchor placed on a map."
+      },
       "AnchorPlacementResponse": {
         "properties": {
           "map_id": {
@@ -1498,6 +1561,10 @@
             "type": "number",
             "title": "Y M"
           },
+          "z_m": {
+            "type": "number",
+            "title": "Z M"
+          },
           "updated_at": {
             "type": "string",
             "format": "date-time",
@@ -1509,6 +1576,7 @@
           "map_id",
           "x_m",
           "y_m",
+          "z_m",
           "updated_at"
         ],
         "title": "AnchorPlacementResponse"
@@ -1529,6 +1597,20 @@
             "type": "number",
             "minimum": 0.0,
             "title": "Y M"
+          },
+          "z_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 20.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z M",
+            "description": "Height above the floor in meters. Omitted keeps the current height, 2 m for a new placement."
           }
         },
         "type": "object",

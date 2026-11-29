@@ -9,9 +9,15 @@ from ips.domains.devices.errors import (
   NotAnAnchorError,
   PlacementOutOfBoundsError,
 )
-from ips.domains.devices.models import AnchorPlacement, Device, DeviceType
+from ips.domains.devices.models import (
+  DEFAULT_ANCHOR_HEIGHT_M,
+  AnchorPlacement,
+  Device,
+  DeviceType,
+)
 from ips.domains.devices.repository import DeviceRepository
 from ips.domains.devices.schemas import (
+  AnchorHeightUpdate,
   AnchorPlacementResponse,
   AnchorPlacementUpsert,
   DeviceResponse,
@@ -59,15 +65,22 @@ class DeviceService:
     if data.x_m < 0 or data.y_m < 0 or data.x_m > map_width_m or data.y_m > map_height_m:
       raise PlacementOutOfBoundsError(data.map_id, data.x_m, data.y_m)
 
+    values = data.model_dump(exclude_none=True)
     placement = device.placement
     if placement is None:
-      placement = AnchorPlacement(**data.model_dump())
+      placement = AnchorPlacement(**{"z_m": DEFAULT_ANCHOR_HEIGHT_M, **values})
       device.placement = placement
     else:
-      for field, value in data.model_dump().items():
+      for field, value in values.items():
         setattr(placement, field, value)
     await self.session.commit()
     return AnchorPlacementResponse.model_validate(placement)
+
+  async def set_anchor_height(self, map_id: UUID, data: AnchorHeightUpdate) -> None:
+    if await self.maps.get(map_id) is None:
+      raise MapNotFoundError(map_id)
+    await self.devices.set_anchor_height(map_id, data.z_m)
+    await self.session.commit()
 
   async def delete_placement(self, device_id: UUID) -> None:
     device = await self.find_device(device_id)

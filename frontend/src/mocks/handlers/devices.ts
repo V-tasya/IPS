@@ -11,6 +11,7 @@ import {
   SetDevicePlacementBody,
   SetDevicePlacementParams
 } from '@/api/generated/devices/devices.zod'
+import { SetAnchorHeightBody, SetAnchorHeightParams } from '@/api/generated/maps/maps.zod'
 import {
   DeviceType,
   type AnchorPlacementResponse,
@@ -33,6 +34,9 @@ import {
 import { json, latency, noContent } from '@/mocks/http/responses'
 import { api } from '@/mocks/http/routes'
 import { validate } from '@/mocks/http/validation'
+
+// The height the backend gives a new placement.
+const DEFAULT_ANCHOR_HEIGHT_M = 2
 
 // How long a mock tag takes to scan and answer.
 const SCAN_DURATION_MS = 1_500
@@ -116,9 +120,37 @@ export const deviceHandlers = [
       return placementOutOfBounds()
     }
 
-    const placement: AnchorPlacementResponse = { ...input.body, updated_at: now() }
+    const placement: AnchorPlacementResponse = {
+      ...input.body,
+      z_m: input.body.z_m ?? device.placement?.z_m ?? DEFAULT_ANCHOR_HEIGHT_M,
+      updated_at: now()
+    }
     db.devices.set(device.id, { ...device, placement })
     return json(placement)
+  }),
+
+  http.put(api('/maps/:map_id/anchor-height'), async ({ params, request }) => {
+    await latency()
+    const input = await validate({
+      params: { schema: SetAnchorHeightParams, value: params },
+      body: { schema: SetAnchorHeightBody, request }
+    })
+    if (!input.ok) {
+      return input.response
+    }
+    if (!db.maps.has(input.params.map_id)) {
+      return mapNotFound()
+    }
+
+    for (const device of db.devices.values()) {
+      if (device.placement?.map_id === input.params.map_id) {
+        db.devices.set(device.id, {
+          ...device,
+          placement: { ...device.placement, z_m: input.body.z_m, updated_at: now() }
+        })
+      }
+    }
+    return noContent()
   }),
 
   http.delete(api('/devices/:device_id/placement'), async ({ params }) => {

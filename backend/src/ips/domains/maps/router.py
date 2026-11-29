@@ -4,6 +4,8 @@ from uuid import UUID
 from fastapi import APIRouter, File, Form, Query, Response, UploadFile, status
 from pydantic import AwareDatetime
 
+from ips.domains.devices.dependencies import DeviceServiceDep
+from ips.domains.devices.schemas import AnchorHeightUpdate
 from ips.domains.maps.dependencies import MapServiceDep, PositioningConfigServiceDep
 from ips.domains.maps.schemas import (
   MapResponse,
@@ -105,6 +107,14 @@ async def delete_positioning_config(
   map_id: UUID, config_id: UUID, service: PositioningConfigServiceDep
 ) -> None:
   await service.delete_config(map_id, config_id)
+
+
+@router.put("/{map_id}/anchor-height", status_code=status.HTTP_204_NO_CONTENT)
+async def set_anchor_height(
+  map_id: UUID, data: AnchorHeightUpdate, service: DeviceServiceDep
+) -> None:
+  """Set the same height for every anchor placed on the map."""
+  await service.set_anchor_height(map_id, data)
 
 
 @router.get("/{map_id}/tag-positions/latest")

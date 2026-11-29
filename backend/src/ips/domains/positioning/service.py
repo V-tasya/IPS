@@ -38,6 +38,8 @@ from ips.domains.positioning.trilateration import (
   MapBounds,
   Position2D,
   RangeMeasurement,
+  horizontal_distance,
+  ranging_weight,
   trilaterate,
 )
 from ips.domains.telemetry.errors import TelemetryMessageNotFoundError
@@ -80,16 +82,23 @@ def tag_position_response(position: TagPosition) -> TagPositionResponse:
   return response
 
 
+DEFAULT_TAG_HEIGHT_M = 1.0
+DEFAULT_NLOS_THRESHOLD_DB = 6.0
+DEFAULT_NLOS_WEIGHT = 0.3
+
+
 def positive_positioning_parameter(
   parameters: dict[str, object],
   name: str,
   default: float,
+  allow_zero: bool = True,
 ) -> float:
   value = parameters.get(name)
   if isinstance(value, bool) or not isinstance(value, (int, float)):
     return default
   number = float(value)
-  return number if math.isfinite(number) and number >= 0 else default
+  valid = math.isfinite(number) and (number >= 0 if allow_zero else number > 0)
+  return number if valid else default
 
 
 class PositioningService:
@@ -284,6 +293,7 @@ class PositioningService:
 
     anchor_positions_by_map: dict[UUID, dict[str, Position2D]] = {}
     saved_by_map: dict[UUID, list[UwbMeasurementResponse]] = {}
+    anchor_heights_by_map: dict[UUID, dict[str, float]] = {}
     for measurement in measurements:
       anchor_device = await self.devices.find_by_mac(measurement.anchor_mac)
       if anchor_device is None:
@@ -306,6 +316,9 @@ class PositioningService:
           Position2D(x_m=placement.x_m, y_m=placement.y_m)
         )
         saved_by_map.setdefault(placement.map_id, []).append(saved)
+        anchor_heights_by_map.setdefault(placement.map_id, {})[measurement.anchor_mac] = (
+          placement.z_m
+        )
       elif anchor_device.type != DeviceType.ANCHOR:
         log.debug("uwb_device_is_not_anchor", anchor_mac=measurement.anchor_mac)
       else:
@@ -341,6 +354,7 @@ class PositioningService:
       measurements=measurements,
       anchor_positions_by_map=anchor_positions_by_map,
       saved_by_map=saved_by_map,
+      anchor_heights_by_map=anchor_heights_by_map,
     )
     await self.session.commit()
 
@@ -359,6 +373,7 @@ class PositioningService:
     measurements: list[UwbRanging],
     anchor_positions_by_map: dict[UUID, dict[str, Position2D]],
     saved_by_map: dict[UUID, list[UwbMeasurementResponse]] | None = None,
+    anchor_heights_by_map: dict[UUID, dict[str, float]] | None = None,
   ) -> list[TagPositionResponse]:
     if not measurements:
       log.debug("trilateration_no_uwb_measurements", device_id=str(tag_device_id))
@@ -396,10 +411,12 @@ class PositioningService:
         "kalman_q",
         DEFAULT_KALMAN_Q,
       )
+      # R = 0 can make the Kalman gain's matrix singular.
       kalman_r = positive_positioning_parameter(
         parameters,
         "kalman_r",
         DEFAULT_KALMAN_R,
+        allow_zero=False,
       )
       reset_after_seconds = positive_positioning_parameter(
         parameters,
@@ -411,8 +428,30 @@ class PositioningService:
         "max_trilateration_residual_m",
         2.0,
       )
+      tag_height_m = positive_positioning_parameter(
+        parameters, "tag_height_m", DEFAULT_TAG_HEIGHT_M
+      )
+      nlos_threshold_db = positive_positioning_parameter(
+        parameters, "nlos_threshold_db", DEFAULT_NLOS_THRESHOLD_DB
+      )
+      nlos_weight = min(
+        positive_positioning_parameter(
+          parameters, "nlos_weight", DEFAULT_NLOS_WEIGHT, allow_zero=False
+        ),
+        1.0,
+      )
+      anchor_heights = (anchor_heights_by_map or {}).get(map_id, {})
       map_measurements = [
-        RangeMeasurement(anchor_mac=measurement.anchor_mac, distance_m=measurement.distance_m)
+        RangeMeasurement(
+          anchor_mac=measurement.anchor_mac,
+          distance_m=horizontal_distance(
+            measurement.distance_m,
+            anchor_heights.get(measurement.anchor_mac, tag_height_m) - tag_height_m,
+          ),
+          weight=ranging_weight(
+            measurement.rssi_dbm, measurement.fpp_dbm, nlos_threshold_db, nlos_weight
+          ),
+        )
         for measurement in latest_measurements
         if (
           measurement.anchor_mac in anchor_positions

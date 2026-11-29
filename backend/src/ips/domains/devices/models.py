@@ -14,6 +14,9 @@ if TYPE_CHECKING:
   from ips.domains.telemetry.models import TelemetryMessage
 
 
+DEFAULT_ANCHOR_HEIGHT_M = 2.0
+
+
 class DeviceType(StrEnum):
   TAG = "tag"
   ANCHOR = "anchor"
@@ -51,6 +54,7 @@ class AnchorPlacement(Base):
   map_id: Mapped[UUID] = mapped_column(ForeignKey("map.id", ondelete="CASCADE"), index=True)
   x_m: Mapped[float]
   y_m: Mapped[float]
+  z_m: Mapped[float] = mapped_column(default=DEFAULT_ANCHOR_HEIGHT_M)
 
   device: Mapped[Device] = relationship(back_populates="placement")
   map: Mapped["Map"] = relationship(back_populates="anchor_placements")

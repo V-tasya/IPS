@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import Select, func, select, true
+from sqlalchemy import Select, func, select, true, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
@@ -70,6 +70,11 @@ class DeviceRepository:
   async def delete(self, device: Device) -> None:
     await self.session.delete(device)
     await self.session.flush()
+
+  async def set_anchor_height(self, map_id: UUID, z_m: float) -> None:
+    await self.session.execute(
+      update(AnchorPlacement).where(AnchorPlacement.map_id == map_id).values(z_m=z_m)
+    )
 
   async def find_by_mac(self, mac: str) -> Device | None:
     query = select(Device).where(Device.mac == mac).options(selectinload(Device.placement))
