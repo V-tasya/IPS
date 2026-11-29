@@ -13,7 +13,6 @@ import {
   SetTagHeightBody,
   SetTagHeightParams
 } from '@/api/generated/devices/devices.zod'
-import { SetAnchorHeightBody, SetAnchorHeightParams } from '@/api/generated/maps/maps.zod'
 import {
   DeviceType,
   type AnchorPlacementResponse,
@@ -152,30 +151,6 @@ export const deviceHandlers = [
     const updated = { ...device, height_m: input.body.height_m }
     db.devices.set(device.id, updated)
     return json(withDeviceState(updated))
-  }),
-
-  http.put(api('/maps/:map_id/anchor-height'), async ({ params, request }) => {
-    await latency()
-    const input = await validate({
-      params: { schema: SetAnchorHeightParams, value: params },
-      body: { schema: SetAnchorHeightBody, request }
-    })
-    if (!input.ok) {
-      return input.response
-    }
-    if (!db.maps.has(input.params.map_id)) {
-      return mapNotFound()
-    }
-
-    for (const device of db.devices.values()) {
-      if (device.placement?.map_id === input.params.map_id) {
-        db.devices.set(device.id, {
-          ...device,
-          placement: { ...device.placement, z_m: input.body.z_m, updated_at: now() }
-        })
-      }
-    }
-    return noContent()
   }),
 
   http.delete(api('/devices/:device_id/placement'), async ({ params }) => {

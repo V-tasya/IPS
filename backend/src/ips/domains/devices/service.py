@@ -18,7 +18,6 @@ from ips.domains.devices.models import (
 )
 from ips.domains.devices.repository import DeviceRepository
 from ips.domains.devices.schemas import (
-  AnchorHeightUpdate,
   AnchorPlacementResponse,
   AnchorPlacementUpsert,
   DeviceResponse,
@@ -85,12 +84,6 @@ class DeviceService:
     device.height_m = data.height_m
     await self.session.commit()
     return await self.get_device(device_id)
-
-  async def set_anchor_height(self, map_id: UUID, data: AnchorHeightUpdate) -> None:
-    if await self.maps.get(map_id) is None:
-      raise MapNotFoundError(map_id)
-    await self.devices.set_anchor_height(map_id, data.z_m)
-    await self.session.commit()
 
   async def delete_placement(self, device_id: UUID) -> None:
     device = await self.find_device(device_id)

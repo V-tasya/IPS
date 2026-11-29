@@ -62,9 +62,3 @@ class TagHeightUpdate(BaseModel):
   """The height of a tag above the floor in meters."""
 
   height_m: Height
-
-
-class AnchorHeightUpdate(BaseModel):
-  """The height above the floor in meters for every anchor placed on a map."""
-
-  z_m: Height
