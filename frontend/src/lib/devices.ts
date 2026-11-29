@@ -17,6 +17,13 @@ export function deviceMarkerLabel(device: Pick<DeviceResponse, 'name' | 'mac'>) 
   return formatMac(device.mac).replaceAll(':', '').slice(-MARKER_LABEL_MAX_LENGTH)
 }
 
+export function macEnding(mac: string) {
+  return `:${mac
+    .replace(/[^0-9a-f]/gi, '')
+    .slice(-2)
+    .toUpperCase()}`
+}
+
 export function deviceStatusLabel(status: DeviceStatus | null) {
   return status ? STATUS_LABELS[status] : 'No data'
 }

@@ -4,7 +4,7 @@ import { Layer } from 'react-konva'
 import { DeviceType } from '@/api/generated/model'
 import { DeviceMarker } from '@/components/dashboard/map/layers/device-marker'
 import type { MapDevice } from '@/hooks/map/use-map-devices'
-import { deviceMarkerLabel } from '@/lib/devices'
+import { deviceMarkerLabel, macEnding } from '@/lib/devices'
 import { contrastStrokeAt } from '@/lib/map/contrast-stroke'
 import { mapColorHex } from '@/lib/map/map-colors'
 import { unitToWorld, type MapSize } from '@/lib/map/map-geometry'
@@ -28,7 +28,7 @@ export function MarkersLayer({
   theme: MapTheme
   image: HTMLImageElement | null
 }) {
-  const { style, size, anchorColor, tagColor, contrastStroke, smoothTagMovement } =
+  const { style, size, anchorColor, tagColor, contrastStroke, smoothTagMovement, macBadge } =
     useSettingsStore((state) => state.markers)
   const selectedId = useSelectionStore((state) => state.selectedDeviceId)
   const ping = useDevicePositionStore((state) => state.ping)
@@ -56,13 +56,16 @@ export function MarkersLayer({
     <Layer>
       {markers.map((marker, index) => {
         const { device } = marker
-        const colorId = device.type === DeviceType.anchor ? anchorColor : tagColor
+        const isAnchor = device.type === DeviceType.anchor
+        const colorId = isAnchor ? anchorColor : tagColor
+        const badged = macBadge === 'both' || macBadge === (isAnchor ? 'anchors' : 'tags')
         return (
           <DeviceMarker
             key={device.id}
             id={device.id}
             {...unitToWorld(marker, world)}
             name={deviceMarkerLabel(device)}
+            badge={badged ? macEnding(device.mac) : null}
             style={style}
             size={size}
             fill={mapColorHex(colorId)}
