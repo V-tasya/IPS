@@ -4,8 +4,19 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class TagPositionResponse(BaseModel):
+class AnchorRangingResponse(BaseModel):
+  """One anchor's ranging from the measurement a position was computed from."""
+
   model_config = ConfigDict(from_attributes=True)
+
+  anchor_device_id: UUID
+  distance_m: float
+  rssi_dbm: float
+  fpp_dbm: float
+
+
+class TagPositionResponse(BaseModel):
+  model_config = ConfigDict(from_attributes=True, json_schema_serialization_defaults_required=True)
 
   id: UUID
   device_id: UUID
@@ -15,6 +26,8 @@ class TagPositionResponse(BaseModel):
   measured_at: datetime
   x_m: float
   y_m: float
+  # Anchors the tag ranged at `measured_at`, for debugging. Empty for positions added by hand.
+  anchors: list[AnchorRangingResponse] = []
   created_at: datetime
   updated_at: datetime
 

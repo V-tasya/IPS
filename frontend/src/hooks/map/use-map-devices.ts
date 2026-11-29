@@ -6,11 +6,13 @@ import { useDeviceList } from '@/hooks/api/use-devices'
 import { useActiveMap } from '@/hooks/api/use-maps'
 import { useFallbackRefetchInterval } from '@/hooks/ws/use-fallback-refetch-interval'
 import { useUwbEvents } from '@/hooks/ws/use-uwb-events'
+import { deviceRangings, type DeviceRanging } from '@/lib/devices'
 import { metersToUnit, type UnitPoint } from '@/lib/map/device-position'
 import { useDevicePositionStore } from '@/stores/ui/device-position-store'
 
 export type MapDevice = UnitPoint & {
   device: DeviceResponse
+  rangings: DeviceRanging[]
 }
 
 export function useMapDevices(): MapDevice[] {
@@ -27,13 +29,14 @@ export function useMapDevices(): MapDevice[] {
 
   return useMemo(() => {
     const positions = new Map(tagPositions.data?.map((item) => [item.device_id, item]))
+    const rangings = deviceRangings(tagPositions.data ?? [], devices.data ?? [])
     const placed: MapDevice[] = []
     for (const device of devices.data ?? []) {
       const point =
         (device.type === DeviceType.anchor ? moved[device.id] : undefined) ??
         reportedPoint(device, positions.get(device.id), map)
       if (point) {
-        placed.push({ device, ...point })
+        placed.push({ device, rangings: rangings.get(device.id) ?? [], ...point })
       }
     }
     return placed

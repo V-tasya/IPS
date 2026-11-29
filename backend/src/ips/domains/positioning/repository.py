@@ -11,6 +11,10 @@ from ips.domains.telemetry.models import TelemetryMessage
 from ips.domains.wifi_networks.models import WifiMeasurement
 
 
+def with_uwb_measurements():
+  return selectinload(TagPosition.telemetry_message).selectinload(TelemetryMessage.uwb_measurements)
+
+
 class PositioningRepository:
   def __init__(self, session: AsyncSession) -> None:
     self.session = session
@@ -18,6 +22,7 @@ class PositioningRepository:
   async def get_latest_for_map(self, map_id: UUID) -> Sequence[TagPosition]:
     query = (
       select(TagPosition)
+      .options(with_uwb_measurements())
       .where(TagPosition.map_id == map_id)
       .order_by(TagPosition.device_id, TagPosition.measured_at.desc())
       .distinct(TagPosition.device_id)
@@ -33,7 +38,7 @@ class PositioningRepository:
     since: datetime | None,
     before: datetime | None,
   ) -> Sequence[TagPosition]:
-    query = select(TagPosition).where(TagPosition.map_id == map_id)
+    query = select(TagPosition).options(with_uwb_measurements()).where(TagPosition.map_id == map_id)
     if device_id is not None:
       query = query.where(TagPosition.device_id == device_id)
     if since is not None:

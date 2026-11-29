@@ -66,7 +66,7 @@ uv run pytest
 To run only the trilateration tests:
 
 ```bash
-uv run pytest -q tests/positioning/test_trilateration.py
+uv run pytest -q tests/domains/positioning/test_trilateration.py
 ```
 
 ## Editor
@@ -159,7 +159,16 @@ The server sends four independent events, one for each kind of data a device rep
 
 The payloads are the REST response models, so the frontend puts them into the same cache as the REST answers (`GET /api/maps/{id}/tag-positions`, `GET /api/devices/{id}/telemetry?type=service`, `GET /api/wifi-networks` and `GET /api/maps/{id}/wifi-scans`). An event does not repeat its topic. Nothing is replayed: after a reconnect the client reads the current state over REST. A UWB telemetry message itself is not published (`record_uwb_message`), only the position computed from it. A scan with no networks still sends `wifi_scan` with an empty list, so a dashboard waiting for a scan it started knows it finished. Only a `uwb-scan` whose UWB ranging gives a position becomes a `map_wifi_scan`, one per map it has a position on: a `telemetry/scan` has no position, so it is never a heatmap point.
 
-`mqtt_message` on `mqtt` is the raw stream for the frontend's debug panel, not data to store: `MqttListener` sends every message it gets from the broker, valid or not, after handling it. It carries `mqtt_topic`, `payload` (the parsed JSON, or the text when it is not JSON), `received_at`, `result` (`handled`, `unknown_topic`, `invalid` or `failed`) and `error`. Nothing is sent while no one subscribes.
+`mqtt_message` on `mqtt` is the raw stream for the frontend's debug panel, not data to store: `MqttListener` sends every message it gets from the broker, valid or not, after handling it. It carries `mqtt_topic`, `payload` (the parsed JSON, or the text when it is not JSON), `received_at`, `result` (`handled`, `unknown_topic`, `invalid` or `failed`) and `error`. A `handled` message that lost some readings lists them in `error`. Nothing is sent while no one subscribes.
+
+`TagPositionResponse.anchors` lists the anchors the tag ranged at `measured_at` (`distance_m`, `rssi_dbm`, `fpp_dbm`), so the dashboard can show why a position landed where it did. It is empty for a position added over REST.
+
+### Telemetry from devices
+
+`MqttListener` validates a payload against `src/ips/realtime/mqtt/schemas.py` before a handler sees it, and logs every message (`mqtt_message_received` with the topic and size at `INFO`, the payload at `DEBUG`).
+
+- **Time.** `ts` is milliseconds since the epoch. A device without a synced clock sends milliseconds since boot, or `0` when it shuts down. A `ts` before 2023-11-14 or more than 5 minutes ahead of the server is replaced with the time the backend received the message (`telemetry_ts_replaced`), so that state does not sort into 1970.
+- **Partly invalid lists.** An invalid anchor in `anc` or an invalid network in a scan is dropped (`mqtt_message_items_skipped`) and the rest of the payload is kept. The payload is rejected only when such a list has no valid item.
 
 ### Commands to tags
 
@@ -170,7 +179,7 @@ Two endpoints send MQTT messages to a tag (topics in `docs/schemas/mqtt-firmware
 | `POST /api/devices/{id}/scan` (`202`)      | `{}` on `ips/v1/tag/{mac}/cmd/scan`, not retained     | The tag scans and answers on `telemetry/scan`, which ends as a `wifi_scan` event |
 | `PUT /api/devices/{id}/scan-config`        | `{"net": [...]}` on `ips/v1/tag/{mac}/config/scan`, retained | The tag scans only these networks. `[]` removes the filter. Saved per tag in `tag_scan_network` |
 
-`PUT` checks the broker before saving, so a `503` leaves the previous selection. `GET /api/devices/{id}/scan-config` returns it. The retained message reaches a tag that connects later.
+`PUT` checks the broker before saving, so a `503` leaves the previous selection. `GET /api/devices/{id}/scan-config` returns it. The configuration is sent once per `PUT`. The broker keeps it as the retained message of the topic and delivers it every time the tag subscribes, so a tag gets it again after each reconnect. The broker runs without persistence, so a broker restart drops it until the next `PUT`.
 
 An event is a `ServerMessageBase` subclass with a unique `type`, in `src/ips/domains/<name>/messages.py`, next to a function or constant for its topic. Nothing else has to be registered: the OpenAPI export imports every `messages.py` (like Alembic imports `models.py`), adds the event to `ServerMessage`, and the frontend gets its type. Two messages with the same `type` make the export fail.
 

@@ -11,6 +11,12 @@ info:
     - **Publishers:** Peripheral UWB devices (tags and anchors) that publish 
       their service statuses, telemetry, and scanning results to their individual topics.
     - **Subscribers:** The backend server (data processing, analytics, and storage services)
+
+    **Backend validation:**
+    - A `ts` before 1700000000000 (no synced clock, or 0 on shutdown) or more than
+      5 minutes in the future is replaced with the time the backend received the message.
+    - An invalid item in a list of anchors or networks is dropped; the payload is
+      rejected only when such a list has no valid item.
 defaultContentType: application/json
 
 servers:
@@ -85,6 +91,8 @@ channels:
     description: |
       Channel for sending scan parameters and filtering criteria 
       (such as channels and SSIDs) to configure the device scan.
+      The backend publishes it once per change as a retained message, so the
+      broker delivers it again each time the tag subscribes.
     messages:
       ScanConfigMessage:
         $ref: "#/components/messages/ScanConfigMessage"

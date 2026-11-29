@@ -178,7 +178,7 @@ export function MapPopups({
             dimmed={dimmed}
             className="px-2.5 py-2"
           >
-            <DeviceInfo device={device.device} />
+            <DeviceInfo device={device.device} rangings={device.rangings} />
           </MapPopup>
         ) : null}
       </AnimatePresence>

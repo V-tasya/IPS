@@ -1539,6 +1539,36 @@
         ],
         "title": "AnchorPlacementUpsert"
       },
+      "AnchorRangingResponse": {
+        "properties": {
+          "anchor_device_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Anchor Device Id"
+          },
+          "distance_m": {
+            "type": "number",
+            "title": "Distance M"
+          },
+          "rssi_dbm": {
+            "type": "number",
+            "title": "Rssi Dbm"
+          },
+          "fpp_dbm": {
+            "type": "number",
+            "title": "Fpp Dbm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "anchor_device_id",
+          "distance_m",
+          "rssi_dbm",
+          "fpp_dbm"
+        ],
+        "title": "AnchorRangingResponse",
+        "description": "One anchor's ranging from the measurement a position was computed from."
+      },
       "Body_create_map": {
         "properties": {
           "name": {
@@ -2112,6 +2142,14 @@
             "type": "number",
             "title": "Y M"
           },
+          "anchors": {
+            "items": {
+              "$ref": "#/components/schemas/AnchorRangingResponse"
+            },
+            "type": "array",
+            "title": "Anchors",
+            "default": []
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -2133,6 +2171,7 @@
           "measured_at",
           "x_m",
           "y_m",
+          "anchors",
           "created_at",
           "updated_at"
         ],

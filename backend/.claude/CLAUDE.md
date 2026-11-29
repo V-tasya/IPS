@@ -9,7 +9,7 @@ FastAPI, async SQLAlchemy (asyncpg), Postgres 18, structlog, FastMQTT. Python 3.
 - `docker compose up -d db mqtt`, then `uv run ips`: API with reload on `:8000`, docs on `/docs`. `docker compose up --build` runs everything in containers.
 - `uv run ruff check`, `uv run ruff format`, `uv run pyright`: the CI checks.
 - `uv run export-openapi`: writes `openapi.json`. Run it after any change to routes, schemas, errors or WebSocket messages, and commit the file. The frontend generates its client from it.
-- There are no tests yet. Check a change by running the API and calling the endpoints.
+- `uv run pytest`: tests in `tests/`, laid out like `src/ips/`. CI does not run them, so run them before calling work done. Check API changes also by running the API and calling the endpoints.
 - A new setting in `core/config.py` without a default goes to `.env.example` and to `api.environment` in `deploy/docker-compose.yml` (plus `deploy/.env.example` when it differs per server). Otherwise the next deploy fails to start.
 
 ## Code style

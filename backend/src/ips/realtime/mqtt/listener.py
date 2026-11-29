@@ -8,8 +8,9 @@ from pydantic import JsonValue
 
 from ips.db.database import Database
 from ips.domains.telemetry.messages import MQTT_TOPIC, MqttMessage, MqttMessageResult
-from ips.realtime.mqtt.handlers import HANDLERS, MessageContext
+from ips.realtime.mqtt.handlers import HANDLERS, MessageContext, resolve_reported_at
 from ips.realtime.mqtt.publisher import MqttPublisher
+from ips.realtime.mqtt.schemas import SKIPPED_ITEMS
 from ips.realtime.mqtt.topics import parse_topic
 from ips.realtime.ws.hub import WebSocketHub
 
@@ -33,7 +34,7 @@ class MqttListener:
     self, client: MQTTClient, topic: str, payload: bytes, qos: int, properties: Any = None
   ) -> None:
     received_at = datetime.now(UTC)
-    result, error = await self.handle(topic, payload)
+    result, error = await self.handle(topic, payload, received_at)
     self.hub.publish(
       MQTT_TOPIC,
       MqttMessage(
@@ -45,9 +46,12 @@ class MqttListener:
       ),
     )
 
-  async def handle(self, topic: str, payload: bytes) -> tuple[MqttMessageResult, str | None]:
+  async def handle(
+    self, topic: str, payload: bytes, received_at: datetime
+  ) -> tuple[MqttMessageResult, str | None]:
     try:
-      log.debug("mqtt_message_received", topic=topic)
+      log.info("mqtt_message_received", topic=topic, size=len(payload))
+      log.debug("mqtt_message_payload", topic=topic, payload=decode_payload(payload))
 
       route = parse_topic(topic)
       if not route or route.kind not in HANDLERS:
@@ -56,8 +60,9 @@ class MqttListener:
 
       model_class, handler_func = HANDLERS[route.kind]
 
+      context: dict[str, list[str]] = {}
       try:
-        message = model_class.model_validate_json(payload)
+        message = model_class.model_validate_json(payload, context=context)
       except Exception as e:
         log.warning("mqtt_message_invalid", topic=topic, errors=str(e))
         return "invalid", str(e)
@@ -66,10 +71,19 @@ class MqttListener:
         log.warning("mqtt_message_invalid", topic=topic, reason="mac mismatch")
         return "invalid", "The MAC in the payload does not match the topic"
 
+      skipped = context.get(SKIPPED_ITEMS, [])
+      if skipped:
+        log.warning("mqtt_message_items_skipped", topic=topic, skipped=skipped)
+
       async with self.database.session() as session:
-        ctx = MessageContext(session=session, hub=self.hub, publisher=self.publisher)
+        ctx = MessageContext(
+          session=session,
+          hub=self.hub,
+          publisher=self.publisher,
+          reported_at=resolve_reported_at(message.ts, received_at, topic),
+        )
         await handler_func(ctx, route.mac, message)
-      return "handled", None
+      return "handled", f"Skipped invalid items: {'; '.join(skipped)}" if skipped else None
 
     except Exception as e:
       log.exception("mqtt_message_failed", topic=topic)

@@ -1,4 +1,4 @@
-import { DeviceStatus, type DeviceResponse } from '@/api/generated/model'
+import { DeviceStatus, type DeviceResponse, type TagPositionResponse } from '@/api/generated/model'
 import { EMPTY_VALUE, formatMac } from '@/lib/format'
 
 const MARKER_LABEL_MAX_LENGTH = 4
@@ -23,4 +23,55 @@ export function deviceStatusLabel(status: DeviceStatus | null) {
 
 export function formatBattery(level: number | null | undefined) {
   return level === null || level === undefined ? EMPTY_VALUE : `${level}%`
+}
+
+// DW3000 rule of thumb: when the total power exceeds the first path power by more than this, the
+// first path is likely blocked (non-line-of-sight) and the distance reads long.
+export const NLOS_THRESHOLD_DB = 6
+
+export type DeviceRanging = {
+  peerId: string
+  peerName: string
+  distanceM: number
+  rssiDbm: number
+  fppDbm: number
+}
+
+// The rangings of each device in the latest tag positions: a tag lists its anchors, an anchor the
+// tags that ranged it.
+export function deviceRangings(
+  positions: readonly TagPositionResponse[],
+  devices: readonly DeviceResponse[]
+): Map<string, DeviceRanging[]> {
+  const names = new Map(devices.map((device) => [device.id, device.name]))
+  const rangings = new Map<string, DeviceRanging[]>()
+  const add = (deviceId: string, ranging: DeviceRanging) => {
+    const list = rangings.get(deviceId)
+    if (list) {
+      list.push(ranging)
+    } else {
+      rangings.set(deviceId, [ranging])
+    }
+  }
+
+  for (const position of positions) {
+    for (const anchor of position.anchors) {
+      const reading = {
+        distanceM: anchor.distance_m,
+        rssiDbm: anchor.rssi_dbm,
+        fppDbm: anchor.fpp_dbm
+      }
+      add(position.device_id, {
+        ...reading,
+        peerId: anchor.anchor_device_id,
+        peerName: names.get(anchor.anchor_device_id) ?? EMPTY_VALUE
+      })
+      add(anchor.anchor_device_id, {
+        ...reading,
+        peerId: position.device_id,
+        peerName: names.get(position.device_id) ?? EMPTY_VALUE
+      })
+    }
+  }
+  return rangings
 }

@@ -1,6 +1,7 @@
-import datetime
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 
+import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ips.domains.devices.models import DeviceType
@@ -22,23 +23,36 @@ from ips.realtime.mqtt.schemas import (
 from ips.realtime.mqtt.topics import TopicKind
 from ips.realtime.ws.hub import WebSocketHub
 
+log = structlog.get_logger(__name__)
+
+# 2023-11-14. A device without a synced clock reports milliseconds since boot, or 0 when it shuts
+# down, which would sort its newest state into 1970.
+MIN_DEVICE_TS_MS = 1_700_000_000_000
+MAX_CLOCK_AHEAD = timedelta(minutes=5)
+
 
 @dataclass(frozen=True)
 class MessageContext:
   session: AsyncSession
   hub: WebSocketHub
   publisher: MqttPublisher
+  # The payload's `ts`, or the time the backend received it when `ts` is not a real time.
+  reported_at: datetime
 
 
-def from_millis(ts: int):
-  return datetime.datetime.fromtimestamp(ts / 1000, tz=datetime.UTC)
+def resolve_reported_at(ts: int, received_at: datetime, topic: str) -> datetime:
+  reported_at = datetime.fromtimestamp(ts / 1000, tz=UTC)
+  if ts < MIN_DEVICE_TS_MS or reported_at > received_at + MAX_CLOCK_AHEAD:
+    log.info("telemetry_ts_replaced", topic=topic, ts=ts)
+    return received_at
+  return reported_at
 
 
 async def handle_service(ctx: MessageContext, mac: str, message: ServiceTelemetry) -> None:
   device = await DeviceService(ctx.session).get_or_create_by_mac(mac, DeviceType(message.type))
   await TelemetryService(ctx.session, ctx.hub).record_service_message(
     device.id,
-    reported_at=from_millis(message.ts),
+    reported_at=ctx.reported_at,
     status=DeviceStatus(message.st),
     battery_level=message.bat,
   )
@@ -47,11 +61,11 @@ async def handle_service(ctx: MessageContext, mac: str, message: ServiceTelemetr
 async def handle_uwb(ctx: MessageContext, mac: str, message: UwbSnapshotTelemetry) -> None:
   await PositioningService(ctx.session, ctx.hub).record_uwb_ranging(
     mac=mac,
-    reported_at=from_millis(message.ts),
+    reported_at=ctx.reported_at,
     measurements=[
       UwbRanging(
         anchor_mac=anchor.mac,
-        measured_at=from_millis(message.ts + block.dt),
+        measured_at=ctx.reported_at + timedelta(milliseconds=block.dt),
         distance_m=anchor.dist,
         rssi_dbm=anchor.rssi,
         fpp_dbm=anchor.fpp,
@@ -65,11 +79,11 @@ async def handle_uwb(ctx: MessageContext, mac: str, message: UwbSnapshotTelemetr
 async def handle_uwb_scan(ctx: MessageContext, mac: str, message: UwbScanSnapshotTelemetry) -> None:
   await PositioningService(ctx.session, ctx.hub).record_uwb_scans(
     mac=mac,
-    base_ts=from_millis(message.ts),
+    base_ts=ctx.reported_at,
     uwb_measurements=[
       UwbRanging(
         anchor_mac=anchor.mac,
-        measured_at=from_millis(message.ts + block.dt),
+        measured_at=ctx.reported_at + timedelta(milliseconds=block.dt),
         distance_m=anchor.dist,
         rssi_dbm=anchor.rssi,
         fpp_dbm=anchor.fpp,
@@ -100,7 +114,7 @@ async def handle_scan(ctx: MessageContext, mac: str, message: ScanSnapshotTeleme
         mac=item.mac,
         ssid=item.ssid,
         channel=item.channel,
-        measured_at=from_millis(message.ts),
+        measured_at=ctx.reported_at,
         rssi_dbm=item.rssi,
       )
       for item in message.scans
@@ -111,11 +125,11 @@ async def handle_scan(ctx: MessageContext, mac: str, message: ScanSnapshotTeleme
 async def handle_uwb_realtime(ctx: MessageContext, mac: str, message: UwbRealtimeTelemetry) -> None:
   await PositioningService(ctx.session, ctx.hub).record_uwb_realtime(
     mac=mac,
-    reported_at=from_millis(message.ts),
+    reported_at=ctx.reported_at,
     measurements=[
       UwbRanging(
         anchor_mac=anchor.mac,
-        measured_at=from_millis(message.ts),
+        measured_at=ctx.reported_at,
         distance_m=anchor.dist,
         rssi_dbm=anchor.rssi,
         fpp_dbm=anchor.fpp,
