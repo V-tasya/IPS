@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react'
 
 import { AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+import { cn } from '@/lib/utils'
 
 export function SidebarRow({
   value,
@@ -41,19 +42,24 @@ export function DetailAction({
   children,
   onClick,
   disabled = false,
-  title
+  title,
+  tone = 'primary'
 }: {
   children: ReactNode
   onClick: () => void
   disabled?: boolean
   title?: string
+  tone?: 'primary' | 'success'
 }) {
   return (
     <button
       type="button"
       disabled={disabled}
       title={title}
-      className="pointer-events-auto cursor-pointer text-primary underline-offset-2 outline-none hover:underline focus-visible:underline disabled:cursor-default disabled:opacity-50 disabled:hover:no-underline"
+      className={cn(
+        'pointer-events-auto cursor-pointer underline-offset-2 outline-none hover:underline focus-visible:underline disabled:cursor-default disabled:opacity-50 disabled:hover:no-underline',
+        tone === 'success' ? 'text-emerald-600 dark:text-emerald-400' : 'text-primary'
+      )}
       onClick={onClick}
     >
       {children}

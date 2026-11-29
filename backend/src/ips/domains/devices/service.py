@@ -116,6 +116,11 @@ class DeviceService:
     await self.session.commit()
     return await self.get_device(device_id)
 
+  async def delete_device(self, device_id: UUID) -> None:
+    device = await self.find_device(device_id)
+    await self.devices.delete(device)
+    await self.session.commit()
+
   async def find_device(self, device_id: UUID) -> Device:
     device = await self.devices.get(device_id)
     if device is None:

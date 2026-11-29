@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   getGetDeviceQueryKey,
   getListDevicesQueryKey,
+  useDeleteDevice,
   useDeleteDevicePlacement,
   useGetDevice,
   useListDevices,
@@ -76,7 +77,24 @@ export function useDeviceMutations() {
     mutation: { onSuccess: (device) => updateDevice(device.id, () => device) }
   })
 
-  return { setPlacement, deletePlacement, pin, unpin, setTagHeight }
+  // The device takes its positions and Wi-Fi readings with it, which most queries show.
+  const deleteDevice = useDeleteDevice({
+    mutation: {
+      onSuccess: (_result, { deviceId }) => {
+        queryClient.setQueriesData<DeviceResponse[]>(
+          { queryKey: getListDevicesQueryKey() },
+          (devices) => devices?.filter((device) => device.id !== deviceId)
+        )
+        queryClient.removeQueries({ queryKey: getGetDeviceQueryKey(deviceId) })
+        if (useSelectionStore.getState().selectedDeviceId === deviceId) {
+          useSelectionStore.getState().selectDevice(null)
+        }
+        void queryClient.invalidateQueries()
+      }
+    }
+  })
+
+  return { setPlacement, deletePlacement, pin, unpin, setTagHeight, deleteDevice }
 }
 
 export function useDevice(deviceId: string | null) {

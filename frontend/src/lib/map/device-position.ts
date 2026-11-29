@@ -6,6 +6,15 @@ export type UnitPoint = {
   ny: number
 }
 
+function randomCoordinate(size: number) {
+  return Math.round(size * (0.2 + Math.random() * 0.6) * 100) / 100
+}
+
+// A spot away from the edges of a map with a scale, rounded to centimeters.
+export function randomSpotOnMap(map: { width_m: number; height_m: number }) {
+  return { x_m: randomCoordinate(map.width_m), y_m: randomCoordinate(map.height_m) }
+}
+
 // A map without a scale has no size in meters, so nothing can be placed on it.
 export function metersToUnit(
   point: { x_m: number; y_m: number },

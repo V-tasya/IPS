@@ -36,6 +36,15 @@ async def get_device(device_id: UUID, service: DeviceServiceDep) -> DeviceRespon
   return await service.get_device(device_id)
 
 
+@router.delete("/{device_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_device(device_id: UUID, service: DeviceServiceDep) -> None:
+  """Delete a device with its telemetry, positions, placements and Wi-Fi readings.
+
+  A device that is still on is created again by its next message.
+  """
+  await service.delete_device(device_id)
+
+
 @router.put("/{device_id}/height")
 async def set_tag_height(
   device_id: UUID, data: TagHeightUpdate, service: DeviceServiceDep

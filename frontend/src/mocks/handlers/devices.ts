@@ -1,6 +1,7 @@
 import { http } from 'msw'
 
 import {
+  DeleteDeviceParams,
   DeleteDevicePlacementParams,
   GetDeviceParams,
   GetScanConfigParams,
@@ -156,6 +157,28 @@ export const deviceHandlers = [
     const updated = { ...device, height_m: input.body.height_m }
     db.devices.set(device.id, updated)
     return json(withDeviceState(updated))
+  }),
+
+  // Like the backend's cascade: the scans, placements and scan filter go with the device.
+  http.delete(api('/devices/:device_id'), async ({ params }) => {
+    await latency()
+    const input = await validate({ params: { schema: DeleteDeviceParams, value: params } })
+    if (!input.ok) {
+      return input.response
+    }
+
+    const deviceId = input.params.device_id
+    if (!db.devices.delete(deviceId)) {
+      return deviceNotFound()
+    }
+    db.scanConfigs.delete(deviceId)
+    for (const [mapId, scans] of db.wifiScans) {
+      db.wifiScans.set(
+        mapId,
+        scans.filter((scan) => scan.device_id !== deviceId)
+      )
+    }
+    return noContent()
   }),
 
   http.delete(api('/devices/:device_id/placements/:map_id'), async ({ params }) => {

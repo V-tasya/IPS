@@ -9,7 +9,6 @@ import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle
@@ -191,14 +190,11 @@ export function ScanConfigDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>
             Networks scanned by <span className="font-mono">{device.name}</span>
           </DialogTitle>
-          <DialogDescription>
-            The tag reports only the chosen networks. With none chosen it reports all of them.
-          </DialogDescription>
         </DialogHeader>
         {open ? <ScanConfigContent device={device} onDone={() => onOpenChange(false)} /> : null}
       </DialogContent>

@@ -2,6 +2,7 @@ import { DeviceType, type DeviceResponse } from '@/api/generated/model'
 import { CopyableValue } from '@/components/dashboard/copyable-value'
 import { AnchorHeightItem } from '@/components/dashboard/devices/anchor-height-item'
 import { BatteryIndicator } from '@/components/dashboard/devices/battery-indicator'
+import { DeviceDeleteDialog } from '@/components/dashboard/devices/device-delete-dialog'
 import { DevicePinItem } from '@/components/dashboard/devices/device-pin-item'
 import { DeviceStatusDot } from '@/components/dashboard/devices/device-status-dot'
 import { TagHeightItem } from '@/components/dashboard/devices/tag-height-item'
@@ -24,21 +25,6 @@ export function DeviceRow({ device, onMap }: { device: DeviceResponse; onMap: bo
   const placement = map && device.pinned_map_id === map.id ? device.placement : null
   const status = device.state?.status ?? null
   const battery = device.state?.battery_level ?? null
-
-  const showOnMapButton = (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      disabled={!onMap}
-      onClick={() => {
-        selectDevice(device.id)
-        pingDevice(device.id)
-      }}
-    >
-      Show on map
-    </Button>
-  )
 
   return (
     <SidebarRow
@@ -72,11 +58,22 @@ export function DeviceRow({ device, onMap }: { device: DeviceResponse; onMap: bo
           </DetailItem>
         ) : null}
       </DetailList>
-      {device.type === DeviceType.tag ? (
-        <TagWifiScan device={device} action={showOnMapButton} />
-      ) : (
-        <div className="mt-2.5 flex justify-end">{showOnMapButton}</div>
-      )}
+      {device.type === DeviceType.tag ? <TagWifiScan device={device} /> : null}
+      <div className="mt-2.5 flex items-center justify-between gap-2">
+        <DeviceDeleteDialog device={device} />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={!onMap}
+          onClick={() => {
+            selectDevice(device.id)
+            pingDevice(device.id)
+          }}
+        >
+          Show on map
+        </Button>
+      </div>
     </SidebarRow>
   )
 }
