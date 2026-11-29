@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Menu } from 'lucide-react'
 import { useState } from 'react'
 
+import { MqttDebugSheet } from '@/components/layout/mqtt-debug-sheet'
 import { SettingsDialog } from '@/components/settings/settings-dialog'
 import { ThemeToggle } from '@/components/settings/theme-toggle'
 import { Button } from '@/components/ui/button'
@@ -81,6 +82,7 @@ export function Navbar() {
         ) : null}
       </div>
       <div className="flex items-center gap-1">
+        <MqttDebugSheet />
         <ThemeToggle />
         <SettingsDialog />
       </div>

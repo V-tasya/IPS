@@ -148,7 +148,7 @@ Any other exception becomes a `500` with `code: internal_error`. The traceback g
 
 Topics are matched exactly: a lowercase name with an optional id, such as `uwb:<map_id>` or `service`. A connection can have at most 50.
 
-The server sends four independent events, one for each kind of data a device reports:
+The server sends four independent events, one for each kind of data a device reports, plus `mqtt_message` for debugging:
 
 | Topic                     | `type`          | Fields                                                  | Sent after                                                                                                  |
 | ------------------------- | --------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -158,6 +158,8 @@ The server sends four independent events, one for each kind of data a device rep
 | `map_wifi_scans:<map_id>` | `map_wifi_scan` | `scan` (`WifiScanResponse`)                             | `PositioningService.record_uwb_scans` saves a Wi-Fi scan with a tag position on the map (`telemetry/uwb-scan`) |
 
 The payloads are the REST response models, so the frontend puts them into the same cache as the REST answers (`GET /api/maps/{id}/tag-positions`, `GET /api/devices/{id}/telemetry?type=service`, `GET /api/wifi-networks` and `GET /api/maps/{id}/wifi-scans`). An event does not repeat its topic. Nothing is replayed: after a reconnect the client reads the current state over REST. A UWB telemetry message itself is not published (`record_uwb_message`), only the position computed from it. A scan with no networks still sends `wifi_scan` with an empty list, so a dashboard waiting for a scan it started knows it finished. Only a `uwb-scan` whose UWB ranging gives a position becomes a `map_wifi_scan`, one per map it has a position on: a `telemetry/scan` has no position, so it is never a heatmap point.
+
+`mqtt_message` on `mqtt` is the raw stream for the frontend's debug panel, not data to store: `MqttListener` sends every message it gets from the broker, valid or not, after handling it. It carries `mqtt_topic`, `payload` (the parsed JSON, or the text when it is not JSON), `received_at`, `result` (`handled`, `unknown_topic`, `invalid` or `failed`) and `error`. Nothing is sent while no one subscribes.
 
 ### Commands to tags
 

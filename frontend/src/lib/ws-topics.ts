@@ -2,6 +2,8 @@
 
 export const SERVICE_TOPIC = 'service'
 
+export const MQTT_TOPIC = 'mqtt'
+
 const UWB_PREFIX = 'uwb:'
 
 export function uwbTopic(mapId: string) {
