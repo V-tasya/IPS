@@ -38,7 +38,6 @@ services:
         mosquitto_passwd -b -c /tmp/passwd "$$MQTT_USERNAME" "$$MQTT_PASSWORD"
         exec mosquitto -c /tmp/mosquitto.conf
       '
-    command: mosquitto -c /mosquitto-no-auth.conf
     volumes:
       - mosquitto_data:/mosquitto/data
       - mosquitto_log:/mosquitto/log

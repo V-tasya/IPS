@@ -27,11 +27,19 @@ services:
   mqtt:
     image: eclipse-mosquitto:2.0
     restart: unless-stopped
-    command: mosquitto -c /mosquitto-no-auth.conf
+    environment:
+      MQTT_USERNAME: ${MQTT_USERNAME:?}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:?}
+    command: >
+      sh -c '
+        printf "listener 1883\nprotocol mqtt\n\nallow_anonymous false\npassword_file /tmp/passwd\n" > /tmp/mosquitto.conf
+        mosquitto_passwd -b -c /tmp/passwd "$$MQTT_USERNAME" "$$MQTT_PASSWORD"
+        exec mosquitto -c /tmp/mosquitto.conf
+      '
     ports:
       - "1883:1883"
     healthcheck:
-      test: ["CMD", "mosquitto_sub", "-t", "$$SYS/broker/uptime", "-C", "1", "-W", "3"]
+      test: ["CMD-SHELL", "mosquitto_sub -u \"$$MQTT_USERNAME\" -P \"$$MQTT_PASSWORD\" -t '$$SYS/broker/uptime' -C 1 -W 3"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -52,6 +60,8 @@ services:
       CORS_ORIGINS: https://${DOMAIN:?}
       MQTT_BROKER_HOST: mqtt
       MQTT_BROKER_PORT: "1883"
+      MQTT_USERNAME: ${MQTT_USERNAME:?}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:?}
     depends_on:
       db:
         condition: service_healthy
