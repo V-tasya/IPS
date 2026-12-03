@@ -22,10 +22,22 @@ services:
   mqtt:
     image: eclipse-mosquitto:2.0
     container_name: ips-mqtt
+    env_file:
+      - .env
+    environment:
+      MQTT_USERNAME: ${MQTT_USERNAME}
+      MQTT_PASSWORD: ${MQTT_PASSWORD}  
     ports:
       - "1883:1883"
       - "9001:9001" 
-    command: mosquitto -c /mosquitto-no-auth.conf
+    command: >
+      sh -c '
+        : "$${MQTT_USERNAME:?MQTT_USERNAME is required}"
+        : "$${MQTT_PASSWORD:?MQTT_PASSWORD is required}"
+        printf "listener 1883\nprotocol mqtt\n\nlistener 9001\nprotocol websockets\n\nallow_anonymous false\npassword_file /tmp/passwd\n" > /tmp/mosquitto.conf
+        mosquitto_passwd -b -c /tmp/passwd "$$MQTT_USERNAME" "$$MQTT_PASSWORD"
+        exec mosquitto -c /tmp/mosquitto.conf
+      '
     volumes:
       - mosquitto_data:/mosquitto/data
       - mosquitto_log:/mosquitto/log
@@ -44,6 +56,8 @@ services:
       CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}"
       MQTT_BROKER_HOST: mqtt
       MQTT_BROKER_PORT: "1883"
+      MQTT_USERNAME: ${MQTT_USERNAME}
+      MQTT_PASSWORD: ${MQTT_PASSWORD}
       EXPORT_OPENAPI: "false"
     ports:
       - "8000:8000"

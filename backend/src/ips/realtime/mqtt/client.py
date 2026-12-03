@@ -11,7 +11,11 @@ log = structlog.get_logger(__name__)
 settings = get_settings()
 
 mqtt_config = MQTTConfig(
-  host=settings.mqtt_broker_host, port=settings.mqtt_broker_port, keepalive=60
+  host=settings.mqtt_broker_host,
+  port=settings.mqtt_broker_port,
+  username=settings.mqtt_username,
+  password=settings.mqtt_password.get_secret_value(),
+  keepalive=60,
 )
 mqtt = FastMQTT(config=mqtt_config)
 
