@@ -8,14 +8,21 @@ from ips.domains.devices.errors import (
   DeviceNotFoundError,
   NotAnAnchorError,
   PlacementOutOfBoundsError,
+  TagHeightNotATagError,
 )
-from ips.domains.devices.models import AnchorPlacement, Device, DeviceType
+from ips.domains.devices.models import (
+  DEFAULT_ANCHOR_HEIGHT_M,
+  AnchorPlacement,
+  Device,
+  DeviceType,
+)
 from ips.domains.devices.repository import DeviceRepository
 from ips.domains.devices.schemas import (
   AnchorPlacementResponse,
   AnchorPlacementUpsert,
   DeviceResponse,
   DeviceStatusResponse,
+  TagHeightUpdate,
 )
 from ips.domains.maps.errors import MapHasNoScaleError, MapNotFoundError
 from ips.domains.maps.repository import MapRepository
@@ -59,15 +66,24 @@ class DeviceService:
     if data.x_m < 0 or data.y_m < 0 or data.x_m > map_width_m or data.y_m > map_height_m:
       raise PlacementOutOfBoundsError(data.map_id, data.x_m, data.y_m)
 
+    values = data.model_dump(exclude_none=True)
     placement = device.placement
     if placement is None:
-      placement = AnchorPlacement(**data.model_dump())
+      placement = AnchorPlacement(**{"z_m": DEFAULT_ANCHOR_HEIGHT_M, **values})
       device.placement = placement
     else:
-      for field, value in data.model_dump().items():
+      for field, value in values.items():
         setattr(placement, field, value)
     await self.session.commit()
     return AnchorPlacementResponse.model_validate(placement)
+
+  async def set_tag_height(self, device_id: UUID, data: TagHeightUpdate) -> DeviceResponse:
+    device = await self.find_device(device_id)
+    if device.type != DeviceType.TAG:
+      raise TagHeightNotATagError(device_id)
+    device.height_m = data.height_m
+    await self.session.commit()
+    return await self.get_device(device_id)
 
   async def delete_placement(self, device_id: UUID) -> None:
     device = await self.find_device(device_id)
@@ -118,6 +134,7 @@ def device_response(
     mac=str(device.mac),
     name=device.name,
     type=device.type,
+    height_m=device.height_m,
     placement=AnchorPlacementResponse.model_validate(device.placement)
     if device.placement
     else None,

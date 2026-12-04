@@ -9,7 +9,9 @@ import {
   SetScanConfigBody,
   SetScanConfigParams,
   SetDevicePlacementBody,
-  SetDevicePlacementParams
+  SetDevicePlacementParams,
+  SetTagHeightBody,
+  SetTagHeightParams
 } from '@/api/generated/devices/devices.zod'
 import {
   DeviceType,
@@ -28,11 +30,15 @@ import {
   notAnAnchor,
   notATag,
   placementOutOfBounds,
+  tagHeightNotATag,
   wifiNetworkNotFound
 } from '@/mocks/http/errors'
 import { json, latency, noContent } from '@/mocks/http/responses'
 import { api } from '@/mocks/http/routes'
 import { validate } from '@/mocks/http/validation'
+
+// The height the backend gives a new placement.
+const DEFAULT_ANCHOR_HEIGHT_M = 0
 
 // How long a mock tag takes to scan and answer.
 const SCAN_DURATION_MS = 1_500
@@ -116,9 +122,35 @@ export const deviceHandlers = [
       return placementOutOfBounds()
     }
 
-    const placement: AnchorPlacementResponse = { ...input.body, updated_at: now() }
+    const placement: AnchorPlacementResponse = {
+      ...input.body,
+      z_m: input.body.z_m ?? device.placement?.z_m ?? DEFAULT_ANCHOR_HEIGHT_M,
+      updated_at: now()
+    }
     db.devices.set(device.id, { ...device, placement })
     return json(placement)
+  }),
+
+  http.put(api('/devices/:device_id/height'), async ({ params, request }) => {
+    await latency()
+    const input = await validate({
+      params: { schema: SetTagHeightParams, value: params },
+      body: { schema: SetTagHeightBody, request }
+    })
+    if (!input.ok) {
+      return input.response
+    }
+
+    const device = db.devices.get(input.params.device_id)
+    if (!device) {
+      return deviceNotFound()
+    }
+    if (device.type !== DeviceType.tag) {
+      return tagHeightNotATag()
+    }
+    const updated = { ...device, height_m: input.body.height_m }
+    db.devices.set(device.id, updated)
+    return json(withDeviceState(updated))
   }),
 
   http.delete(api('/devices/:device_id/placement'), async ({ params }) => {

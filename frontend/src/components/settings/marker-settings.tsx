@@ -15,6 +15,8 @@ import {
 import {
   DEVICE_MARKER_STYLES,
   isDeviceMarkerStyle,
+  isMacBadge,
+  MAC_BADGE_OPTIONS,
   MARKER_SIZE_MAX,
   MARKER_SIZE_MIN
 } from '@/lib/map/device-marker'
@@ -70,6 +72,25 @@ export function MarkerSettings() {
           onChange={(tagColor) => setMarkers({ tagColor })}
         />
       </SettingRow>
+      <SettingRow label="MAC ending" htmlFor="settings-mac-badge">
+        <Select
+          value={markers.macBadge}
+          onValueChange={(value) => {
+            if (isMacBadge(value)) setMarkers({ macBadge: value })
+          }}
+        >
+          <SelectTrigger id="settings-mac-badge" className="w-full cursor-pointer sm:w-52">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent position="popper" side="bottom" align="end">
+            {MAC_BADGE_OPTIONS.map((item) => (
+              <SelectItem key={item.id} value={item.id} className="cursor-pointer">
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </SettingRow>
       <LabeledSwitch
         id="settings-contrast-stroke"
         label="Contrast border"
@@ -83,6 +104,13 @@ export function MarkerSettings() {
         ariaLabel="Toggle smooth tag movement"
         checked={markers.smoothTagMovement}
         onChange={(smoothTagMovement) => setMarkers({ smoothTagMovement })}
+      />
+      <LabeledSwitch
+        id="settings-tag-trail"
+        label="Tag trail of the last 10 s"
+        ariaLabel="Toggle tag trail"
+        checked={markers.tagTrail}
+        onChange={(tagTrail) => setMarkers({ tagTrail })}
       />
     </SettingSection>
   )

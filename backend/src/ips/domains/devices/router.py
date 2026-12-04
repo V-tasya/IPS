@@ -10,6 +10,7 @@ from ips.domains.devices.schemas import (
   AnchorPlacementResponse,
   AnchorPlacementUpsert,
   DeviceResponse,
+  TagHeightUpdate,
 )
 from ips.domains.telemetry.dependencies import TelemetryServiceDep
 from ips.domains.telemetry.models import TelemetryMessageType
@@ -32,6 +33,14 @@ async def list_devices(
 @router.get("/{device_id}")
 async def get_device(device_id: UUID, service: DeviceServiceDep) -> DeviceResponse:
   return await service.get_device(device_id)
+
+
+@router.put("/{device_id}/height")
+async def set_tag_height(
+  device_id: UUID, data: TagHeightUpdate, service: DeviceServiceDep
+) -> DeviceResponse:
+  """Set how high a tag is carried above the floor. Its next positions use it."""
+  return await service.set_tag_height(device_id, data)
 
 
 @router.put("/{device_id}/placement")

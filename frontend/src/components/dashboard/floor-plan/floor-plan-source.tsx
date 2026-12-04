@@ -7,7 +7,7 @@ import { FloorPlanDeleteDialog } from '@/components/dashboard/floor-plan/floor-p
 import { FloorPlanFileInput } from '@/components/dashboard/floor-plan/floor-plan-file-input'
 import { FloorPlanPicker } from '@/components/dashboard/floor-plan/floor-plan-picker'
 import { FloorPlanScale } from '@/components/dashboard/floor-plan/floor-plan-scale'
-import { DetailItem, DetailList } from '@/components/dashboard/sidebar/sidebar-row'
+import { DetailAction, DetailItem, DetailList } from '@/components/dashboard/sidebar/sidebar-row'
 import { SidebarSection } from '@/components/dashboard/sidebar/sidebar-section'
 import { Button } from '@/components/ui/button'
 import {
@@ -78,13 +78,9 @@ export function FloorPlanSource() {
                 <span className="flex items-baseline gap-2">
                   Scale
                   {calibrating ? null : (
-                    <button
-                      type="button"
-                      className="cursor-pointer text-primary underline-offset-2 outline-none hover:underline focus-visible:underline"
-                      onClick={startCalibration}
-                    >
+                    <DetailAction onClick={startCalibration}>
                       {calibration ? 'Change' : 'Set'}
-                    </button>
+                    </DetailAction>
                   )}
                 </span>
               }

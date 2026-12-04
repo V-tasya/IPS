@@ -14,17 +14,22 @@ import { isMapColor, MAP_COLORS, type MapColor } from '@/lib/map/map-colors'
 export function SettingSection({
   title,
   description,
+  action,
   children
 }: {
   title: string
   description: string
+  action?: ReactNode
   children: ReactNode
 }) {
   return (
     <div className="space-y-4">
-      <div className="space-y-1">
-        <p className="font-medium">{title}</p>
-        <p className="text-muted-foreground">{description}</p>
+      <div className="flex items-start justify-between gap-4">
+        <div className="space-y-1">
+          <p className="font-medium">{title}</p>
+          <p className="text-muted-foreground">{description}</p>
+        </div>
+        {action}
       </div>
       {children}
     </div>
@@ -36,7 +41,7 @@ export function SettingRow({
   htmlFor,
   children
 }: {
-  label: string
+  label: ReactNode
   htmlFor: string
   children: ReactNode
 }) {
@@ -57,7 +62,9 @@ export function SettingSlider({
   max,
   step,
   value,
-  onChange
+  disabled,
+  onChange,
+  onCommit
 }: {
   id: string
   label: string
@@ -65,7 +72,10 @@ export function SettingSlider({
   max: number
   step: number
   value: number
+  disabled?: boolean
   onChange: (value: number) => void
+  // Called once when the drag or key press ends, for values saved to the server.
+  onCommit?: (value: number) => void
 }) {
   return (
     <Slider
@@ -75,10 +85,17 @@ export function SettingSlider({
       max={max}
       step={step}
       value={[value]}
+      disabled={disabled}
       onValueChange={(next) => {
         const [first] = next
         if (Number.isFinite(first)) {
           onChange(first)
+        }
+      }}
+      onValueCommit={(next) => {
+        const [first] = next
+        if (onCommit && Number.isFinite(first)) {
+          onCommit(first)
         }
       }}
       aria-label={label}

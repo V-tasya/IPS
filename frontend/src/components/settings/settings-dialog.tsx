@@ -55,8 +55,12 @@ export function SettingsDialog() {
             <MarkerSettings />
             <Separator />
             <HeatmapSettings />
-            <Separator />
-            <PositioningSettings />
+            {showDebugInfo ? (
+              <>
+                <Separator />
+                <PositioningSettings />
+              </>
+            ) : null}
             <Separator />
             <LabeledSwitch
               id="settings-debug-info"

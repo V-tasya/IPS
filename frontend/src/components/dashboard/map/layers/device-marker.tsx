@@ -13,6 +13,7 @@ export function DeviceMarker({
   x,
   y,
   name,
+  badge,
   style,
   size,
   fill,
@@ -27,6 +28,8 @@ export function DeviceMarker({
   x: number
   y: number
   name: string
+  // Drawn on the top-right edge of the marker, such as the end of its MAC address.
+  badge: string | null
   style: DeviceMarkerStyle
   size: number
   fill: string
@@ -75,6 +78,58 @@ export function DeviceMarker({
         />
       )}
       <MarkerLabel x={0} y={0} text={name} fontSize={fontSize} fill={ink} />
+      {badge ? (
+        <MarkerBadge
+          text={badge}
+          size={size}
+          style={style}
+          fill={markerFill}
+          stroke={stroke}
+          ink={ink}
+          strokeWidth={strokeWidth}
+        />
+      ) : null}
+    </Group>
+  )
+}
+
+// Half inside the marker and half outside, at its top-right corner.
+function MarkerBadge({
+  text,
+  size,
+  style,
+  fill,
+  stroke,
+  ink,
+  strokeWidth
+}: {
+  text: string
+  size: number
+  style: DeviceMarkerStyle
+  fill: string
+  stroke: string
+  ink: string
+  strokeWidth: number
+}) {
+  const fontSize = Math.max(10, Math.round(size * 0.42))
+  const width = Math.round(fontSize * 2.9)
+  const height = Math.round(fontSize * 1.5)
+  // The corner of a square, or the point of a circle at 45 degrees.
+  const corner = style === 'square' ? size : size * Math.SQRT1_2
+
+  return (
+    <Group x={corner} y={-corner}>
+      <Rect
+        offsetX={width / 2}
+        offsetY={height / 2}
+        width={width}
+        height={height}
+        cornerRadius={Math.max(2, Math.round(height / 4))}
+        fill={fill}
+        stroke={stroke}
+        strokeWidth={Math.max(1, strokeWidth - 1)}
+      />
+      <MarkerLabel x={0} y={0} text={text} fontSize={fontSize} fill={ink} />
     </Group>
   )
 }

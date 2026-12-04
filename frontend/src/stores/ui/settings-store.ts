@@ -11,9 +11,11 @@ import {
 } from '@/lib/heatmap/heatmap-limits'
 import {
   isDeviceMarkerStyle,
+  isMacBadge,
   MARKER_SIZE_MAX,
   MARKER_SIZE_MIN,
-  type DeviceMarkerStyle
+  type DeviceMarkerStyle,
+  type MacBadge
 } from '@/lib/map/device-marker'
 import { readMapColor, type MapColor } from '@/lib/map/map-colors'
 import { isMockScenario, type MockScenario } from '@/lib/mock-scenarios'
@@ -27,6 +29,8 @@ type MarkerSettings = {
   tagColor: MapColor
   contrastStroke: boolean
   smoothTagMovement: boolean
+  tagTrail: boolean
+  macBadge: MacBadge
 }
 
 type HeatmapSettings = {
@@ -70,8 +74,10 @@ const DEFAULTS: Settings = {
     size: 32,
     anchorColor: 'blue',
     tagColor: 'violet',
-    contrastStroke: true,
-    smoothTagMovement: false
+    contrastStroke: false,
+    smoothTagMovement: false,
+    tagTrail: false,
+    macBadge: 'none'
   },
   heatmap: { opacity: 0.4, intensity: 0.5, lowColor: 'red', highColor: 'green' },
   scanPoints: { size: 4, color: 'slate' }
@@ -87,7 +93,9 @@ function readMarkers(value: unknown): MarkerSettings {
     anchorColor: readMapColor(raw.anchorColor, defaults.anchorColor),
     tagColor: readMapColor(raw.tagColor, defaults.tagColor),
     contrastStroke: readBoolean(raw.contrastStroke, defaults.contrastStroke),
-    smoothTagMovement: readBoolean(raw.smoothTagMovement, defaults.smoothTagMovement)
+    smoothTagMovement: readBoolean(raw.smoothTagMovement, defaults.smoothTagMovement),
+    tagTrail: readBoolean(raw.tagTrail, defaults.tagTrail),
+    macBadge: isMacBadge(raw.macBadge) ? raw.macBadge : defaults.macBadge
   }
 }
 

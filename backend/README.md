@@ -105,6 +105,21 @@ The bytes are a `bytea` column on `map` and are not part of `MapResponse`. `GET 
 
 The column is left out of the other queries, so listing maps does not load the file.
 
+## Positioning
+
+`PositioningService` computes a tag position on each map whose anchors the tag ranged: trilateration in 2D, then a Kalman filter. It reads its parameters from the first positioning config of the map (`parameters`, a JSON object) and falls back to a default for a missing or invalid value:
+
+| Parameter                      | Default | Meaning                                                                         |
+| ------------------------------ | ------- | ------------------------------------------------------------------------------- |
+| `kalman_q`                     | 0.01    | Process noise. Lower smooths more                                               |
+| `kalman_r`                     | 0.1     | Measurement noise, above 0. Higher smooths more                                 |
+| `kalman_reset_seconds`         | 5       | Start the filter again after this long without a position                       |
+| `max_trilateration_residual_m` | 2.0     | Drop a position whose largest weighted error is above this                      |
+| `nlos_threshold_db`            | 6       | An anchor whose RSSI exceeds its first path power by more than this is blocked |
+| `nlos_weight`                  | 0.3     | How much a blocked anchor counts, above 0 and up to 1                           |
+
+Each placement has a height `z_m` and each tag a height `height_m`, both 0 m unless set. A measured distance is projected to the floor, `sqrt(d² − (z_anchor − height_m)²)`, before the trilateration. `PUT /api/devices/{id}/height` sets the height of a tag.
+
 ## Errors
 
 Every error response has the same body:

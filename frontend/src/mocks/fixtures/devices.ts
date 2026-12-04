@@ -15,7 +15,8 @@ function anchor(id: string, mac: string, name: string, x_m: number, y_m: number)
     mac,
     name,
     type: DeviceType.anchor,
-    placement: { map_id: MOCK_MAP_ID, x_m, y_m, updated_at: CREATED_AT },
+    height_m: 0,
+    placement: { map_id: MOCK_MAP_ID, x_m, y_m, z_m: 2.4, updated_at: CREATED_AT },
     state: null,
     last_seen_at: null,
     created_at: CREATED_AT
@@ -31,6 +32,7 @@ export const mockDevices: DeviceResponse[] = [
     mac: 'a4:cf:12:9b:00:b1',
     name: 'T1',
     type: DeviceType.tag,
+    height_m: 0,
     placement: null,
     state: null,
     last_seen_at: null,
