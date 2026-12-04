@@ -439,25 +439,39 @@ class PositioningService:
         1.0,
       )
       anchor_heights = (anchor_heights_by_map or {}).get(map_id, {})
-      map_measurements = [
-        RangeMeasurement(
-          anchor_mac=measurement.anchor_mac,
-          distance_m=horizontal_distance(
-            measurement.distance_m,
-            anchor_heights.get(measurement.anchor_mac, tag_height_m) - tag_height_m,
-          ),
-          weight=ranging_weight(
-            measurement.rssi_dbm, measurement.fpp_dbm, nlos_threshold_db, nlos_weight
-          ),
-        )
-        for measurement in latest_measurements
-        if (
+      map_measurements: list[RangeMeasurement] = []
+      for measurement in latest_measurements:
+        if not (
           measurement.anchor_mac in anchor_positions
           and math.isfinite(measurement.distance_m)
           and measurement.distance_m >= 0
           and measurement.distance_m <= math.hypot(bounds.width_m, bounds.height_m) * 1.25
+        ):
+          continue
+
+        height_difference_m = (
+          anchor_heights.get(measurement.anchor_mac, tag_height_m) - tag_height_m
         )
-      ]
+        distance_2d_m = horizontal_distance(measurement.distance_m, height_difference_m)
+        if distance_2d_m is None:
+          log.debug(
+            "trilateration_distance_below_vertical_separation",
+            anchor_mac=measurement.anchor_mac,
+            distance_m=measurement.distance_m,
+            height_difference_m=abs(height_difference_m),
+          )
+          continue
+
+        map_measurements.append(
+          RangeMeasurement(
+            anchor_mac=measurement.anchor_mac,
+            distance_m=distance_2d_m,
+            weight=ranging_weight(
+              measurement.rssi_dbm, measurement.fpp_dbm, nlos_threshold_db, nlos_weight
+            ),
+          )
+        )
+
       position = trilaterate(
         anchor_positions,
         map_measurements,

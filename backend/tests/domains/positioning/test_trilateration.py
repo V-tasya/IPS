@@ -178,22 +178,21 @@ def test_kalman_filter_keeps_position_in_map_bounds() -> None:
 
 def test_horizontal_distance_removes_the_height_difference() -> None:
   assert horizontal_distance(5.0, 3.0) == pytest.approx(4.0)
-  assert horizontal_distance(1.0, 1.5) == 0.0
+  assert horizontal_distance(3.0, 3.0) == 0.0
+  assert horizontal_distance(1.0, 1.5) is None
 
 
 def test_trilaterate_with_anchors_above_the_tag() -> None:
   height_difference = 1.5
   target = (3.0, 4.0)
-  measurements = [
-    RangeMeasurement(
-      name,
-      horizontal_distance(
-        math.hypot(math.hypot(target[0] - anchor.x_m, target[1] - anchor.y_m), height_difference),
-        height_difference,
-      ),
+  measurements = []
+  for name, anchor in ANCHOR_POSITIONS.items():
+    distance = horizontal_distance(
+      math.hypot(math.hypot(target[0] - anchor.x_m, target[1] - anchor.y_m), height_difference),
+      height_difference,
     )
-    for name, anchor in ANCHOR_POSITIONS.items()
-  ]
+    assert distance is not None
+    measurements.append(RangeMeasurement(name, distance))
 
   result = trilaterate(ANCHOR_POSITIONS, measurements, MAP_BOUNDS)
 

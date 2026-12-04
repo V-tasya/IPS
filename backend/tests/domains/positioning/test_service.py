@@ -204,7 +204,7 @@ async def test_wifi_snapshot_records_positions_without_websocket_publication(mon
 
 
 @pytest.mark.asyncio
-async def test_trilateration_projects_distances_by_tag_and_anchor_heights() -> None:
+async def test_trilateration_ignores_distance_below_vertical_separation() -> None:
   now = datetime.now(UTC)
   tag_device_id = uuid4()
   map_id = uuid4()
@@ -221,12 +221,13 @@ async def test_trilateration_projects_distances_by_tag_and_anchor_heights() -> N
   service.maps = StubMapRepository(map_)
   service.positions = StubPositioningRepository(now)
   service.configs = StubPositioningConfigRepository(AsyncMock())
-  # Anchors 3 m up, the tag 1 m up: every distance has a vertical part of 2 m.
+  # The first three anchors are 3 m up and the tag is 1 m up.
   floor_distances = {
     "000000000001": 5.0,
     "000000000002": math.sqrt(65),
     "000000000003": math.sqrt(45),
   }
+  impossible_anchor_mac = "000000000004"
   measurements = [
     UwbRanging(
       anchor_mac=mac,
@@ -237,6 +238,16 @@ async def test_trilateration_projects_distances_by_tag_and_anchor_heights() -> N
     )
     for mac, distance in floor_distances.items()
   ]
+  # This anchor is 3 m above the tag, but reports a 2 m range.
+  measurements.append(
+    UwbRanging(
+      anchor_mac=impossible_anchor_mac,
+      measured_at=now,
+      distance_m=2.0,
+      rssi_dbm=-60,
+      fpp_dbm=-60,
+    )
+  )
 
   positions = await service._save_trilaterated_positions(
     message=TelemetryMessage(
@@ -252,9 +263,15 @@ async def test_trilateration_projects_distances_by_tag_and_anchor_heights() -> N
         "000000000001": Position2D(0.0, 0.0),
         "000000000002": Position2D(10.0, 0.0),
         "000000000003": Position2D(0.0, 10.0),
+        impossible_anchor_mac: Position2D(10.0, 10.0),
       }
     },
-    anchor_heights_by_map={map_id: dict.fromkeys(floor_distances, 3.0)},
+    anchor_heights_by_map={
+      map_id: {
+        **dict.fromkeys(floor_distances, 3.0),
+        impossible_anchor_mac: 4.0,
+      }
+    },
     tag_height_m=1.0,
   )
 

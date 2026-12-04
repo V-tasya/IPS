@@ -23,9 +23,11 @@ class RangeMeasurement:
   weight: float = 1.0
 
 
-def horizontal_distance(distance_m: float, height_difference_m: float) -> float:
+def horizontal_distance(distance_m: float, height_difference_m: float) -> float | None:
   """The distance projected on the floor plan, for an anchor and a tag at different heights."""
-  return math.sqrt(max(distance_m**2 - height_difference_m**2, 0.0))
+  if distance_m < abs(height_difference_m):
+    return None
+  return math.sqrt(distance_m**2 - height_difference_m**2)
 
 
 def ranging_weight(
