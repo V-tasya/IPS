@@ -14,12 +14,21 @@ import { pickFloorPlanFile, pickFloorPlanMap } from '@/hooks/map/use-floor-plan'
 import { cn } from '@/lib/utils'
 import { useSelectionStore } from '@/stores/data/selection-store'
 
-export function FloorPlanPicker() {
+export function FloorPlanPicker({
+  excludeMapId,
+  onPick
+}: {
+  // A map left out of the list, such as the one already open.
+  excludeMapId?: string
+  // Called once a file or a map is picked.
+  onPick?: () => void
+} = {}) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const selectedMapId = useSelectionStore((state) => state.selectedMapId)
   const { maps } = useActiveMap()
-  const chosenMap = maps.data?.find((map) => map.id === selectedMapId)
+  const choices = maps.data?.filter((map) => map.id !== excludeMapId) ?? []
+  const chosenMap = choices.find((map) => map.id === selectedMapId)
 
   const onDrop = (event: DragEvent) => {
     event.preventDefault()
@@ -27,12 +36,13 @@ export function FloorPlanPicker() {
     const file = event.dataTransfer.files[0]
     if (file) {
       pickFloorPlanFile(file)
+      onPick?.()
     }
   }
 
   return (
     <div className="space-y-3">
-      <FloorPlanFileInput ref={inputRef} />
+      <FloorPlanFileInput ref={inputRef} onPick={onPick} />
       <button
         type="button"
         className={cn(
@@ -51,7 +61,7 @@ export function FloorPlanPicker() {
         <span className="text-sm font-medium">Upload new floor plan</span>
         <span className="text-xs text-muted-foreground">PNG, JPG or SVG</span>
       </button>
-      {maps.data && maps.data.length > 0 ? (
+      {choices.length > 0 ? (
         <>
           <div className="flex items-center gap-2 text-xs text-muted-foreground uppercase">
             <span aria-hidden className="h-px flex-1 bg-border" />
@@ -61,8 +71,9 @@ export function FloorPlanPicker() {
           <Select
             value={chosenMap?.id ?? ''}
             onValueChange={(mapId) => {
-              const map = maps.data.find((item) => item.id === mapId)
+              const map = choices.find((item) => item.id === mapId)
               if (map) {
+                onPick?.()
                 void pickFloorPlanMap(map)
               }
             }}
@@ -71,7 +82,7 @@ export function FloorPlanPicker() {
               <SelectValue className="min-w-0" placeholder="Choose an existing one" />
             </SelectTrigger>
             <SelectContent>
-              {maps.data.map((map) => (
+              {choices.map((map) => (
                 <SelectItem key={map.id} value={map.id}>
                   <span className="truncate">{map.name}</span>
                 </SelectItem>

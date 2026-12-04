@@ -1,12 +1,10 @@
-import { LoaderCircle } from 'lucide-react'
 import { useState } from 'react'
 
 import { errorMessage } from '@/api/error'
 import type { DeviceResponse } from '@/api/generated/model'
-import { DetailItem, DetailList } from '@/components/dashboard/sidebar/sidebar-row'
+import { DetailAction, DetailItem, DetailList } from '@/components/dashboard/sidebar/sidebar-row'
 import { ScanConfigDialog } from '@/components/dashboard/wifi/scan-config-dialog'
 import { WifiSignalIcon } from '@/components/dashboard/wifi/wifi-signal-icon'
-import { Button } from '@/components/ui/button'
 import { useScanConfig, useWifiScan } from '@/hooks/api/use-wifi-networks'
 import { EMPTY_VALUE, formatDbm, formatRelativeTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -73,10 +71,26 @@ export function TagWifiScan({ device }: { device: DeviceResponse }) {
   return (
     <div className="mt-2.5 space-y-2.5 border-t pt-2.5">
       <DetailList>
-        <DetailItem label="Scan filter">
+        <DetailItem
+          label={
+            <span className="flex items-baseline gap-2">
+              Scan filter
+              <DetailAction onClick={() => setFilterOpen(true)}>Choose</DetailAction>
+            </span>
+          }
+        >
           <span className={cn(config.data?.length === 0 && 'font-sans')}>{filterLabel}</span>
         </DetailItem>
-        <DetailItem label="Last scan">
+        <DetailItem
+          label={
+            <span className="flex items-baseline gap-2">
+              Last scan
+              <DetailAction disabled={scanning} onClick={scan}>
+                Scan
+              </DetailAction>
+            </span>
+          }
+        >
           {scanning ? (
             <span className="font-sans">Scanning…</span>
           ) : (
@@ -90,15 +104,6 @@ export function TagWifiScan({ device }: { device: DeviceResponse }) {
           {error ? errorMessage(error) : 'The tag did not answer the scan request.'}
         </p>
       ) : null}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={() => setFilterOpen(true)}>
-          Choose networks
-        </Button>
-        <Button type="button" variant="outline" size="sm" disabled={scanning} onClick={scan}>
-          {scanning ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
-          {scanning ? 'Scanning…' : 'Scan Wi-Fi'}
-        </Button>
-      </div>
       <ScanConfigDialog device={device} open={filterOpen} onOpenChange={setFilterOpen} />
     </div>
   )

@@ -6,6 +6,7 @@ import defusedxml.ElementTree as ET
 from PIL import Image
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ips.domains.devices.repository import DeviceRepository
 from ips.domains.maps.errors import (
   MapImageSizeError,
   MapImageTooLargeError,
@@ -81,6 +82,10 @@ class MapService:
     image_width_px, image_height_px = image_dimensions(file_data, media_type)
 
     map_ = await self.find_map(map_id)
+
+    # Positions on an image of another size point elsewhere, so the anchors leave the map.
+    if (map_.image_width_px, map_.image_height_px) != (image_width_px, image_height_px):
+      await DeviceRepository(self.session).remove_anchors(map_id)
 
     map_.image = file_data
     map_.image_media_type = media_type

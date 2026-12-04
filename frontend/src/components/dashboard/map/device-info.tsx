@@ -2,6 +2,7 @@ import { Move } from 'lucide-react'
 
 import { DeviceType, type DeviceResponse } from '@/api/generated/model'
 import { AnchorHeightItem } from '@/components/dashboard/devices/anchor-height-item'
+import { DevicePinItem } from '@/components/dashboard/devices/device-pin-item'
 import { DeviceStatusDot } from '@/components/dashboard/devices/device-status-dot'
 import { TagHeightItem } from '@/components/dashboard/devices/tag-height-item'
 import { DetailItem, DetailList } from '@/components/dashboard/sidebar/sidebar-row'
@@ -21,10 +22,12 @@ const TYPE_LABELS: Record<DeviceType, string> = {
 
 export function DeviceInfo({
   device,
-  rangings
+  rangings,
+  pinned
 }: {
   device: DeviceResponse
   rangings: DeviceRanging[]
+  pinned: boolean
 }) {
   const showDebugInfo = useSettingsStore((state) => state.showDebugInfo)
   const status = device.state?.status ?? null
@@ -44,7 +47,7 @@ export function DeviceInfo({
         </DetailItem>
         <DetailItem label="Battery">{formatBattery(device.state?.battery_level)}</DetailItem>
         <DetailItem label="Last seen">{formatRelativeTime(device.last_seen_at)}</DetailItem>
-        {device.placement ? (
+        {pinned && device.placement ? (
           <AnchorHeightItem
             deviceId={device.id}
             deviceName={device.name}
@@ -53,6 +56,7 @@ export function DeviceInfo({
         ) : null}
         {device.type === DeviceType.tag ? <TagHeightItem device={device} /> : null}
         <DetailItem label="MAC">{formatMac(device.mac)}</DetailItem>
+        <DevicePinItem device={device} />
       </DetailList>
       {showDebugInfo && rangings.length > 0 ? (
         <RangingTable

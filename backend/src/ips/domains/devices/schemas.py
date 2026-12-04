@@ -13,7 +13,6 @@ Height = Annotated[float, Field(ge=0, le=20)]
 
 # Meters from the top-left corner of the map. Both must fit within its width and height.
 class AnchorPlacementUpsert(BaseModel):
-  map_id: UUID
   x_m: Coordinate
   y_m: Coordinate
   z_m: Height | None = Field(
@@ -52,7 +51,12 @@ class DeviceResponse(BaseModel):
   height_m: float = Field(
     description="Height of a tag above the floor in meters. An anchor's is `placement.z_m`."
   )
+  # The map the device is pinned to, if any.
+  pinned_map_id: UUID | None
+  # The placement on the pinned map: where the anchor counts for positioning.
   placement: AnchorPlacementResponse | None
+  # Every map the anchor has a remembered position on, pinned or not.
+  placements: list[AnchorPlacementResponse]
   state: DeviceStatusResponse | None
   last_seen_at: datetime | None
   created_at: datetime
@@ -62,3 +66,9 @@ class TagHeightUpdate(BaseModel):
   """The height of a tag above the floor in meters."""
 
   height_m: Height
+
+
+class DevicePin(BaseModel):
+  """The map to pin a device to. An anchor needs a placement on it."""
+
+  map_id: UUID

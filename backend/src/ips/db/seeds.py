@@ -236,7 +236,9 @@ async def run_seeds(session: AsyncSession) -> None:
   for seed in ANCHOR_PLACEMENTS:
     device = devices_by_mac[seed["mac"]]
     result = await session.execute(
-      select(AnchorPlacement).where(AnchorPlacement.device_id == device.id)
+      select(AnchorPlacement).where(
+        AnchorPlacement.device_id == device.id, AnchorPlacement.map_id == map_record.id
+      )
     )
     placement = result.scalar_one_or_none()
     if placement is None:
@@ -248,9 +250,11 @@ async def run_seeds(session: AsyncSession) -> None:
       )
       session.add(placement)
     else:
-      placement.map_id = map_record.id
       placement.x_m = seed["x_m"]
       placement.y_m = seed["y_m"]
+
+  for device in devices_by_mac.values():
+    device.pinned_map_id = map_record.id
 
   networks_by_mac: dict[str, WifiNetwork] = {}
   for seed in WIFI_NETWORKS_DATA:

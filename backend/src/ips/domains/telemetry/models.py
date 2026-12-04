@@ -40,6 +40,8 @@ class TelemetryMessage(Base):
   )
   # When the device sent it. `created_at` is when the backend saved it.
   reported_at: Mapped[datetime]
+  # The map of a message that has no position, from the device's pinned map when it arrived.
+  map_id: Mapped[UUID | None] = mapped_column(ForeignKey("map.id", ondelete="SET NULL"), index=True)
 
   state: Mapped["DeviceState | None"] = relationship(
     back_populates="telemetry_message", cascade="all, delete-orphan", passive_deletes=True

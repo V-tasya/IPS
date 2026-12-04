@@ -1,17 +1,21 @@
 import { http } from 'msw'
 
 import {
+  DeleteDeviceParams,
   DeleteDevicePlacementParams,
   GetDeviceParams,
   GetScanConfigParams,
   ListDevicesQueryParams,
+  PinDeviceBody,
+  PinDeviceParams,
   RequestWifiScanParams,
   SetScanConfigBody,
   SetScanConfigParams,
   SetDevicePlacementBody,
   SetDevicePlacementParams,
   SetTagHeightBody,
-  SetTagHeightParams
+  SetTagHeightParams,
+  UnpinDeviceParams
 } from '@/api/generated/devices/devices.zod'
 import {
   DeviceType,
@@ -19,7 +23,7 @@ import {
   type DeviceResponse
 } from '@/api/generated/model'
 import { WIFI_SCANS_TOPIC } from '@/lib/ws-topics'
-import { db, now } from '@/mocks/db/db'
+import { db, now, unpinned, withPin } from '@/mocks/db/db'
 import { wifiScanOf, withDeviceState, withLastMeasurement } from '@/mocks/db/series'
 import { publishMockEvent } from '@/mocks/handlers/ws'
 import {
@@ -60,7 +64,7 @@ function scanNetworks(deviceId: string) {
 }
 
 export const deviceHandlers = [
-  // map_id lists the anchors placed on that map.
+  // map_id lists the devices pinned to that map.
   http.get(api('/devices'), async ({ request }) => {
     await latency()
     const input = await validate({
@@ -74,8 +78,7 @@ export const deviceHandlers = [
     return json(
       [...db.devices.values()]
         .filter(
-          (device) =>
-            (!type || device.type === type) && (!mapId || device.placement?.map_id === mapId)
+          (device) => (!type || device.type === type) && (!mapId || device.pinned_map_id === mapId)
         )
         .map(withDeviceState)
     )
@@ -94,7 +97,7 @@ export const deviceHandlers = [
 
   // set_placement of the backend checks the device, its type, the map, the scale and the bounds, in
   // that order.
-  http.put(api('/devices/:device_id/placement'), async ({ params, request }) => {
+  http.put(api('/devices/:device_id/placements/:map_id'), async ({ params, request }) => {
     await latency()
     const input = await validate({
       params: { schema: SetDevicePlacementParams, value: params },
@@ -111,7 +114,7 @@ export const deviceHandlers = [
     if (device.type !== DeviceType.anchor) {
       return notAnAnchor()
     }
-    const map = db.maps.get(input.body.map_id)
+    const map = db.maps.get(input.params.map_id)
     if (!map) {
       return mapNotFound()
     }
@@ -122,12 +125,15 @@ export const deviceHandlers = [
       return placementOutOfBounds()
     }
 
+    const previous = device.placements.find((item) => item.map_id === map.id)
     const placement: AnchorPlacementResponse = {
       ...input.body,
-      z_m: input.body.z_m ?? device.placement?.z_m ?? DEFAULT_ANCHOR_HEIGHT_M,
+      map_id: map.id,
+      z_m: input.body.z_m ?? previous?.z_m ?? DEFAULT_ANCHOR_HEIGHT_M,
       updated_at: now()
     }
-    db.devices.set(device.id, { ...device, placement })
+    const placements = [...device.placements.filter((item) => item !== previous), placement]
+    db.devices.set(device.id, withPin(device, { pinned_map_id: map.id, placements }))
     return json(placement)
   }),
 
@@ -153,7 +159,29 @@ export const deviceHandlers = [
     return json(withDeviceState(updated))
   }),
 
-  http.delete(api('/devices/:device_id/placement'), async ({ params }) => {
+  // Like the backend's cascade: the scans, placements and scan filter go with the device.
+  http.delete(api('/devices/:device_id'), async ({ params }) => {
+    await latency()
+    const input = await validate({ params: { schema: DeleteDeviceParams, value: params } })
+    if (!input.ok) {
+      return input.response
+    }
+
+    const deviceId = input.params.device_id
+    if (!db.devices.delete(deviceId)) {
+      return deviceNotFound()
+    }
+    db.scanConfigs.delete(deviceId)
+    for (const [mapId, scans] of db.wifiScans) {
+      db.wifiScans.set(
+        mapId,
+        scans.filter((scan) => scan.device_id !== deviceId)
+      )
+    }
+    return noContent()
+  }),
+
+  http.delete(api('/devices/:device_id/placements/:map_id'), async ({ params }) => {
     await latency()
     const input = await validate({
       params: { schema: DeleteDevicePlacementParams, value: params }
@@ -166,12 +194,67 @@ export const deviceHandlers = [
     if (!device) {
       return deviceNotFound()
     }
-    if (!device.placement) {
+    const mapId = input.params.map_id
+    if (!device.placements.some((item) => item.map_id === mapId)) {
       return anchorPlacementNotFound()
     }
 
-    db.devices.set(device.id, { ...device, placement: null })
+    db.devices.set(
+      device.id,
+      withPin(device, {
+        pinned_map_id: device.pinned_map_id === mapId ? null : device.pinned_map_id,
+        placements: device.placements.filter((item) => item.map_id !== mapId)
+      })
+    )
     return noContent()
+  }),
+
+  // An anchor can only be pinned to a map it has a placement on.
+  http.put(api('/devices/:device_id/pin'), async ({ params, request }) => {
+    await latency()
+    const input = await validate({
+      params: { schema: PinDeviceParams, value: params },
+      body: { schema: PinDeviceBody, request }
+    })
+    if (!input.ok) {
+      return input.response
+    }
+
+    const device = db.devices.get(input.params.device_id)
+    if (!device) {
+      return deviceNotFound()
+    }
+    const mapId = input.body.map_id
+    if (!db.maps.has(mapId)) {
+      return mapNotFound()
+    }
+    if (
+      device.type === DeviceType.anchor &&
+      !device.placements.some((item) => item.map_id === mapId)
+    ) {
+      return anchorPlacementNotFound()
+    }
+
+    const pinned = withPin(device, { pinned_map_id: mapId })
+    db.devices.set(device.id, pinned)
+    return json(withDeviceState(pinned))
+  }),
+
+  http.delete(api('/devices/:device_id/pin'), async ({ params }) => {
+    await latency()
+    const input = await validate({ params: { schema: UnpinDeviceParams, value: params } })
+    if (!input.ok) {
+      return input.response
+    }
+
+    const device = db.devices.get(input.params.device_id)
+    if (!device) {
+      return deviceNotFound()
+    }
+
+    const next = unpinned(device)
+    db.devices.set(device.id, next)
+    return json(withDeviceState(next))
   }),
 
   // The mock broker is always up, so the 503 of the backend never happens here.

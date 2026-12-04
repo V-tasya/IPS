@@ -1,4 +1,4 @@
-import { FolderOpen, ImageUp, MapIcon } from 'lucide-react'
+import { ImageUp, MapIcon } from 'lucide-react'
 import { useRef } from 'react'
 
 import { CopyableValue } from '@/components/dashboard/copyable-value'
@@ -7,14 +7,11 @@ import { FloorPlanDeleteDialog } from '@/components/dashboard/floor-plan/floor-p
 import { FloorPlanFileInput } from '@/components/dashboard/floor-plan/floor-plan-file-input'
 import { FloorPlanPicker } from '@/components/dashboard/floor-plan/floor-plan-picker'
 import { FloorPlanScale } from '@/components/dashboard/floor-plan/floor-plan-scale'
+import { FloorPlanSwitchDialog } from '@/components/dashboard/floor-plan/floor-plan-switch-dialog'
 import { DetailAction, DetailItem, DetailList } from '@/components/dashboard/sidebar/sidebar-row'
 import { SidebarSection } from '@/components/dashboard/sidebar/sidebar-section'
 import { Button } from '@/components/ui/button'
-import {
-  closeFloorPlan,
-  FLOOR_PLAN_NAME_MAX_LENGTH,
-  renameFloorPlan
-} from '@/hooks/map/use-floor-plan'
+import { FLOOR_PLAN_NAME_MAX_LENGTH, renameFloorPlan } from '@/hooks/map/use-floor-plan'
 import { useStartCalibration } from '@/hooks/map/use-start-calibration'
 import { formatMapDistance, formatPixelsPerUnit } from '@/lib/map/map-scale'
 import { useFloorPlanStore } from '@/stores/data/floor-plan-store'
@@ -55,16 +52,7 @@ export function FloorPlanSource() {
             >
               <ImageUp />
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              title="Load another floor plan"
-              aria-label="Load another floor plan"
-              onClick={closeFloorPlan}
-            >
-              <FolderOpen />
-            </Button>
+            <FloorPlanSwitchDialog mapId={source.mapId} />
             <FloorPlanDeleteDialog mapId={source.mapId} name={source.name} />
           </div>
           <DetailList>

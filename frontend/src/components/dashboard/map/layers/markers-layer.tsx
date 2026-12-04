@@ -72,6 +72,7 @@ export function MarkersLayer({
             stroke={strokes[index] ?? theme.foreground}
             ring={theme.ring}
             selected={device.id === selectedId}
+            dimmed={!marker.pinned}
             pingToken={ping?.id === device.id ? ping.token : 0}
             smooth={smoothTagMovement && device.type === DeviceType.tag}
             frame={frame}

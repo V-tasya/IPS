@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import Select, func, select, true
+from sqlalchemy import Select, delete, func, select, true, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
@@ -42,7 +42,7 @@ def device_details_query() -> Select:
   return (
     select(Device, last_seen_at, latest_state)
     .outerjoin(latest_state, true())
-    .options(selectinload(Device.placement), selectinload(latest_state.telemetry_message))
+    .options(selectinload(Device.placements), selectinload(latest_state.telemetry_message))
   )
 
 
@@ -51,7 +51,7 @@ class DeviceRepository:
     self.session = session
 
   async def get(self, device_id: UUID) -> Device | None:
-    return await self.session.get(Device, device_id, options=[selectinload(Device.placement)])
+    return await self.session.get(Device, device_id, options=[selectinload(Device.placements)])
 
   async def exists(self, device_id: UUID) -> bool:
     found = await self.session.scalar(select(Device.id).where(Device.id == device_id))
@@ -71,8 +71,17 @@ class DeviceRepository:
     await self.session.delete(device)
     await self.session.flush()
 
+  # Unpinned anchors leave the map, their positions on it included.
+  async def remove_anchors(self, map_id: UUID) -> None:
+    await self.session.execute(delete(AnchorPlacement).where(AnchorPlacement.map_id == map_id))
+    await self.session.execute(
+      update(Device)
+      .where(Device.pinned_map_id == map_id, Device.type == DeviceType.ANCHOR)
+      .values(pinned_map_id=None)
+    )
+
   async def find_by_mac(self, mac: str) -> Device | None:
-    query = select(Device).where(Device.mac == mac).options(selectinload(Device.placement))
+    query = select(Device).where(Device.mac == mac).options(selectinload(Device.placements))
     return await self.session.scalar(query)
 
   async def list_devices_with_details(
@@ -82,7 +91,7 @@ class DeviceRepository:
     if device_type is not None:
       query = query.where(Device.type == device_type)
     if map_id is not None:
-      query = query.join(Device.placement).where(AnchorPlacement.map_id == map_id)
+      query = query.where(Device.pinned_map_id == map_id)
     result = await self.session.execute(query)
     return list(result.tuples().all())
 

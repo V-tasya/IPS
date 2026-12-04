@@ -1,4 +1,9 @@
-import { DeviceStatus, type DeviceResponse, type TagPositionResponse } from '@/api/generated/model'
+import {
+  DeviceStatus,
+  type DeviceResponse,
+  type MapResponse,
+  type TagPositionResponse
+} from '@/api/generated/model'
 import { EMPTY_VALUE, formatMac } from '@/lib/format'
 
 const MARKER_LABEL_MAX_LENGTH = 4
@@ -90,6 +95,20 @@ export function parseHeight(text: string, min: number, max: number): number | nu
   }
   const value = Number(text)
   return Number.isFinite(value) && value >= min && value <= max ? value : null
+}
+
+export function pinnedMapName(
+  device: DeviceResponse,
+  activeMapId: string | null,
+  maps: MapResponse[] | undefined
+) {
+  if (!device.pinned_map_id) {
+    return 'None'
+  }
+  if (device.pinned_map_id === activeMapId) {
+    return 'Current'
+  }
+  return maps?.find((map) => map.id === device.pinned_map_id)?.name ?? 'Another map'
 }
 
 export function formatHeight(meters: number) {

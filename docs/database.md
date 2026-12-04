@@ -15,6 +15,7 @@ erDiagram
     device_type type
     INTEGER number
     DOUBLE_PRECISION height_m
+    UUID pinned_map_id FK "nullable"
     TIMESTAMPTZ created_at
     TIMESTAMPTZ updated_at
   }
@@ -33,7 +34,7 @@ erDiagram
 
   ANCHOR_PLACEMENT {
     UUID id PK
-    UUID device_id FK, UK
+    UUID device_id FK
     UUID map_id FK
     DOUBLE_PRECISION x_m
     DOUBLE_PRECISION y_m
@@ -56,6 +57,7 @@ erDiagram
     UUID device_id FK
     telemetry_message_type type
     TIMESTAMPTZ reported_at
+    UUID map_id FK "nullable"
     TIMESTAMPTZ created_at
     TIMESTAMPTZ updated_at
   }
@@ -122,7 +124,9 @@ erDiagram
   }
 
   DEVICE ||--o{ TELEMETRY_MESSAGE : sends
-  DEVICE ||--o| ANCHOR_PLACEMENT : has
+  DEVICE ||--o{ ANCHOR_PLACEMENT : has
+  MAP |o--o{ DEVICE : pins
+  MAP |o--o{ TELEMETRY_MESSAGE : "scanned on"
   MAP ||--o{ ANCHOR_PLACEMENT : contains
   MAP ||--o{ POSITIONING_CONFIG : configures
   TELEMETRY_MESSAGE ||--o| DEVICE_STATE : reports
@@ -146,7 +150,11 @@ timestamps.
 
 - `device.mac` and `wifi_network.mac` are unique MAC addresses.
 - `(device.type, device.number)` is unique.
-- Each `anchor_placement` belongs to one device, and a device can have at most one placement.
+- An anchor has at most one `anchor_placement` per map: `(device_id, map_id)` is unique.
+  Unpinning the anchor from a map deletes its placement there.
+- `device.pinned_map_id` is the one map a device is pinned to. Deleting the map unpins it
+  (`ON DELETE SET NULL`), like `telemetry_message.map_id`, the map of the tag when it sent the
+  message.
 - Each `device_state` belongs to one telemetry message, and a message can have at most one state.
 - `tag_position.positioning_config_id` is nullable for positions calculated without a selected
   positioning configuration.

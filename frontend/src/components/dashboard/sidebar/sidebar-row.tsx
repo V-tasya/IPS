@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react'
 
 import { AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+import { cn } from '@/lib/utils'
 
 export function SidebarRow({
   value,
@@ -37,11 +38,28 @@ export function DetailList({ children }: { children: ReactNode }) {
 
 // A link-like button next to a detail's label, such as Change. It stays clickable inside the map
 // popup, which lets the pointer through everywhere else.
-export function DetailAction({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+export function DetailAction({
+  children,
+  onClick,
+  disabled = false,
+  title,
+  tone = 'primary'
+}: {
+  children: ReactNode
+  onClick: () => void
+  disabled?: boolean
+  title?: string
+  tone?: 'primary' | 'success'
+}) {
   return (
     <button
       type="button"
-      className="pointer-events-auto cursor-pointer text-primary underline-offset-2 outline-none hover:underline focus-visible:underline"
+      disabled={disabled}
+      title={title}
+      className={cn(
+        'pointer-events-auto cursor-pointer underline-offset-2 outline-none hover:underline focus-visible:underline disabled:cursor-default disabled:opacity-50 disabled:hover:no-underline',
+        tone === 'success' ? 'text-emerald-600 dark:text-emerald-400' : 'text-primary'
+      )}
       onClick={onClick}
     >
       {children}

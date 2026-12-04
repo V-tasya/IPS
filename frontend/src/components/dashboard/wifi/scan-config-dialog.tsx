@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 
 import { errorMessage } from '@/api/error'
 import { setScanConfigBodyWifiNetworkIdsMax } from '@/api/generated/devices/devices.zod'
@@ -9,7 +9,6 @@ import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle
@@ -17,9 +16,9 @@ import {
 import { Label } from '@/components/ui/label'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
-  useAllWifiNetworks,
   useScanConfig,
-  useScanConfigMutation
+  useScanConfigMutation,
+  useTagWifiNetworks
 } from '@/hooks/api/use-wifi-networks'
 import { wifiNetworkName } from '@/lib/wifi/networks'
 
@@ -151,16 +150,23 @@ function ScanConfigForm({
 }
 
 function ScanConfigContent({ device, onDone }: { device: DeviceResponse; onDone: () => void }) {
-  const networks = useAllWifiNetworks(true)
+  const networks = useTagWifiNetworks(device)
   const config = useScanConfig(device.id)
-  const items = networks.data && config.data ? networks.data : undefined
+  const items = useMemo(() => {
+    if (!networks.data || !config.data) {
+      return undefined
+    }
+    // The chosen networks stay listed even when they were seen only on other maps.
+    const onMap = new Set(networks.data.map((network) => network.id))
+    return [...networks.data, ...config.data.filter((network) => !onMap.has(network.id))]
+  }, [config.data, networks.data])
 
   return (
     <SidebarListState
       items={items}
       error={networks.error ?? config.error}
       errorTitle="Could not load Wi-Fi networks"
-      empty="No Wi-Fi networks scanned yet. Scan with a tag first."
+      empty="No Wi-Fi networks scanned yet. Scan with this tag first."
       onRetry={() => {
         void networks.refetch()
         void config.refetch()
@@ -184,14 +190,11 @@ export function ScanConfigDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>
             Networks scanned by <span className="font-mono">{device.name}</span>
           </DialogTitle>
-          <DialogDescription>
-            The tag reports only the chosen networks. With none chosen it reports all of them.
-          </DialogDescription>
         </DialogHeader>
         {open ? <ScanConfigContent device={device} onDone={() => onOpenChange(false)} /> : null}
       </DialogContent>

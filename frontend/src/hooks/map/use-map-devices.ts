@@ -13,6 +13,9 @@ import { useDevicePositionStore } from '@/stores/ui/device-position-store'
 export type MapDevice = UnitPoint & {
   device: DeviceResponse
   rangings: DeviceRanging[]
+  // False for an anchor that is shown at the position it remembers on this map but is not pinned.
+  // Tags are shown only while pinned to the map.
+  pinned: boolean
 }
 
 export function useMapDevices(): MapDevice[] {
@@ -32,11 +35,20 @@ export function useMapDevices(): MapDevice[] {
     const rangings = deviceRangings(tagPositions.data ?? [], devices.data ?? [])
     const placed: MapDevice[] = []
     for (const device of devices.data ?? []) {
+      const pinned = map !== null && device.pinned_map_id === map.id
+      if (device.type === DeviceType.tag && !pinned) {
+        continue
+      }
       const point =
         (device.type === DeviceType.anchor ? moved[device.id] : undefined) ??
         reportedPoint(device, positions.get(device.id), map)
       if (point) {
-        placed.push({ device, rangings: rangings.get(device.id) ?? [], ...point })
+        placed.push({
+          device,
+          rangings: rangings.get(device.id) ?? [],
+          pinned,
+          ...point
+        })
       }
     }
     return placed
@@ -56,5 +68,6 @@ function reportedPoint(
     return tagPosition ? metersToUnit(tagPosition, map) : null
   }
 
-  return device.placement?.map_id === map.id ? metersToUnit(device.placement, map) : null
+  const placement = device.placements.find((item) => item.map_id === map.id)
+  return placement ? metersToUnit(placement, map) : null
 }

@@ -10,13 +10,16 @@ export const MOCK_DEVICE_IDS = {
 } as const
 
 function anchor(id: string, mac: string, name: string, x_m: number, y_m: number): DeviceResponse {
+  const placement = { map_id: MOCK_MAP_ID, x_m, y_m, z_m: 2.4, updated_at: CREATED_AT }
   return {
     id,
     mac,
     name,
     type: DeviceType.anchor,
     height_m: 0,
-    placement: { map_id: MOCK_MAP_ID, x_m, y_m, z_m: 2.4, updated_at: CREATED_AT },
+    pinned_map_id: MOCK_MAP_ID,
+    placement,
+    placements: [placement],
     state: null,
     last_seen_at: null,
     created_at: CREATED_AT
@@ -33,7 +36,9 @@ export const mockDevices: DeviceResponse[] = [
     name: 'T1',
     type: DeviceType.tag,
     height_m: 0,
+    pinned_map_id: MOCK_MAP_ID,
     placement: null,
+    placements: [],
     state: null,
     last_seen_at: null,
     created_at: CREATED_AT

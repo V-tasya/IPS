@@ -309,7 +309,7 @@ class PositioningService:
       )
       saved = await self.create_uwb_scan_telemetry(data=uwb_data)
 
-      placement = anchor_device.placement
+      placement = anchor_device.pinned_placement
       if anchor_device.type == DeviceType.ANCHOR and placement is not None:
         anchor_positions_by_map.setdefault(placement.map_id, {})[measurement.anchor_mac] = (
           Position2D(x_m=placement.x_m, y_m=placement.y_m)
@@ -347,6 +347,13 @@ class PositioningService:
         )
         wifi_readings.append((network_id, item.rssi_dbm))
 
+    if len(anchor_positions_by_map) > 1:
+      map_id = measured_map(anchor_positions_by_map, device.pinned_map_id)
+      log.info(
+        "uwb_anchors_on_several_maps", mac=mac, map_ids=list(anchor_positions_by_map), map_id=map_id
+      )
+      anchor_positions_by_map = {map_id: anchor_positions_by_map[map_id]}
+
     positions = await self._save_trilaterated_positions(
       message=message,
       tag_device_id=device.id,
@@ -356,6 +363,9 @@ class PositioningService:
       saved_by_map=saved_by_map,
       anchor_heights_by_map=anchor_heights_by_map,
     )
+    # Without a position the scan still belongs to the map the tag is pinned to.
+    if not positions:
+      message.map_id = device.pinned_map_id
     await self.session.commit()
 
     if publish_positions:
@@ -508,3 +518,15 @@ class PositioningService:
       positions.append(response)
 
     return positions
+
+
+def measured_map(
+  anchor_positions_by_map: dict[UUID, dict[str, Position2D]], tag_map_id: UUID | None
+) -> UUID:
+  """The map of a measurement whose anchors are pinned to several maps.
+
+  The tag's own map wins when its anchors are there, otherwise the map with the most anchors.
+  """
+  if tag_map_id is not None and tag_map_id in anchor_positions_by_map:
+    return tag_map_id
+  return max(anchor_positions_by_map, key=lambda map_id: len(anchor_positions_by_map[map_id]))

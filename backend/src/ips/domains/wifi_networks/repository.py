@@ -2,11 +2,12 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import delete, select, true
+from sqlalchemy import delete, or_, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from ips.domains.positioning.models import TagPosition
+from ips.domains.telemetry.models import TelemetryMessage
 from ips.domains.wifi_networks.models import TagScanNetwork, WifiMeasurement, WifiNetwork
 
 
@@ -19,9 +20,12 @@ def latest_measurement(map_id: UUID | None = None) -> type[WifiMeasurement]:
     .correlate(WifiNetwork)
   )
   if map_id is not None:
-    query = query.join(
-      TagPosition, TagPosition.telemetry_message_id == WifiMeasurement.telemetry_message_id
-    ).where(TagPosition.map_id == map_id)
+    # A scan counts for a map when the tag had a position there or was pinned to it.
+    query = (
+      query.join(TelemetryMessage, TelemetryMessage.id == WifiMeasurement.telemetry_message_id)
+      .join(TagPosition, TagPosition.telemetry_message_id == TelemetryMessage.id, isouter=True)
+      .where(or_(TagPosition.map_id == map_id, TelemetryMessage.map_id == map_id))
+    )
   return aliased(WifiMeasurement, query.lateral())
 
 

@@ -6,14 +6,15 @@ import {
   useRequestWifiScan,
   useSetScanConfig
 } from '@/api/generated/devices/devices'
+import type { DeviceResponse } from '@/api/generated/model'
 import { useGetWifiNetwork, useListWifiNetworks } from '@/api/generated/wifi-networks/wifi-networks'
 import { useActiveMap } from '@/hooks/api/use-maps'
 import { useWifiScanStore } from '@/stores/data/wifi-scan-store'
 
 const SIGNAL_REFETCH_MS = 15_000
 
-// The networks measured on the open map, each with its newest measurement there. Only scans
-// taken with a tag position count, so the heatmaps use this list.
+// The networks measured on the open map, each with its newest measurement there: scans with a tag
+// position on the map and scans of a tag pinned to it.
 export function useWifiNetworks() {
   const { map, maps } = useActiveMap()
 
@@ -25,11 +26,12 @@ export function useWifiNetworks() {
   })
 }
 
-// Every network any tag has seen, on any map or none, including scans without a position.
-export function useAllWifiNetworks(enabled = true) {
-  return useListWifiNetworks(undefined, {
+// The networks a tag can be told to scan: those of the map it is pinned to, or every known network
+// while it is not pinned, so a new tag can be set up right after its first scan.
+export function useTagWifiNetworks(device: DeviceResponse) {
+  const mapId = device.pinned_map_id
+  return useListWifiNetworks(mapId ? { map_id: mapId } : undefined, {
     query: {
-      enabled,
       refetchInterval: ({ state }) => (state.data === undefined ? false : SIGNAL_REFETCH_MS)
     }
   })
