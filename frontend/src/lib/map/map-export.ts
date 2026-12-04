@@ -129,7 +129,9 @@ export function downloadCanvas(canvas: HTMLCanvasElement, fileName: string) {
       const link = document.createElement('a')
       link.href = url
       link.download = fileName
+      document.body.append(link)
       link.click()
+      link.remove()
       // Safari starts the download after the click returns, so the URL has to outlive it.
       window.setTimeout(() => URL.revokeObjectURL(url), 1000)
       resolve()

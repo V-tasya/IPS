@@ -11,10 +11,19 @@ function read(name: keyof ImportMetaEnv) {
 // Empty means the API is on the same origin as the app, behind the Vite proxy or nginx.
 function readApiUrl() {
   const value = read('VITE_API_URL').replace(/\/+$/, '')
-  if (value !== '' && !URL.canParse(value)) {
+  if (value !== '' && !isHttpUrl(value)) {
     throw new Error('VITE_API_URL must be empty or an origin such as http://localhost:8000')
   }
   return value
+}
+
+// URL.canParse needs Safari 17, the build targets Safari 16.4.
+function isHttpUrl(value: string) {
+  try {
+    return ['http:', 'https:'].includes(new URL(value).protocol)
+  } catch {
+    return false
+  }
 }
 
 function readFlag(name: keyof ImportMetaEnv) {

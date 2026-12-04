@@ -76,6 +76,9 @@ export function FloorPlanNameDialog() {
     >
       <DialogContent
         className="sm:max-w-sm"
+        // Safari on macOS can pass the second click of a double-click in its file panel to the
+        // page, which closed the dialog and dropped the file. Cancel, X and Escape still close it.
+        onInteractOutside={(event) => event.preventDefault()}
         onOpenAutoFocus={(event) => {
           // The dialog would focus the name with all of it selected.
           event.preventDefault()
