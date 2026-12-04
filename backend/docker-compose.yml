@@ -36,6 +36,7 @@ services:
         : "$${MQTT_PASSWORD:?MQTT_PASSWORD is required}"
         printf "listener 1883\nprotocol mqtt\n\nlistener 9001\nprotocol websockets\n\nallow_anonymous false\npassword_file /tmp/passwd\n" > /tmp/mosquitto.conf
         mosquitto_passwd -b -c /tmp/passwd "$$MQTT_USERNAME" "$$MQTT_PASSWORD"
+        chown mosquitto:mosquitto /tmp/passwd
         exec mosquitto -c /tmp/mosquitto.conf
       '
     volumes:

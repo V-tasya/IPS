@@ -34,6 +34,7 @@ services:
       sh -c '
         printf "listener 1883\nprotocol mqtt\n\nallow_anonymous false\npassword_file /tmp/passwd\n" > /tmp/mosquitto.conf
         mosquitto_passwd -b -c /tmp/passwd "$$MQTT_USERNAME" "$$MQTT_PASSWORD"
+        chown mosquitto:mosquitto /tmp/passwd
         exec mosquitto -c /tmp/mosquitto.conf
       '
     ports:
