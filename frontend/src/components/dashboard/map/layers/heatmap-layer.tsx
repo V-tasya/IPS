@@ -1,7 +1,13 @@
 import { useMemo } from 'react'
 import { Layer, Shape } from 'react-konva'
 
-import { buildHeatmapContours, heatmapAlpha, paintHeatmap } from '@/lib/heatmap/heatmap'
+import { useActiveMap } from '@/hooks/api/use-maps'
+import {
+  buildHeatmapContours,
+  heatmapAlpha,
+  heatmapRadius,
+  paintHeatmap
+} from '@/lib/heatmap/heatmap'
 import { toRssiSamples, type HeatmapSamplePoint } from '@/lib/heatmap/heatmap-samples'
 import { mapColorHex } from '@/lib/map/map-colors'
 import type { MapSize } from '@/lib/map/map-geometry'
@@ -10,14 +16,21 @@ import { useSettingsStore } from '@/stores/ui/settings-store'
 export function HeatmapLayer({
   world,
   samples,
-  inverted
+  inverted,
+  opaque
 }: {
   world: MapSize
   samples: HeatmapSamplePoint[]
   // Draws a strong signal as the bad end of the scale.
   inverted: boolean
+  // With no floor plan under it, a see-through heatmap would only fade into the background.
+  opaque: boolean
 }) {
-  const { opacity, intensity, lowColor, highColor } = useSettingsStore((state) => state.heatmap)
+  const { opacity, intensity, radiusM, lowColor, highColor } = useSettingsStore(
+    (state) => state.heatmap
+  )
+  const { map } = useActiveMap()
+  const radius = heatmapRadius(radiusM, map, world.width)
   const low = mapColorHex(inverted ? highColor : lowColor)
   const high = mapColorHex(inverted ? lowColor : highColor)
   const worldWidth = world.width
@@ -26,9 +39,10 @@ export function HeatmapLayer({
     return buildHeatmapContours(
       toRssiSamples(samples, { width: worldWidth, height: worldHeight }),
       worldWidth,
-      worldHeight
+      worldHeight,
+      radius
     )
-  }, [samples, worldHeight, worldWidth])
+  }, [radius, samples, worldHeight, worldWidth])
   const heat = useMemo(() => {
     const canvas = document.createElement('canvas')
     const width = Math.max(1, Math.ceil(worldWidth))
@@ -37,7 +51,17 @@ export function HeatmapLayer({
     canvas.height = height
     const ctx = canvas.getContext('2d')
     if (ctx) {
-      paintHeatmap(ctx, result.contours, result.cellSize, width, height, low, high, intensity)
+      paintHeatmap(
+        ctx,
+        result.contours,
+        result.coverage,
+        result.cellSize,
+        width,
+        height,
+        low,
+        high,
+        intensity
+      )
     }
     return canvas
   }, [high, intensity, low, result, worldHeight, worldWidth])
@@ -50,7 +74,7 @@ export function HeatmapLayer({
     <Layer listening={false}>
       <Shape
         listening={false}
-        opacity={heatmapAlpha(opacity)}
+        opacity={opaque ? 1 : heatmapAlpha(opacity)}
         perfectDrawEnabled={false}
         sceneFunc={(context) => {
           context.drawImage(heat, 0, 0)

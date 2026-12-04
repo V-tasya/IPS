@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -72,6 +72,15 @@ class PositioningRepository:
     query = query.order_by(TagPosition.measured_at.desc(), TagPosition.id.desc()).limit(limit)
     result = await self.session.scalars(query)
     return result.all()
+
+  # The tag positions stay, so the scans are gone from the heatmaps of every map.
+  async def delete_wifi_scans(self, map_id: UUID, ids: list[UUID]) -> None:
+    on_map = select(TagPosition.telemetry_message_id).where(
+      TagPosition.map_id == map_id, TagPosition.telemetry_message_id.in_(ids)
+    )
+    await self.session.execute(
+      delete(WifiMeasurement).where(WifiMeasurement.telemetry_message_id.in_(on_map))
+    )
 
   async def add_tag_position(self, position: TagPosition) -> None:
     self.session.add(position)

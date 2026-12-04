@@ -16,6 +16,7 @@ type MapStageProps = {
   handlers: MapGestureHandlers
   calibrating: boolean
   measuring: boolean
+  pickingScans: boolean
   contextMenu: ReactNode
   children: ReactNode
 }
@@ -30,13 +31,15 @@ export function MapStage({
   handlers,
   calibrating,
   measuring,
+  pickingScans,
   contextMenu,
   children
 }: MapStageProps) {
   const { containerRef, onMenuOpenChange } = useMapGestures(stageRef, {
     handlers,
     calibrating,
-    measuring
+    measuring,
+    pickingScans
   })
 
   return (
@@ -46,7 +49,7 @@ export function MapStage({
           ref={containerRef}
           className={cn(
             'h-full w-full touch-none overscroll-none select-none',
-            calibrating || measuring ? 'cursor-crosshair' : 'cursor-grab'
+            calibrating || measuring || pickingScans ? 'cursor-crosshair' : 'cursor-grab'
           )}
           onContextMenu={(event) => {
             const rect = event.currentTarget.getBoundingClientRect()

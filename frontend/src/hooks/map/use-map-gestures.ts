@@ -33,6 +33,9 @@ export type MapGestureHandlers = {
   onMapPointer: (point: MapPoint | null) => void
   onCalibratePointerDown: (point: MapPoint) => void
   onMeasurePointerDown: (point: MapPoint) => void
+  onScanPick: (point: MapPoint) => void
+  onScanAreaChange: (start: MapPoint, end: MapPoint) => void
+  onScanAreaEnd: (start: MapPoint, end: MapPoint) => void
   onContextMenuPoint: (point: MapPoint) => void
 }
 
@@ -40,6 +43,8 @@ type MapGestureOptions = {
   handlers: MapGestureHandlers
   calibrating: boolean
   measuring: boolean
+  // Picking scans to delete: a drag selects an area instead of panning.
+  pickingScans: boolean
 }
 
 function findAttr(node: KonvaNode | null, name: string) {
@@ -61,7 +66,7 @@ function findAttr(node: KonvaNode | null, name: string) {
 // closes the map learns where the pointer is without waiting for it to move.
 export function useMapGestures(
   stageRef: RefObject<KonvaStage | null>,
-  { handlers, calibrating, measuring }: MapGestureOptions
+  { handlers, calibrating, measuring, pickingScans }: MapGestureOptions
 ) {
   const containerRef = useRef<HTMLDivElement>(null)
   const panRef = useRef({ active: false, moved: false, startX: 0, startY: 0, lastX: 0, lastY: 0 })
@@ -75,13 +80,14 @@ export function useMapGestures(
     lastY: 0
   })
   // The pointer listeners are attached once and read what the last render passed.
-  const latestRef = useRef({ handlers, calibrating, measuring })
+  const areaRef = useRef({ active: false, moved: false, start: { x: 0, y: 0 } })
+  const latestRef = useRef({ handlers, calibrating, measuring, pickingScans })
   // Where the pointer last was anywhere on the page, in client pixels.
   const pointerRef = useRef<MapPoint | null>(null)
   const syncTimerRef = useRef<number | undefined>(undefined)
 
   useEffect(() => {
-    latestRef.current = { handlers, calibrating, measuring }
+    latestRef.current = { handlers, calibrating, measuring, pickingScans }
   })
 
   useEffect(() => {
@@ -139,6 +145,13 @@ export function useMapGestures(
         return
       }
 
+      if (latestRef.current.pickingScans) {
+        areaRef.current = { active: true, moved: false, start: point }
+        node.style.cursor = 'crosshair'
+        capturePointer(event)
+        return
+      }
+
       const hit = stageRef.current?.getIntersection(point) ?? null
       const deviceId = findAttr(hit, 'deviceId')
       if (deviceId) {
@@ -177,7 +190,19 @@ export function useMapGestures(
       const point = localPoint(event)
       latestRef.current.handlers.onMapPointer(point)
 
-      if (latestRef.current.calibrating || latestRef.current.measuring) {
+      if (areaRef.current.active) {
+        const { start } = areaRef.current
+        if (Math.hypot(point.x - start.x, point.y - start.y) >= DRAG_THRESHOLD_PX) {
+          areaRef.current.moved = true
+        }
+        if (areaRef.current.moved) {
+          latestRef.current.handlers.onScanAreaChange(start, point)
+        }
+        return
+      }
+
+      const latest = latestRef.current
+      if (latest.calibrating || latest.measuring || latest.pickingScans) {
         node.style.cursor = 'crosshair'
         return
       }
@@ -223,7 +248,7 @@ export function useMapGestures(
     }
 
     const onPointerLeave = () => {
-      if (panRef.current.active || dragRef.current.active) {
+      if (panRef.current.active || dragRef.current.active || areaRef.current.active) {
         return
       }
 
@@ -231,6 +256,18 @@ export function useMapGestures(
     }
 
     const endGesture = (event: PointerEvent) => {
+      if (areaRef.current.active) {
+        const { start, moved } = areaRef.current
+        areaRef.current.active = false
+        releasePointer(event)
+        if (moved) {
+          latestRef.current.handlers.onScanAreaEnd(start, localPoint(event))
+        } else if (event.type === 'pointerup') {
+          latestRef.current.handlers.onScanPick(start)
+        }
+        return
+      }
+
       if (dragRef.current.active) {
         const clicked = !dragRef.current.moved
         const id = dragRef.current.id

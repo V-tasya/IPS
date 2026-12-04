@@ -32,6 +32,7 @@ from ips.domains.positioning.schemas import (
   UwbMeasurementResponse,
   UwbRanging,
   WifiReadingResponse,
+  WifiScanDelete,
   WifiScanResponse,
 )
 from ips.domains.positioning.trilateration import (
@@ -156,6 +157,12 @@ class PositioningService:
       )
       for position in positions
     ]
+
+  async def delete_wifi_scans(self, map_id: UUID, data: WifiScanDelete) -> None:
+    if await self.maps.get(map_id) is None:
+      raise MapNotFoundError(map_id)
+    await self.positions.delete_wifi_scans(map_id, data.ids)
+    await self.session.commit()
 
   async def record_tag_position(
     self,

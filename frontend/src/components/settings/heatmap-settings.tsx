@@ -9,6 +9,8 @@ import {
   HEATMAP_INTENSITY_MIN,
   HEATMAP_OPACITY_MAX,
   HEATMAP_OPACITY_MIN,
+  HEATMAP_RADIUS_M_MAX,
+  HEATMAP_RADIUS_M_MIN,
   SCAN_POINT_SIZE_MAX,
   SCAN_POINT_SIZE_MIN
 } from '@/lib/heatmap/heatmap-limits'
@@ -21,7 +23,7 @@ export function HeatmapSettings() {
   const setScanPoints = useSettingsStore((state) => state.setScanPoints)
 
   return (
-    <SettingSection title="Heatmap" description="Opacity, intensity, and signal colors.">
+    <SettingSection title="Heatmap" description="Opacity, intensity, reach, and signal colors.">
       <SettingRow label="Opacity" htmlFor="settings-heatmap-opacity">
         <SettingSlider
           id="settings-heatmap-opacity"
@@ -42,6 +44,27 @@ export function HeatmapSettings() {
           step={0.01}
           value={heatmap.intensity}
           onChange={(intensity) => setHeatmap({ intensity })}
+        />
+      </SettingRow>
+      <SettingRow
+        label={
+          <>
+            Reach from a scan (m){' '}
+            <span className="font-mono text-muted-foreground tabular-nums">
+              {heatmap.radiusM.toFixed(1)}
+            </span>
+          </>
+        }
+        htmlFor="settings-heatmap-radius"
+      >
+        <SettingSlider
+          id="settings-heatmap-radius"
+          label="Heatmap reach from a scan in meters"
+          min={HEATMAP_RADIUS_M_MIN}
+          max={HEATMAP_RADIUS_M_MAX}
+          step={0.5}
+          value={heatmap.radiusM}
+          onChange={(radiusM) => setHeatmap({ radiusM })}
         />
       </SettingRow>
       <SettingRow label="Lowest strength" htmlFor="settings-heatmap-low">

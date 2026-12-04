@@ -5,10 +5,10 @@ import { useMapMeasureStore } from '@/stores/ui/map-measure-store'
 
 export function useStartCalibration() {
   const begin = useMapCalibrationStore((state) => state.begin)
-  const clearMeasure = useMapMeasureStore((state) => state.clear)
+  const cancelMeasure = useMapMeasureStore((state) => state.cancel)
 
   return useCallback(() => {
-    clearMeasure()
+    cancelMeasure()
     begin()
-  }, [begin, clearMeasure])
+  }, [begin, cancelMeasure])
 }

@@ -22,6 +22,8 @@ export type MockDb = {
   scanConfigs: Map<string, string[]>
   // Scans with a position the tags sent since the page was loaded, by map id, newest first.
   wifiScans: Map<string, WifiScanResponse[]>
+  // Ids of the scans deleted since the page was loaded, the seeded ones among them.
+  deletedWifiScans: Set<string>
 }
 
 // The entities of the mock API. Writes change them until the page is reloaded.
@@ -32,7 +34,8 @@ export const db: MockDb = {
   devices: new Map(),
   networks: new Map(),
   scanConfigs: new Map(),
-  wifiScans: new Map()
+  wifiScans: new Map(),
+  deletedWifiScans: new Set()
 }
 
 export function now() {

@@ -21,20 +21,17 @@ function strongestReading(readings: HeatmapReading[]) {
   return Math.max(...readings.map((reading) => reading.rssi))
 }
 
-// Keeps every scan. One that did not see these networks is left without readings and counts as
-// no signal, so the heatmap fades out where the networks were out of range.
+// Keeps only the scans that saw one of these networks. A scan without them says nothing about
+// them: the tag may have been told to scan other networks only. The reach of the heatmap ends it
+// where no scan heard them.
 export function samplesOfNetworks(
   samples: HeatmapSamplePoint[],
   networkIds: ReadonlySet<string>
 ): HeatmapSamplePoint[] {
-  return samples.map((sample) => ({
-    ...sample,
-    readings: sample.readings.filter((reading) => networkIds.has(reading.networkId))
-  }))
-}
-
-export function detectedSamples(samples: HeatmapSamplePoint[]) {
-  return samples.filter((sample) => sample.readings.length > 0)
+  return samples.flatMap((sample) => {
+    const readings = sample.readings.filter((reading) => networkIds.has(reading.networkId))
+    return readings.length > 0 ? [{ ...sample, readings }] : []
+  })
 }
 
 export function toRssiSamples(samples: HeatmapSamplePoint[], world: MapSize): RssiSample[] {

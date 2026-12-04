@@ -18,7 +18,11 @@ import type { HeatmapSamplePoint } from '@/lib/heatmap/heatmap-samples'
 import { mapColorHex } from '@/lib/map/map-colors'
 import type { MapPoint, MapSize, MapView } from '@/lib/map/map-geometry'
 import { useHeatmapStore } from '@/stores/ui/heatmap-store'
+import type { Measurement } from '@/stores/ui/map-measure-store'
+import { useScanDeleteStore } from '@/stores/ui/scan-delete-store'
 import { useSettingsStore } from '@/stores/ui/settings-store'
+
+const NOTHING_PICKED: Record<string, true> = {}
 
 export function MapCanvas({
   size,
@@ -27,13 +31,15 @@ export function MapCanvas({
   handlers,
   calibrating,
   measuring,
+  pickingScans,
   contextMenu,
   image,
   devices,
   heatmapSamples,
   scanPoints,
   calibrationSegment,
-  measurePoints
+  measurements,
+  measureDraft
 }: {
   size: MapSize
   view: MapView
@@ -41,18 +47,22 @@ export function MapCanvas({
   handlers: MapGestureHandlers
   calibrating: boolean
   measuring: boolean
+  pickingScans: boolean
   contextMenu: ReactNode
   image: HTMLImageElement | null
   devices: MapDevice[]
   heatmapSamples: HeatmapSamplePoint[]
   scanPoints: HeatmapSamplePoint[]
   calibrationSegment: { start: MapPoint; end: MapPoint } | null
-  measurePoints: MapPoint[]
+  measurements: Measurement[]
+  measureDraft: MapPoint[]
 }) {
   const { visible } = useMapLayers()
   const theme = useMapTheme()
   const showScanPoints = useHeatmapStore((state) => state.showScanPoints)
   const scanPointStyle = useSettingsStore((state) => state.scanPoints)
+  const picked = useScanDeleteStore((state) => state.selected)
+  const pickArea = useScanDeleteStore((state) => state.area)
   const { tagTrail, tagColor } = useSettingsStore((state) => state.markers)
   const showTrails = tagTrail && visible.tags
   useTagTrails(devices, showTrails)
@@ -69,18 +79,27 @@ export function MapCanvas({
       handlers={handlers}
       calibrating={calibrating}
       measuring={measuring}
+      pickingScans={pickingScans}
       contextMenu={contextMenu}
     >
       {visible.floorPlan ? <FloorPlanLayer image={image} theme={theme} world={world} /> : null}
       {(visible.heatmap || visible.channelHeatmap) && scanPoints.length > 0 ? (
-        <HeatmapLayer world={world} samples={heatmapSamples} inverted={visible.channelHeatmap} />
+        <HeatmapLayer
+          world={world}
+          samples={heatmapSamples}
+          inverted={visible.channelHeatmap}
+          opaque={!visible.floorPlan || !image}
+        />
       ) : null}
-      {showScanPoints ? (
+      {showScanPoints || pickingScans ? (
         <ScanPointsLayer
           world={world}
           samples={scanPoints}
           size={scanPointStyle.size}
           color={scanPointStyle.color}
+          scale={scale}
+          picked={pickingScans ? picked : NOTHING_PICKED}
+          area={pickingScans ? pickArea : null}
         />
       ) : null}
       {showTrails ? (
@@ -104,9 +123,12 @@ export function MapCanvas({
           color={theme.foreground}
         />
       ) : null}
-      {measurePoints.length > 0 ? (
-        <MeasureLayer points={measurePoints} scale={scale} color={theme.foreground} />
-      ) : null}
+      <MeasureLayer
+        lines={measurements}
+        draft={measureDraft}
+        scale={scale}
+        color={theme.foreground}
+      />
     </MapStage>
   )
 }

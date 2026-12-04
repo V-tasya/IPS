@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 
 import { DeviceType } from '@/api/generated/model'
+import { useActiveMap } from '@/hooks/api/use-maps'
 import { useMapDevices } from '@/hooks/map/use-map-devices'
 import { useMapLayers } from '@/hooks/map/use-map-layers'
 import {
@@ -10,7 +11,7 @@ import {
 } from '@/hooks/map/use-wifi-heatmap'
 import { useMediaQuery } from '@/hooks/ui/use-media-query'
 import { PHONE_MEDIA_QUERY } from '@/lib/breakpoints'
-import { rssiAt, type RssiSample } from '@/lib/heatmap/heatmap'
+import { heatmapRadius, rssiAt, type RssiSample } from '@/lib/heatmap/heatmap'
 import {
   channelInspectRow,
   channelScanRows,
@@ -19,7 +20,6 @@ import {
   type HeatmapInspectRow
 } from '@/lib/heatmap/heatmap-inspect'
 import {
-  detectedSamples,
   samplesOfNetworks,
   toRssiSamples,
   type HeatmapSamplePoint
@@ -58,17 +58,20 @@ export function useHeatmapInspect(view: MapView, cursorPoint: MapPoint | null) {
   const showAllNetworks = useHeatmapStore((state) => state.showAllNetworks)
   const dotSize = useSettingsStore((state) => state.scanPoints.size)
   const markerSize = useSettingsStore((state) => state.markers.size)
+  const radiusM = useSettingsStore((state) => state.heatmap.radiusM)
+  const { map } = useActiveMap()
   const devices = useMapDevices()
   const { networks, accessPoints } = useHeatmapNetworks()
   const channelMode = visible.channelHeatmap
   const used = visible.heatmap || channelMode || showCursorValue || showScanPoints
-  const { scans, samples: networkSamples, detected } = useHeatmapSamples(used)
+  const { scans, samples: networkSamples } = useHeatmapSamples(used)
   const { channel, samples: channelSamples } = useChannelHeatmap(used)
   const samples = channelMode ? channelSamples : networkSamples
   // A network is drawn where it was seen. A channel was measured by every scan.
-  const scanPoints = channelMode ? channelSamples : detected
+  const scanPoints = samples
   const worldWidth = view.world.width
   const worldHeight = view.world.height
+  const reach = heatmapRadius(radiusM, map, worldWidth)
 
   const inspect = useMemo(
     () => ({ networks, selected: accessPoints, showAll: showAllNetworks }),
@@ -86,7 +89,7 @@ export function useHeatmapInspect(view: MapView, cursorPoint: MapPoint | null) {
     const byNetwork = new Map<string, RssiSample[]>()
     for (const network of networks) {
       const ofNetwork = samplesOfNetworks(scans, new Set([network.id]))
-      if (detectedSamples(ofNetwork).length > 0) {
+      if (ofNetwork.length > 0) {
         byNetwork.set(network.id, toRssiSamples(ofNetwork, size))
       }
     }
@@ -97,14 +100,21 @@ export function useHeatmapInspect(view: MapView, cursorPoint: MapPoint | null) {
   const rowsAt = useCallback(
     (world: MapPoint): HeatmapInspectRow[] => {
       if (!channelMode) {
-        return cursorInspectRows(inspect, rssiSamplesByNetwork, rssiSamples, world.x, world.y)
+        return cursorInspectRows(
+          inspect,
+          rssiSamplesByNetwork,
+          rssiSamples,
+          world.x,
+          world.y,
+          reach
+        )
       }
 
       return rssiSamples.length > 0
-        ? [channelInspectRow(channel, rssiAt(rssiSamples, world.x, world.y))]
+        ? [channelInspectRow(channel, rssiAt(rssiSamples, world.x, world.y, reach))]
         : []
     },
-    [channel, channelMode, inspect, rssiSamples, rssiSamplesByNetwork]
+    [channel, channelMode, inspect, reach, rssiSamples, rssiSamplesByNetwork]
   )
 
   const cursorBox = useMemo((): HeatmapInspectTarget | null => {

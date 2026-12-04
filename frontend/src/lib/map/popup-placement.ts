@@ -12,7 +12,7 @@ const EDGE_MARGIN_PX = 8
 
 // Puts the popup's top-left corner at `left` and `top`, or as close as it gets while the whole
 // popup stays on the map: at an edge it stops instead of going past it.
-function fitOnMap(left: number, top: number, size: PopupSize, bounds: PopupBounds) {
+export function fitOnMap(left: number, top: number, size: PopupSize, bounds: PopupBounds) {
   return {
     left: clamp(
       left,
@@ -29,6 +29,11 @@ function fitOnMap(left: number, top: number, size: PopupSize, bounds: PopupBound
 
 // Beside a target spanning `left` to `right` around `y`, level with its middle. On its right, or
 // on its left where stopping at the edge of the map would put the popup over the target.
+// A circle drawn on the map, as the span a popup beside it stands clear of.
+export function besideTarget(center: MapPoint, radius: number) {
+  return { left: center.x - radius, right: center.x + radius, y: center.y }
+}
+
 export function placeBeside(
   target: { left: number; right: number; y: number },
   size: PopupSize,

@@ -81,6 +81,12 @@ class WifiReadingResponse(BaseModel):
   rssi_dbm: float
 
 
+class WifiScanDelete(BaseModel):
+  """Scans to delete, by the `id` of `WifiScanResponse`."""
+
+  ids: list[UUID] = Field(min_length=1, max_length=5000)
+
+
 class WifiScanResponse(BaseModel):
   model_config = ConfigDict(from_attributes=True)
 

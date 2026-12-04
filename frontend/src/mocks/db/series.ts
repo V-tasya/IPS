@@ -86,7 +86,9 @@ export function wifiNetworksOf(mapId: string | null): WifiNetworkResponse[] {
 
 export function wifiScansOf(mapId: string): WifiScanResponse[] {
   const taken = db.wifiScans.get(mapId) ?? []
-  return mapId === MOCK_MAP_ID ? [...taken, ...mockWifiScans(new Set(db.networks.keys()))] : taken
+  const scans =
+    mapId === MOCK_MAP_ID ? [...taken, ...mockWifiScans(new Set(db.networks.keys()))] : taken
+  return scans.filter((scan) => !db.deletedWifiScans.has(scan.id))
 }
 
 // A `uwb-scan` of every tag on the map, where it stands now, saved as the backend saves it.

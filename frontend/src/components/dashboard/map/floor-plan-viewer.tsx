@@ -9,13 +9,17 @@ import { MapContextMenuContent } from '@/components/dashboard/map/map-context-me
 import { MapControls } from '@/components/dashboard/map/map-controls'
 import { FloorPlanLoading, MapPopups } from '@/components/dashboard/map/map-overlays'
 import { MapScale } from '@/components/dashboard/map/map-scale'
+import { MeasureLabels } from '@/components/dashboard/map/measure-labels'
+import { ScanDeleteBar } from '@/components/dashboard/map/scan-delete-bar'
 import { useDeviceList } from '@/hooks/api/use-devices'
 import { useHeatmapInspect } from '@/hooks/map/use-heatmap-inspect'
 import { useImageSource } from '@/hooks/map/use-image-source'
 import { useMapDeviceInteraction } from '@/hooks/map/use-map-device-interaction'
+import { useMapExport } from '@/hooks/map/use-map-export'
 import type { MapGestureHandlers } from '@/hooks/map/use-map-gestures'
 import { useMapTools } from '@/hooks/map/use-map-tools'
 import { useMapViewport } from '@/hooks/map/use-map-viewport'
+import { useScanDeleteTool } from '@/hooks/map/use-scan-delete-tool'
 import { useStartCalibration } from '@/hooks/map/use-start-calibration'
 import { useElementSize } from '@/hooks/ui/use-element-size'
 import { screenToWorld, type MapPoint, type MapView } from '@/lib/map/map-geometry'
@@ -65,7 +69,9 @@ export function FloorPlanViewer({
   const tools = useMapTools(source, toWorld)
   const interaction = useMapDeviceInteraction(view, viewport.centerOn, toWorld)
   const heatmap = useHeatmapInspect(view, cursorPoint)
+  const scanDelete = useScanDeleteTool(view, heatmap.scanPoints)
   const startCalibration = useStartCalibration()
+  const exportMap = useMapExport(stageRef, view)
 
   if (source.kind === 'none') {
     return (
@@ -101,6 +107,9 @@ export function FloorPlanViewer({
     },
     onCalibratePointerDown: tools.onCalibratePointerDown,
     onMeasurePointerDown: tools.onMeasurePointerDown,
+    onScanPick: scanDelete.onClick,
+    onScanAreaChange: scanDelete.onAreaChange,
+    onScanAreaEnd: scanDelete.onAreaEnd,
     onContextMenuPoint: (point) => {
       contextPointRef.current = point
     }
@@ -124,6 +133,7 @@ export function FloorPlanViewer({
               handlers={handlers}
               calibrating={tools.picking}
               measuring={tools.measuring}
+              pickingScans={scanDelete.active}
               contextMenu={
                 <MapContextMenuContent
                   anchors={anchors}
@@ -139,7 +149,8 @@ export function FloorPlanViewer({
               heatmapSamples={heatmap.samples}
               scanPoints={heatmap.scanPoints}
               calibrationSegment={tools.calibrationSegment}
-              measurePoints={tools.measurePoints}
+              measurements={tools.measurements}
+              measureDraft={tools.measureDraft}
             />
           </motion.div>
         ) : null}
@@ -164,16 +175,29 @@ export function FloorPlanViewer({
           view={view}
           cursorBox={heatmap.cursorBox}
           rowsAt={heatmap.rowsAt}
-          sampleBox={heatmap.sampleBox}
+          sampleBox={scanDelete.active ? null : heatmap.sampleBox}
           detailed={heatmap.detailed}
           inverted={heatmap.inverted}
           selectedDevice={interaction.selectedDevice}
           dimmed={interaction.dragging}
           measuring={tools.measuring}
-          measurePoints={tools.measurePoints}
+        />
+        <MeasureLabels
+          measurements={tools.measurements}
+          draft={tools.measureDraft}
+          bounds={{
+            left: controlsOffsetLeft,
+            top: 0,
+            right: width - controlsOffsetRight,
+            bottom: height
+          }}
+          view={view}
           calibration={tools.calibration}
         />
       </div>
+      {scanDelete.active ? (
+        <ScanDeleteBar offsetLeft={controlsOffsetLeft} offsetRight={controlsOffsetRight} />
+      ) : null}
       <MapScale
         scale={viewport.scale}
         status={tools.scaleStatus}
@@ -185,6 +209,7 @@ export function FloorPlanViewer({
         onZoomIn={() => viewport.zoomTowardCenter(1)}
         onZoomOut={() => viewport.zoomTowardCenter(-1)}
         onFit={viewport.fit}
+        onExport={imageShown ? () => void exportMap() : undefined}
         offsetRight={controlsOffsetRight}
       />
     </section>

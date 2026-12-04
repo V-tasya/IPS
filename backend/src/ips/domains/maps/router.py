@@ -14,7 +14,11 @@ from ips.domains.maps.schemas import (
 )
 from ips.domains.maps.service import MAX_IMAGE_BYTES
 from ips.domains.positioning.dependencies import PositioningServiceDep
-from ips.domains.positioning.schemas import TagPositionResponse, WifiScanResponse
+from ips.domains.positioning.schemas import (
+  TagPositionResponse,
+  WifiScanDelete,
+  WifiScanResponse,
+)
 
 router = APIRouter(prefix="/maps", tags=["maps"])
 
@@ -152,3 +156,14 @@ async def get_wifi_scans(
     before=before,
     limit=limit,
   )
+
+
+@router.post("/{map_id}/wifi-scans/delete", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_wifi_scans(
+  map_id: UUID, data: WifiScanDelete, service: PositioningServiceDep
+) -> None:
+  """Delete the Wi-Fi readings of these scans of the map. The tag positions stay.
+
+  Ids of scans that are not on the map are skipped.
+  """
+  await service.delete_wifi_scans(map_id, data)

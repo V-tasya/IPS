@@ -23,6 +23,7 @@ import { useMediaQuery } from '@/hooks/ui/use-media-query'
 import { useWifiScanEvents } from '@/hooks/ws/use-wifi-scan-events'
 import { DESKTOP_MEDIA_QUERY } from '@/lib/breakpoints'
 import { cn } from '@/lib/utils'
+import { useScanDeleteStore } from '@/stores/ui/scan-delete-store'
 
 function LeftSidebarContent() {
   return (
@@ -123,6 +124,16 @@ function DesktopDashboard() {
 function MobileDashboard() {
   const [leftOpen, setLeftOpen] = useState(false)
   const [rightOpen, setRightOpen] = useState(false)
+  const pickingScans = useScanDeleteStore((state) => state.mapId !== null)
+  const [wasPickingScans, setWasPickingScans] = useState(pickingScans)
+
+  // The sheet would cover the map where the scans to delete are picked.
+  if (pickingScans !== wasPickingScans) {
+    setWasPickingScans(pickingScans)
+    if (pickingScans) {
+      setRightOpen(false)
+    }
+  }
 
   return (
     <>

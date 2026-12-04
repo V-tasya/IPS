@@ -8,15 +8,9 @@ import type { HeatmapInspectTarget } from '@/hooks/map/use-heatmap-inspect'
 import type { MapDevice } from '@/hooks/map/use-map-devices'
 import { useElementSize } from '@/hooks/ui/use-element-size'
 import type { HeatmapInspectRow } from '@/lib/heatmap/heatmap-inspect'
+import { unitToWorld, worldToScreen, type MapPoint, type MapView } from '@/lib/map/map-geometry'
 import {
-  measureLength,
-  unitToWorld,
-  worldToScreen,
-  type MapPoint,
-  type MapView
-} from '@/lib/map/map-geometry'
-import { formatMapDistance, type MapCalibration } from '@/lib/map/map-scale'
-import {
+  besideTarget,
   overlaps,
   placeAtCursor,
   placeBeside,
@@ -30,8 +24,6 @@ const CURSOR_OFFSET_PX = 14
 const BESIDE_GAP_PX = 12
 // Between the device box and the cursor values under it.
 const DOCK_GAP_PX = 8
-// The dot the measure layer draws at the end of the line.
-const MEASURE_POINT_RADIUS_PX = 4
 
 export function FloorPlanLoading() {
   return (
@@ -42,13 +34,8 @@ export function FloorPlanLoading() {
   )
 }
 
-// A circle drawn on the map, as the span a popup beside it stands clear of.
-function besideTarget(center: MapPoint, radius: number) {
-  return { left: center.x - radius, right: center.x + radius, y: center.y }
-}
-
-// The boxes over the map: the selected device, the heatmap values under the cursor and on a
-// scanned point, and the measured distance. While measuring, the distance is the only one.
+// The boxes over the map: the selected device and the heatmap values under the cursor and on a
+// scanned point. While a distance is measured, they are hidden.
 export function MapPopups({
   bounds,
   view,
@@ -59,9 +46,7 @@ export function MapPopups({
   inverted,
   selectedDevice,
   dimmed,
-  measuring,
-  measurePoints,
-  calibration
+  measuring
 }: {
   bounds: PopupBounds
   view: MapView
@@ -74,8 +59,6 @@ export function MapPopups({
   // The selected device is being dragged.
   dimmed: boolean
   measuring: boolean
-  measurePoints: MapPoint[]
-  calibration: MapCalibration | null
 }) {
   const markerSize = useSettingsStore((state) => state.markers.size)
   const dotSize = useSettingsStore((state) => state.scanPoints.size)
@@ -88,11 +71,6 @@ export function MapPopups({
     ref: sampleRef,
     width: sampleWidth,
     height: sampleHeight
-  } = useElementSize<HTMLDivElement>('border')
-  const {
-    ref: measureRef,
-    width: measureWidth,
-    height: measureHeight
   } = useElementSize<HTMLDivElement>('border')
   const {
     ref: cursorRef,
@@ -154,16 +132,6 @@ export function MapPopups({
       )
     : null
 
-  const measureEnd = measurePoints.length >= 2 ? measurePoints.at(-1) : undefined
-  const measurePlace = measureEnd
-    ? placeBeside(
-        besideTarget(worldToScreen(measureEnd, view), MEASURE_POINT_RADIUS_PX),
-        { width: measureWidth, height: measureHeight },
-        bounds,
-        BESIDE_GAP_PX
-      )
-    : null
-
   return (
     <>
       <AnimatePresence>
@@ -212,24 +180,6 @@ export function MapPopups({
             className="px-2 py-1"
           >
             <HeatmapInspectList rows={sample.rows} detailed={detailed} inverted={inverted} />
-          </MapPopup>
-        ) : null}
-      </AnimatePresence>
-      <AnimatePresence>
-        {measurePlace ? (
-          <MapPopup
-            key="measure"
-            ref={measureRef}
-            left={measurePlace.left}
-            top={measurePlace.top}
-            slot={measureHeight === 0 ? null : 'beside'}
-            side={measurePlace.side}
-            className="flex items-center gap-4 px-2 py-1"
-          >
-            <span className="text-muted-foreground">Distance</span>
-            <span className="font-mono tabular-nums">
-              {formatMapDistance(measureLength(measurePoints), calibration)}
-            </span>
           </MapPopup>
         ) : null}
       </AnimatePresence>

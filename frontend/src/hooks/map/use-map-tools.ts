@@ -18,8 +18,9 @@ export function useMapTools(
   const calibrationHover = useMapCalibrationStore((state) => state.hover)
   const calibration = useMapCalibrationStore((state) => state.calibration)
   const measuring = useMapMeasureStore((state) => state.active)
-  const measurePoints = useMapMeasureStore((state) => state.points)
+  const measureStart = useMapMeasureStore((state) => state.start)
   const measureHover = useMapMeasureStore((state) => state.hover)
+  const measurements = useMapMeasureStore((state) => state.measurements)
   const sourceKey = getMapSourceKey(source)
   const sourceKeyRef = useRef(sourceKey)
 
@@ -36,6 +37,19 @@ export function useMapTools(
     }
   }, [source, sourceKey])
 
+  useEffect(() => {
+    if (!measuring) {
+      return
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        useMapMeasureStore.getState().cancel()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [measuring])
+
   const onPointerMove = useCallback(
     (point: MapPoint | null) => {
       const worldPoint = toWorld(point)
@@ -47,7 +61,7 @@ export function useMapTools(
       }
 
       const measureStore = useMapMeasureStore.getState()
-      if (measureStore.active && measureStore.points.length > 0) {
+      if (measureStore.active && measureStore.start) {
         measureStore.setHover(worldPoint)
       } else if (measureStore.hover) {
         measureStore.setHover(null)
@@ -109,8 +123,14 @@ export function useMapTools(
     scaleStatus,
     calibrationSegment:
       calibrationStart && rubberEnd ? { start: calibrationStart, end: rubberEnd } : null,
-    hasMeasurement: measurePoints.length > 0,
-    measurePoints: measuring && measureHover ? [...measurePoints, measureHover] : measurePoints,
+    hasMeasurement: measuring || measurements.length > 0,
+    measurements,
+    // The line being drawn: its start and, once the cursor moved, the cursor.
+    measureDraft: measureStart
+      ? measureHover
+        ? [measureStart, measureHover]
+        : [measureStart]
+      : [],
     onPointerMove,
     onCalibratePointerDown,
     onMeasurePointerDown,

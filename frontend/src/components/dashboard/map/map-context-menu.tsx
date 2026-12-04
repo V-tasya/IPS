@@ -54,7 +54,7 @@ export function MapContextMenuContent({
       </ContextMenuItem>
       {measuring ? (
         <ContextMenuItem className={itemClass} onSelect={onClearMeasure}>
-          Clear measurement
+          Clear measurements
         </ContextMenuItem>
       ) : null}
     </ContextMenuContent>
