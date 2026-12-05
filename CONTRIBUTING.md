@@ -1,4 +1,4 @@
-# Git Workflow - Guide
+# Contribution Guide
 
 * [Policy](#policy)
 * [Creating Tasks](#creating-tasks)

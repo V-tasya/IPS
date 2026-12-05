@@ -1,0 +1,34 @@
+# Documentation Index
+
+Use this page to find the project documentation by topic.
+
+## Architecture
+
+- [System Communication Flow](architecture/README.md) — a sequence diagram showing
+  how the user interface, backend, MQTT broker, tag, and anchors interact.
+
+## Backend
+
+- [Backend Documentation](backend/README.md) — backend APIs, services, data
+  processing, and development notes.
+
+## Frontend
+
+- [Frontend Documentation](frontend/README.md) — frontend structure, UI flows,
+  API integration, and real-time updates.
+
+## Hardware
+
+- [Hardware Documentation](hardware/README.md) — the IPS Device board, power setup,
+  interfaces, schematic, PCB views, and prototype photo.
+
+## Communication
+
+- [Firmware-Backend MQTT Protocol](protocols/firmware-backend/README.md) —
+  start here for the communication overview, MQTT topics, and delivery
+  behavior. The README links to the AsyncAPI contract and message schemas.
+
+## Database
+
+- [Database Schema](database/README.md) — the entity-relationship diagram,
+  tables, relationships, constraints, and enums.

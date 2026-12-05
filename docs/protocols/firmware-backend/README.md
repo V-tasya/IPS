@@ -1,13 +1,13 @@
-# MQTT Protocol: Firmware and Backend
+# Firmware-Backend MQTT Protocol
 
 This directory documents data exchange between IPS devices, the MQTT broker, and
 the backend. This README provides a brief overview of the message flows; the
-exact channels and formats are defined in the [AsyncAPI contract](./mqtt-firmware-backend.asyncapi.yaml)
+exact channels and formats are defined in the [AsyncAPI contract](./firmware-backend.asyncapi.yaml)
 and message schemas.
 
 ## Where to Find Details
 
-- [`mqtt-firmware-backend.asyncapi.yaml`](./mqtt-firmware-backend.asyncapi.yaml) —
+- [`firmware-backend.asyncapi.yaml`](./firmware-backend.asyncapi.yaml) —
   MQTT topics, message directions, operations, QoS, and retained settings.
 - The `*.schema.yaml` files in [`schemas/`](./schemas/) define payload structures
   and field constraints.

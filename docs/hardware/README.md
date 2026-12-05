@@ -1,6 +1,6 @@
-# Hardware
+# Hardware: IPS Device
 
-**IPS Device v1.0** is a hardware platform for the Indoor Positioning System
+**IPS Device** is a hardware platform for the Indoor Positioning System
 (IPS). The same PCB can operate as a mobile **Tag** or a fixed **Anchor**; the
 role is selected by the firmware.
 
@@ -21,7 +21,7 @@ role is selected by the firmware.
 | EDA         | EasyEDA (OSHWLab)                          |
 | License     | MIT                                        |
 
-## Main components
+## Main Components
 
 | Ref.     | Part                     | Purpose                                      |
 | -------- | ------------------------ | -------------------------------------------- |
@@ -57,7 +57,7 @@ To flash the microcontroller, follow this order strictly:
 1. Connect the programming cable first.
 2. Only then turn on the main power of the board.
 
-## Design files
+## Design Files
 
 ### Schematic
 
@@ -76,7 +76,7 @@ To flash the microcontroller, follow this order strictly:
   </tr>
 </table>
 
-### PCB layout
+### PCB Layout
 
 <table width="100%">
   <tr>
