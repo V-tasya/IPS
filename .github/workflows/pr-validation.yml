@@ -86,7 +86,7 @@ jobs:
       - name: Install PlatformIO Core
         run: pip install platformio
 
-      - name: Prepare secrets config
+      - name: Copy example secrets config
         run: cp secrets.ini.example secrets.ini
 
       - name: Run PlatformIO Check on firmware
