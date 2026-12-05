@@ -7,4 +7,5 @@
 .DS_Store
 
 TODO.md
+secrets.ini
 test/
