@@ -1,10 +1,12 @@
 # Hardware
 
-UWB Tag/Anchor board v1.0 for the Indoor Positioning System (IPS). The same PCB can be used as a mobile **Tag** or as a fixed **Anchor**. The role is selected by the firmware.
+**IPS Device v1.0** is a hardware platform for the Indoor Positioning System
+(IPS). The same PCB can operate as a mobile **Tag** or a fixed **Anchor**; the
+role is selected by the firmware.
 
 **Project on OSHWLab:** https://oshwlab.com/arseni/project_zfcjwvib
 
-![3D view](assets/hardware/uwb-tag-anchor-v1.0-view-3d-top-side.png)
+![3D board view](assets/ips-device-v1.0-view-3d-top-side.png)
 
 ## Specification
 
@@ -14,7 +16,7 @@ UWB Tag/Anchor board v1.0 for the Indoor Positioning System (IPS). The same PCB 
 | Board size  | 91.2 × 40.8 mm                             |
 | MCU         | ESP32-S3 Super Mini                        |
 | UWB module  | Ai-Thinker BU01 (Decawave DW1000)          |
-| Power       | USB-C 5 V or battery (via MH-CD42 module)  |
+| Power       | USB-C 5 V or 4,000 mAh battery via MH-CD42 |
 | Logic level | 3.3 V                                      |
 | EDA         | EasyEDA (OSHWLab)                          |
 | License     | MIT                                        |
@@ -32,15 +34,21 @@ UWB Tag/Anchor board v1.0 for the Indoor Positioning System (IPS). The same PCB 
 
 ## Power
 
-- **VBUS/BAT** switch: selects the power source mode (USB or battery).
+- The board uses an **MH-CD42** module for battery power. The connected battery
+  has a capacity of **4,000 mAh**.
+- **VIN** is connected directly to USB-C VBUS. It is not affected by the
+  **VBUS/BAT** switch.
+- **GND** is the common ground connection.
+- **OUT** provides the module's external 5 V output to the board. The
+  **VBUS/BAT** switch selects whether the board is powered from USB-C VBUS or
+  from **OUT**.
 - **OFF/ON** switch: turns the board on and off.
-- **VIN / GND / OUT** pins: used to connect the **MH-CD42** power module. `VIN` is powered from VBUS, `OUT` supplies 5 V to the board.
 - The 3.3 V rail is provided by the U3 LDO.
 
 ## Interfaces
 
-- **ESP32-S3 ↔ UWB module:** SPI (CS, SCLK, MOSI, MISO) plus IRQ, RSTn, WAKEUP and EXTON control lines.
-- **Spare pins:** `TX`, `RX`, `1`, `2`, `3`, `7`, `GND`, `5V`, `3V3`. They are free for connecting additional electronics.
+- The ESP32-S3 communicates with the DW1000 over SPI. See the schematic for
+  pin assignments.
 
 ## Flashing
 
@@ -53,7 +61,7 @@ To flash the microcontroller, follow this order strictly:
 
 ### Schematic
 
-![Schematic](assets/hardware/uwb-tag-anchor-v1.0-schematic.svg)
+![Schematic](assets/ips-device-v1.0-schematic.svg)
 
 ### PCB
 
@@ -63,8 +71,8 @@ To flash the microcontroller, follow this order strictly:
     <th width="50%">Bottom</th>
   </tr>
   <tr>
-    <td><img src="assets/hardware/uwb-tag-anchor-v1.0-view-2d-top-side.svg" alt="PCB top" width="100%"></td>
-    <td><img src="assets/hardware/uwb-tag-anchor-v1.0-view-2d-bottom-side.svg" alt="PCB bottom" width="100%"></td>
+    <td><img src="assets/ips-device-v1.0-view-2d-top-side.svg" alt="PCB top" width="100%"></td>
+    <td><img src="assets/ips-device-v1.0-view-2d-bottom-side.svg" alt="PCB bottom" width="100%"></td>
   </tr>
 </table>
 
@@ -76,7 +84,11 @@ To flash the microcontroller, follow this order strictly:
     <th width="50%">Bottom</th>
   </tr>
   <tr>
-    <td><img src="assets/hardware/uwb-tag-anchor-v1.0-pcb-top-side.svg" alt="PCB layout top" width="100%"></td>
-    <td><img src="assets/hardware/uwb-tag-anchor-v1.0-pcb-bottom-side.svg" alt="PCB layout bottom" width="100%"></td>
+    <td><img src="assets/ips-device-v1.0-pcb-top-side.svg" alt="PCB layout top" width="100%"></td>
+    <td><img src="assets/ips-device-v1.0-pcb-bottom-side.svg" alt="PCB layout bottom" width="100%"></td>
   </tr>
 </table>
+
+## Prototype Photo
+
+![Assembled IPS device](assets/ips-device-v1.0-assembled-photo.png)
