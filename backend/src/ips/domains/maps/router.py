@@ -6,6 +6,8 @@ from pydantic import AwareDatetime
 
 from ips.domains.maps.dependencies import MapServiceDep, PositioningConfigServiceDep
 from ips.domains.maps.schemas import (
+  MapHeatmapSettingsResponse,
+  MapHeatmapSettingsUpdate,
   MapResponse,
   MapUpdate,
   PositioningConfigCreate,
@@ -71,6 +73,20 @@ async def set_map_image(
   data = await file.read(MAX_IMAGE_BYTES + 1)
 
   return await service.set_image(map_id, data)
+
+
+@router.get("/{map_id}/heatmap-settings")
+async def get_heatmap_settings(map_id: UUID, service: MapServiceDep) -> MapHeatmapSettingsResponse:
+  """Get the heatmap and scan-point display settings for a map."""
+  return await service.get_heatmap_settings(map_id)
+
+
+@router.put("/{map_id}/heatmap-settings")
+async def set_heatmap_settings(
+  map_id: UUID, data: MapHeatmapSettingsUpdate, service: MapServiceDep
+) -> MapHeatmapSettingsResponse:
+  """Replace the heatmap and scan-point display settings for a map."""
+  return await service.set_heatmap_settings(map_id, data)
 
 
 @router.get("/{map_id}/positioning-configs")

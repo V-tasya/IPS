@@ -340,6 +340,102 @@
         }
       }
     },
+    "/api/maps/{map_id}/heatmap-settings": {
+      "get": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Get Heatmap Settings",
+        "description": "Get the heatmap and scan-point display settings for a map.",
+        "operationId": "get_heatmap_settings",
+        "parameters": [
+          {
+            "name": "map_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Map Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapHeatmapSettingsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Set Heatmap Settings",
+        "description": "Replace the heatmap and scan-point display settings for a map.",
+        "operationId": "set_heatmap_settings",
+        "parameters": [
+          {
+            "name": "map_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Map Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MapHeatmapSettingsUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapHeatmapSettingsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/maps/{map_id}/positioning-configs": {
       "get": {
         "tags": [
@@ -2180,6 +2276,163 @@
           "unavailable"
         ],
         "title": "HealthStatus"
+      },
+      "MapHeatmapSettingsResponse": {
+        "properties": {
+          "opacity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Opacity"
+          },
+          "intensity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Intensity"
+          },
+          "radius_m": {
+            "type": "number",
+            "maximum": 15.0,
+            "minimum": 1.0,
+            "title": "Radius M"
+          },
+          "low_color": {
+            "type": "string",
+            "enum": [
+              "blue",
+              "violet",
+              "green",
+              "orange",
+              "red",
+              "slate"
+            ],
+            "title": "Low Color"
+          },
+          "high_color": {
+            "type": "string",
+            "enum": [
+              "blue",
+              "violet",
+              "green",
+              "orange",
+              "red",
+              "slate"
+            ],
+            "title": "High Color"
+          },
+          "scan_point_size": {
+            "type": "integer",
+            "maximum": 72.0,
+            "minimum": 2.0,
+            "title": "Scan Point Size"
+          },
+          "scan_point_color": {
+            "type": "string",
+            "enum": [
+              "blue",
+              "violet",
+              "green",
+              "orange",
+              "red",
+              "slate"
+            ],
+            "title": "Scan Point Color"
+          },
+          "map_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Map Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "opacity",
+          "intensity",
+          "radius_m",
+          "low_color",
+          "high_color",
+          "scan_point_size",
+          "scan_point_color",
+          "map_id"
+        ],
+        "title": "MapHeatmapSettingsResponse"
+      },
+      "MapHeatmapSettingsUpdate": {
+        "properties": {
+          "opacity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Opacity"
+          },
+          "intensity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Intensity"
+          },
+          "radius_m": {
+            "type": "number",
+            "maximum": 15.0,
+            "minimum": 1.0,
+            "title": "Radius M"
+          },
+          "low_color": {
+            "type": "string",
+            "enum": [
+              "blue",
+              "violet",
+              "green",
+              "orange",
+              "red",
+              "slate"
+            ],
+            "title": "Low Color"
+          },
+          "high_color": {
+            "type": "string",
+            "enum": [
+              "blue",
+              "violet",
+              "green",
+              "orange",
+              "red",
+              "slate"
+            ],
+            "title": "High Color"
+          },
+          "scan_point_size": {
+            "type": "integer",
+            "maximum": 72.0,
+            "minimum": 2.0,
+            "title": "Scan Point Size"
+          },
+          "scan_point_color": {
+            "type": "string",
+            "enum": [
+              "blue",
+              "violet",
+              "green",
+              "orange",
+              "red",
+              "slate"
+            ],
+            "title": "Scan Point Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "opacity",
+          "intensity",
+          "radius_m",
+          "low_color",
+          "high_color",
+          "scan_point_size",
+          "scan_point_color"
+        ],
+        "title": "MapHeatmapSettingsUpdate",
+        "description": "Visualization settings saved for one map."
       },
       "MapResponse": {
         "properties": {
