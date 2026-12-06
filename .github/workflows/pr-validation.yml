@@ -79,12 +79,15 @@ jobs:
           path: |
             ~/.platformio
             firmware/.pio
-          key: pio-${{ runner.os }}-${{ hashFiles('firmware/platformio.ini') }}
+          key: pio-${{ runner.os }}-${{ hashFiles('firmware/platformio.ini', 'firmware/secrets.ini') }}
           restore-keys: |
             pio-${{ runner.os }}-
 
       - name: Install PlatformIO Core
         run: pip install platformio
+
+      - name: Copy example secrets config
+        run: cp secrets.ini.example secrets.ini
 
       - name: Run PlatformIO Check on firmware
         run: pio check
