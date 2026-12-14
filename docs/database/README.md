@@ -1,10 +1,10 @@
-# Database schema
+# Database Schema
 
 This schema is based on the current SQLAlchemy models in `backend/src/ips/domains/`.
 It describes the model-defined schema and may differ from a database that has not been
 migrated or recreated after model changes.
 
-## Entity relationship diagram
+## Entity-Relationship Diagram
 
 ```mermaid
 erDiagram
@@ -146,7 +146,7 @@ erDiagram
 `created_at` and `updated_at` timestamp columns. `TIMESTAMPTZ` columns use timezone-aware
 timestamps.
 
-## Constraints and enums
+## Constraints and Enums
 
 - `device.mac` and `wifi_network.mac` are unique MAC addresses.
 - `(device.type, device.number)` is unique.
@@ -168,7 +168,7 @@ timestamps.
 - `telemetry_message` has a composite index on `(device_id, reported_at)`.
 - Foreign keys declared with `ON DELETE CASCADE` cascade deletion to dependent rows.
 
-## Schema creation
+## Schema Creation
 
 The models are registered with SQLAlchemy metadata when `ips.db.models.import_models()` runs.
 At startup, `Database.create_tables()` calls `Base.metadata.create_all()`. This creates missing

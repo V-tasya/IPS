@@ -1,33 +1,49 @@
 asyncapi: 3.0.0
 info:
-  title: IPS Telemetry API
-  version: 1.0.1
+  title: IPS MQTT Protocol
+  version: 1.0.1I
   description: |
-    API specification for the Indoor Positioning System (IPS). 
-    It defines the MQTT message structure for data exchange between peripheral 
-    devices (UWB tags and anchors) and the backend server.
+    MQTT message contract between IPS devices (UWB tags and anchors) and the backend.
 
-    **Interaction Architecture:**
-    - **Publishers:** Peripheral UWB devices (tags and anchors) that publish 
-      their service statuses, telemetry, and scanning results to their individual topics.
-    - **Subscribers:** The backend server (data processing, analytics, and storage services)
+    **Message flow**
+    - **Devices to backend:** Tags and anchors publish service status. Tags also publish
+      UWB measurements, UWB scan results, Wi-Fi scan results, and realtime UWB data.
+      The backend subscribes to these telemetry topics.
+    - **Backend to tags:** The backend publishes Wi-Fi scan configuration and scan
+      commands to the topic for each tag.
 
-    **Backend validation:**
-    - A `ts` before 1700000000000 (no synced clock, or 0 on shutdown) or more than
-      5 minutes in the future is replaced with the time the backend received the message.
-    - An invalid item in a list of anchors or networks is dropped; the payload is
-      rejected only when such a list has no valid item.
-defaultContentType: application/json
+    **Delivery**
+    - Device telemetry is published with QoS 0 and is not retained.
+    - The backend publishes scan configuration with QoS 1 and retains the latest
+      configuration. It publishes scan commands with QoS 1 and does not retain them.
+    - Tags subscribe to both scan topics with QoS 0, so messages are delivered to
+      tags with QoS 0.
+
+    **Backend validation**
+    - If `ts` is earlier than 1700000000000, is 0 (for example, on shutdown), or is
+      more than 5 minutes in the future, the backend replaces it with the message
+      reception time.
+    - The backend drops invalid items from anchor or network lists. It rejects the
+      payload only if the list has no valid items.
 
 servers:
   production:
-    host: mqtt.yourdomain.com:1883
+    host: '{broker_host}:{broker_port}'
     protocol: mqtt
     description: Production MQTT Broker
+    variables:
+      broker_host:
+        default: mqtt.example.com
+        description: Production broker hostname or IP (configured via environment/NVS)
+      broker_port:
+        default: '8883'
+        enum: ['1883', '8883']
   development:
-    host: localhost:1883
+    host: 192.168.0.112:1883
     protocol: mqtt
     description: Local Dev MQTT Broker
+
+defaultContentType: application/json
 
 channels:
   uwbScanSnapshotTelemetryChannel:
@@ -55,7 +71,7 @@ channels:
   serviceTelemetryChannel:
     address: ips/v1/device/{mac}/service
     title: Service Telemetry
-    description: Channel for service telemetry data from tags
+    description: Channel for service telemetry data and health status from devices (tags and anchors)
     messages:
       ServiceTelemetryMessage:
         $ref: "#/components/messages/ServiceTelemetryMessage"
@@ -103,7 +119,9 @@ channels:
   scanCmdChannel:
     address: ips/v1/tag/{mac}/cmd/scan
     title: Scan Command
-    description: Channel for sending scan commands to trigger a scan network on the device
+    description: |
+      Channel for sending scan commands to trigger a scan network on the device.
+      Commands are not retained.
     messages:
       ScanCmdMessage:
         $ref: "#/components/messages/ScanCmdMessage"
@@ -116,6 +134,10 @@ operations:
     action: send
     channel:
       $ref: "#/channels/scanCmdChannel"
+    bindings:
+      mqtt:
+        qos: 1
+        retain: false
     messages:
       - $ref: "#/channels/scanCmdChannel/messages/ScanCmdMessage"
 
@@ -123,6 +145,10 @@ operations:
     action: receive
     channel:
       $ref: "#/channels/scanSnapshotTelemetryChannel"
+    bindings:
+      mqtt:
+        qos: 0
+        retain: false
     messages:
       - $ref: "#/channels/scanSnapshotTelemetryChannel/messages/ScanSnapshotTelemetryMessage"
 
@@ -130,13 +156,21 @@ operations:
     action: send
     channel:
       $ref: "#/channels/scanConfigChannel"
+    bindings:
+      mqtt:
+        qos: 1
+        retain: true
     messages:
       - $ref: "#/channels/scanConfigChannel/messages/ScanConfigMessage"
-  
+
   receiveUwbScanSnapshotTelemetry:
     action: receive
     channel:
       $ref: "#/channels/uwbScanSnapshotTelemetryChannel"
+    bindings:
+      mqtt:
+        qos: 0
+        retain: false
     messages:
       - $ref: "#/channels/uwbScanSnapshotTelemetryChannel/messages/UwbScanTelemetryMessage"
 
@@ -144,6 +178,10 @@ operations:
     action: receive
     channel:
       $ref: "#/channels/uwbSnapshotTelemetryChannel"
+    bindings:
+      mqtt:
+        qos: 0
+        retain: false
     messages:
       - $ref: "#/channels/uwbSnapshotTelemetryChannel/messages/UwbTelemetryMessage"
 
@@ -151,6 +189,10 @@ operations:
     action: receive
     channel:
       $ref: "#/channels/serviceTelemetryChannel"
+    bindings:
+      mqtt:
+        qos: 0
+        retain: false
     messages:
       - $ref: "#/channels/serviceTelemetryChannel/messages/ServiceTelemetryMessage"
 
@@ -158,13 +200,17 @@ operations:
     action: receive
     channel:
       $ref: "#/channels/uwbRealtimeTelemetryChannel"
+    bindings:
+      mqtt:
+        qos: 0
+        retain: false
     messages:
       - $ref: "#/channels/uwbRealtimeTelemetryChannel/messages/UwbRealtimeTelemetryMessage"
 
 components:
   parameters:
     mac:
-      description: Target Tag MAC address (12 HEX characters, UPPERCASE)
+      description: Target device MAC address (12 HEX characters, UPPERCASE, without colons)
       examples:
         - "001122334401"
 
@@ -174,48 +220,50 @@ components:
       title: UWB Scan Snapshot Telemetry Message
       contentType: application/json
       payload:
-        $ref: "./uwb-scan-snapshot-telemetry.schema.yaml"
+        $ref: "./schemas/uwb-scan-snapshot-telemetry.schema.yaml"
 
     UwbSnapshotTelemetryMessage:
       name: UwbSnapshotTelemetry
       title: UWB Telemetry Snapshot Message
       contentType: application/json
       payload:
-        $ref: "./uwb-snapshot-telemetry.schema.yaml"
+        $ref: "./schemas/uwb-snapshot-telemetry.schema.yaml"
 
     ServiceTelemetryMessage:
       name: ServiceTelemetry
       title: Service Telemetry Snapshot Message
       contentType: application/json
       payload:
-        $ref: "./service-telemetry.schema.yaml"
+        $ref: "./schemas/service-telemetry.schema.yaml"
 
     UwbRealtimeTelemetryMessage:
       name: UwbRealtimeTelemetry
       title: UWB Realtime Telemetry Message
       contentType: application/json
       payload:
-        $ref: "./uwb-realtime-telemetry.schema.yaml"
+        $ref: "./schemas/uwb-realtime-telemetry.schema.yaml"
 
     ScanSnapshotTelemetryMessage:
       name: ScanSnapshotTelemetry
       title: Scan Snapshot Telemetry Message
       contentType: application/json
       payload:
-        $ref: "./scan-snapshot-telemetry.schema.yaml"
+        $ref: "./schemas/scan-snapshot-telemetry.schema.yaml"
 
     ScanConfigMessage:
       name: ScanConfig
       title: Scan Configuration Message
       contentType: application/json
       payload:
-        $ref: "./scan-config.schema.yaml"
+        $ref: "./schemas/scan-config.schema.yaml"
 
     ScanCmdMessage:
       name: ScanCmd
       title: Scan Command Message
+      description: Empty JSON object triggers an immediate wireless scan on the device
       contentType: application/json
       payload:
         type: object
+        additionalProperties: false
         examples:
           - {}
