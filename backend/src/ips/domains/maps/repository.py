@@ -4,7 +4,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ips.domains.maps.models import Map, PositioningConfig
+from ips.domains.maps.models import Map, MapHeatmapSettings, PositioningConfig
 
 
 class MapRepository:
@@ -49,4 +49,19 @@ class PositioningConfigRepository:
 
   async def delete(self, config: PositioningConfig) -> None:
     await self.session.delete(config)
+    await self.session.flush()
+
+
+class MapHeatmapSettingsRepository:
+  def __init__(self, session: AsyncSession) -> None:
+    self.session = session
+
+  async def get_for_map(self, map_id: UUID) -> MapHeatmapSettings | None:
+    result = await self.session.scalars(
+      select(MapHeatmapSettings).where(MapHeatmapSettings.map_id == map_id)
+    )
+    return result.one_or_none()
+
+  async def add(self, settings: MapHeatmapSettings) -> None:
+    self.session.add(settings)
     await self.session.flush()

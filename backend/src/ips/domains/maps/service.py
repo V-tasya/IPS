@@ -14,9 +14,21 @@ from ips.domains.maps.errors import (
   MapNotFoundError,
   PositioningConfigNotFoundError,
 )
-from ips.domains.maps.models import Map, PositioningConfig
-from ips.domains.maps.repository import MapRepository, PositioningConfigRepository
+from ips.domains.maps.models import (
+  Map,
+  PositioningConfig,
+)
+from ips.domains.maps.models import (
+  MapHeatmapSettings as MapHeatmapSettingsRecord,
+)
+from ips.domains.maps.repository import (
+  MapHeatmapSettingsRepository,
+  MapRepository,
+  PositioningConfigRepository,
+)
 from ips.domains.maps.schemas import (
+  MapHeatmapSettingsResponse,
+  MapHeatmapSettingsUpdate,
   MapResponse,
   MapUpdate,
   PositioningConfigCreate,
@@ -26,12 +38,22 @@ from ips.domains.maps.schemas import (
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 SVG_PIXELS = re.compile(r"(\d+(?:\.\d+)?)(?:px)?")
+DEFAULT_HEATMAP_SETTINGS = {
+  "opacity": 0.4,
+  "intensity": 0.5,
+  "radius_m": 3.0,
+  "low_color": "red",
+  "high_color": "green",
+  "scan_point_size": 4,
+  "scan_point_color": "slate",
+}
 
 
 class MapService:
   def __init__(self, session: AsyncSession) -> None:
     self.session = session
     self.maps = MapRepository(session)
+    self.heatmap_settings = MapHeatmapSettingsRepository(session)
 
   async def list_maps(self) -> list[MapResponse]:
     return [MapResponse.model_validate(map_) for map_ in await self.maps.list_all()]
@@ -96,6 +118,28 @@ class MapService:
     await self.session.commit()
     await self.session.refresh(map_)
     return MapResponse.model_validate(map_)
+
+  async def get_heatmap_settings(self, map_id: UUID) -> MapHeatmapSettingsResponse:
+    await self.find_map(map_id)
+    settings = await self.heatmap_settings.get_for_map(map_id)
+    if settings is None:
+      return MapHeatmapSettingsResponse(map_id=map_id, **DEFAULT_HEATMAP_SETTINGS)
+    return MapHeatmapSettingsResponse.model_validate(settings)
+
+  async def set_heatmap_settings(
+    self, map_id: UUID, data: MapHeatmapSettingsUpdate
+  ) -> MapHeatmapSettingsResponse:
+    await self.find_map(map_id)
+    settings = await self.heatmap_settings.get_for_map(map_id)
+    values = data.model_dump()
+    if settings is None:
+      settings = MapHeatmapSettingsRecord(map_id=map_id, **values)
+      await self.heatmap_settings.add(settings)
+    else:
+      for field, value in values.items():
+        setattr(settings, field, value)
+    await self.session.commit()
+    return MapHeatmapSettingsResponse.model_validate(settings)
 
   # The column is deferred, so it has to be loaded on purpose.
   async def get_image(self, map_id: UUID) -> tuple[bytes, str]:

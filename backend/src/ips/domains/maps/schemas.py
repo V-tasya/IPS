@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
@@ -66,3 +66,24 @@ class PositioningConfigResponse(BaseModel):
   parameters: dict[str, object]
   created_at: datetime
   updated_at: datetime
+
+
+MapColor = Literal["blue", "violet", "green", "orange", "red", "slate"]
+
+
+class MapHeatmapSettingsUpdate(BaseModel):
+  """Visualization settings saved for one map."""
+
+  opacity: float = Field(ge=0, le=1)
+  intensity: float = Field(ge=0, le=1)
+  radius_m: float = Field(ge=1, le=15)
+  low_color: MapColor
+  high_color: MapColor
+  scan_point_size: int = Field(ge=2, le=72)
+  scan_point_color: MapColor
+
+
+class MapHeatmapSettingsResponse(MapHeatmapSettingsUpdate):
+  model_config = ConfigDict(from_attributes=True)
+
+  map_id: UUID

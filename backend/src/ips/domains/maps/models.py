@@ -26,6 +26,9 @@ class Map(Base):
   positioning_configs: Mapped[list["PositioningConfig"]] = relationship(
     back_populates="map", cascade="all, delete-orphan", passive_deletes=True
   )
+  heatmap_settings: Mapped["MapHeatmapSettings | None"] = relationship(
+    back_populates="map", cascade="all, delete-orphan", passive_deletes=True, uselist=False
+  )
   anchor_placements: Mapped[list["AnchorPlacement"]] = relationship(
     back_populates="map", cascade="all, delete-orphan", passive_deletes=True
   )
@@ -46,3 +49,21 @@ class PositioningConfig(Base):
   tag_positions: Mapped[list["TagPosition"]] = relationship(
     back_populates="positioning_config", passive_deletes="all"
   )
+
+
+class MapHeatmapSettings(Base):
+  __tablename__ = "map_heatmap_settings"
+
+  id: Mapped[UuidPk]
+  map_id: Mapped[UUID] = mapped_column(
+    ForeignKey("map.id", ondelete="CASCADE"), unique=True, index=True
+  )
+  opacity: Mapped[float]
+  intensity: Mapped[float]
+  radius_m: Mapped[float]
+  low_color: Mapped[str] = mapped_column(String(16))
+  high_color: Mapped[str] = mapped_column(String(16))
+  scan_point_size: Mapped[int]
+  scan_point_color: Mapped[str] = mapped_column(String(16))
+
+  map: Mapped["Map"] = relationship(back_populates="heatmap_settings")

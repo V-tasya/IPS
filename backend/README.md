@@ -105,6 +105,16 @@ The bytes are a `bytea` column on `map` and are not part of `MapResponse`. `GET 
 
 The column is left out of the other queries, so listing maps does not load the file.
 
+### Heatmap display settings
+
+Heatmap and scan-point display settings belong to a map. `GET /api/maps/{id}/heatmap-settings`
+returns that map's settings, or defaults when none have been saved. `PUT` on the same path
+replaces and saves the settings. The response includes `map_id`.
+
+The settings are `opacity` and `intensity` (0–1), `radius_m` (1–15), `low_color`, `high_color`
+and `scan_point_color` (`blue`, `violet`, `green`, `orange`, `red` or `slate`), and
+`scan_point_size` (2–72). Defaults are 0.4, 0.5, 3 m, red, green, 4 and slate, respectively.
+
 ## Positioning
 
 `PositioningService` computes a tag position on the map whose anchors the tag ranged: trilateration in 2D, then a Kalman filter. Only anchors pinned to a map count. When the ranged anchors are pinned to several maps, the tag's own map wins if it has some of them, otherwise the map with the most (`uwb_anchors_on_several_maps`). It reads its parameters from the first positioning config of the map (`parameters`, a JSON object) and falls back to a default for a missing or invalid value:
