@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/ips-logo.png" alt="IPS logo" width="180">
+</p>
+
 # IPS — Indoor Positioning System
 
 IPS is an indoor positioning system that tracks mobile tags on a floor plan. ESP32-S3 tags measure
