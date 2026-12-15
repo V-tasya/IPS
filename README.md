@@ -1,4 +1,4 @@
-<table>
+<table width="100%">
   <tr>
     <td width="160" align="center" valign="middle">
       <img src="docs/assets/ips-logo.png" alt="IPS logo" width="140">
