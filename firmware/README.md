@@ -13,6 +13,16 @@ All environments target an **ESP32-S3 DevKitC-1** with Arduino, 160 MHz CPU,
 4 MB flash, QIO flash mode, and PSRAM enabled. The serial monitor speed is
 `115200`.
 
+The hardware overview identifies the board module as an **ESP32-S3 Super Mini**.
+The PlatformIO target is currently `esp32-s3-devkitc-1`; verify that target and
+the upload method for the exact board revision before flashing. See the
+[commissioning guide](../docs/hardware/commissioning.md).
+
+Before building, copy `secrets.ini.example` to the ignored local file
+`secrets.ini` and set the Wi-Fi setup AP password and per-environment MQTT
+credentials. These values are compiled into the firmware. The
+[commissioning guide](../docs/hardware/commissioning.md) describes the setup.
+
 ## Scripts
 
 Run from `firmware/`:
@@ -36,8 +46,9 @@ pio device monitor -e <config>
 ```
 
 The monitor uses `115200` baud. Development environments upload through the
-built-in ESP32 debug adapter. Release environments use the configured serial
-ports from `platformio.ini`.
+built-in ESP32 debug adapter. Release environments use serial upload; the
+`upload_port` examples in `platformio.ini` are commented out, so set the local
+port if PlatformIO does not detect the board.
 
 ## Lint
 
@@ -82,11 +93,11 @@ Build flags and definitions configured in `platformio.ini` via `-D`:
 
 ### Wi-Fi & Captive Portal Configuration (`IotWebConf`)
 
-| Define / Flag | Default Value | Scope | Description |
+| Define / Flag | Default Value / Source | Scope | Description |
 |---|---|---|---|
 | `NETWORK_AP_PASS` | `"12345678"` | All | Password for device AP mode used during initial Wi-Fi provisioning |
 | `NETWORK_AP_SSID` | `"Tag"` / `"Anchor"` | Tag / Anchor | Default SSID broadcasted by the device AP in configuration mode |
-| `NETWORK_WIFI_CONNECT_TIMEOUT_MS` | `15000` | All | Wi-Fi connection timeout (in ms) before falling back to AP configuration portal |
+| `NETWORK_WIFI_CONNECT_TIMEOUT_MS` | `5000` | All | Wi-Fi connection timeout (in ms) before falling back to AP configuration portal |
 | `NETWORK_WIFI_RECONNECT_INTERVAL_MS` | `30000` | All | AP portal timeout / retry interval for Wi-Fi reconnection (in ms) |
 | `IOTWEBCONF_CONFIG_DONT_USE_MDNS` | `1` | All | Disables mDNS responder in `IotWebConf` |
 | `IOTWEBCONF_DEBUG_PWD_TO_SERIAL` | `1` | Dev | Prints configured Wi-Fi passwords and connection debug info to Serial |
@@ -95,12 +106,12 @@ Build flags and definitions configured in `platformio.ini` via `-D`:
 
 ### MQTT Configuration
 
-| Define / Flag | Default Value | Scope | Description |
+| Define / Flag | Default Value / Source | Scope | Description |
 |---|---|---|---|
-| `MQTT_SERVER` | `"192.168.0.112"` | All | MQTT broker IP address or hostname |
+| `MQTT_SERVER` | `secrets.ini` | All | MQTT broker IP address or hostname, set separately for development and release |
 | `MQTT_PORT` | `1883` | All | MQTT broker port |
-| `MQTT_USERNAME` | `""` | All | MQTT broker username (empty string for anonymous) |
-| `MQTT_PASSWORD` | `""` | All | MQTT broker password |
+| `MQTT_USERNAME` | `secrets.ini` | All | MQTT broker username, set separately for development and release |
+| `MQTT_PASSWORD` | `secrets.ini` | All | MQTT broker password, set separately for development and release |
 | `MQTT_KEEPALIVE_SEC` | `15` | All | MQTT keep-alive ping interval (in seconds) |
 | `MQTT_RECONNECT_INTERVAL_MS` | `5000` | All | Interval between reconnect attempts after MQTT connection loss (in ms) |
 

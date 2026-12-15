@@ -32,6 +32,20 @@ erDiagram
     TIMESTAMPTZ updated_at
   }
 
+  MAP_HEATMAP_SETTINGS {
+    UUID id PK
+    UUID map_id FK, UK
+    DOUBLE_PRECISION opacity
+    DOUBLE_PRECISION intensity
+    DOUBLE_PRECISION radius_m
+    VARCHAR_16 low_color
+    VARCHAR_16 high_color
+    INTEGER scan_point_size
+    VARCHAR_16 scan_point_color
+    TIMESTAMPTZ created_at
+    TIMESTAMPTZ updated_at
+  }
+
   ANCHOR_PLACEMENT {
     UUID id PK
     UUID device_id FK
@@ -127,6 +141,7 @@ erDiagram
   DEVICE ||--o{ ANCHOR_PLACEMENT : has
   MAP |o--o{ DEVICE : pins
   MAP |o--o{ TELEMETRY_MESSAGE : "scanned on"
+  MAP ||--o| MAP_HEATMAP_SETTINGS : has
   MAP ||--o{ ANCHOR_PLACEMENT : contains
   MAP ||--o{ POSITIONING_CONFIG : configures
   TELEMETRY_MESSAGE ||--o| DEVICE_STATE : reports
@@ -152,9 +167,11 @@ timestamps.
 - `(device.type, device.number)` is unique.
 - An anchor has at most one `anchor_placement` per map: `(device_id, map_id)` is unique.
   Unpinning the anchor from a map deletes its placement there.
+- A map can have zero or one `map_heatmap_settings` row; deleting the map deletes its settings.
 - `device.pinned_map_id` is the one map a device is pinned to. Deleting the map unpins it
-  (`ON DELETE SET NULL`), like `telemetry_message.map_id`, the map of the tag when it sent the
-  message.
+  (`ON DELETE SET NULL`).
+- `telemetry_message.map_id` records the tag's pinned map for telemetry messages without a
+  computed position. It is nullable and is set to `NULL` if that map is deleted.
 - Each `device_state` belongs to one telemetry message, and a message can have at most one state.
 - `tag_position.positioning_config_id` is nullable for positions calculated without a selected
   positioning configuration.
