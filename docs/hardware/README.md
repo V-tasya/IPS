@@ -57,6 +57,9 @@ To flash the microcontroller, follow this order strictly:
 1. Connect the programming cable first.
 2. Only then turn on the main power of the board.
 
+For firmware configuration, Wi-Fi/MQTT provisioning, map setup and a live
+positioning check, see the [Hardware Commissioning Guide](commissioning.md).
+
 ## Design Files
 
 ### Schematic

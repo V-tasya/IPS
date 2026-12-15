@@ -28,20 +28,21 @@ info:
 
 servers:
   production:
-    host: '{broker_host}:{broker_port}'
+    host: '{broker_host}:1883'
     protocol: mqtt
-    description: Production MQTT Broker
+    description: Production MQTT broker; the current deployment exposes port 1883 without TLS.
     variables:
       broker_host:
-        default: mqtt.example.com
-        description: Production broker hostname or IP (configured via environment/NVS)
-      broker_port:
-        default: '8883'
-        enum: ['1883', '8883']
+        default: ipswifi.com
+        description: Production hostname or IP configured in the firmware release secrets.
   development:
-    host: 192.168.0.112:1883
+    host: '{broker_host}:1883'
     protocol: mqtt
-    description: Local Dev MQTT Broker
+    description: Development broker; use an address reachable from the device Wi-Fi network.
+    variables:
+      broker_host:
+        default: 192.168.1.100
+        description: Example LAN address from firmware/secrets.ini.example; replace as needed.
 
 defaultContentType: application/json
 

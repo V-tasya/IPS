@@ -46,8 +46,6 @@ and message schemas.
 - **UWB radio** — carries ranging exchanges between the tag and anchors. The
   MQTT broker is not involved in these exchanges.
 
-`
-
 ## Topics and Messages
 
 The table shows the publisher's QoS. The backend publishes commands with QoS 1,
@@ -59,7 +57,7 @@ but the tag subscribes with QoS 0, so delivery to the device uses QoS 0.
 | Tag → Backend | `ips/v1/tag/{mac}/telemetry/scan` | [`ScanSnapshotTelemetry`](./schemas/scan-snapshot-telemetry.schema.yaml) | 0 | No | Result of a one-off Wi-Fi scan |
 | Backend → Tag | `ips/v1/tag/{mac}/config/scan` | [`ScanConfig`](./schemas/scan-config.schema.yaml) | 1 | Yes | Set the filter for subsequent scans; firmware currently uses the first network in `net` |
 | Tag → Backend | `ips/v1/tag/{mac}/telemetry/uwb-realtime` | [`UwbRealtimeTelemetry`](./schemas/uwb-realtime-telemetry.schema.yaml) | 0 | No | Periodic UWB measurements used to calculate the tag's position |
-| Tag/Anchor → Backend | `ips/v1/device/{mac}/service` | [`ServiceTelemetry`](./schemas/service-telemetry.schema.yaml) | 0 | No | Device status, published once per second |
+| Tag/Anchor → Backend | `ips/v1/device/{mac}/service` | [`ServiceTelemetry`](./schemas/service-telemetry.schema.yaml) | 0 | No | Periodic device status (tag: 1 s; anchor: 2 s in development, 1 s in release) |
 | Tag → Backend | `ips/v1/tag/{mac}/telemetry/uwb-scan` | [`UwbScanSnapshotTelemetry`](./schemas/uwb-scan-snapshot-telemetry.schema.yaml) | 0 | No | UWB and filtered Wi-Fi snapshot triggered by the tag's button |
 | Tag → Backend | `ips/v1/tag/{mac}/telemetry/uwb` | [`UwbSnapshotTelemetry`](./schemas/uwb-snapshot-telemetry.schema.yaml) | 0 | No | Defined in the contract and handled by the backend, but not currently published by firmware |
 
@@ -79,9 +77,10 @@ but the tag subscribes with QoS 0, so delivery to the device uses QoS 0.
   measurements automatically on a firmware timer, without a user request, and
   publishes successful cycles. The backend uses them to update the tag's
   position.
-- **Device status (`device/{mac}/service`).** The tag or anchor publishes its
-  status and device data every second. The backend receives these messages to
-  update the device state.
+- **Device status (`device/{mac}/service`).** The tag publishes its status and
+  device data every second. Anchors publish every 2 seconds in development and
+  every second in release. The backend receives these messages to update the
+  device state.
 - **UWB and Wi-Fi snapshot (`telemetry/uwb-scan`).** The operator starts
   collection using the physical button on the tag. If a Wi-Fi filter is
   configured, the tag collects UWB measurements and filtered Wi-Fi scan results

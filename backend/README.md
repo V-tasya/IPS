@@ -130,6 +130,9 @@ and `scan_point_color` (`blue`, `violet`, `green`, `orange`, `red` or `slate`), 
 
 Each placement has a height `z_m` and each tag a height `height_m`, both 0 m unless set. A measured distance is projected to the floor, `sqrt(d² − (z_anchor − height_m)²)`, before the trilateration. `PUT /api/devices/{id}/height` sets the height of a tag.
 
+For the equations, solver constraints, Kalman model, parameter behavior and limitations, see
+[Positioning Algorithms](../docs/backend/positioning-algorithms.md).
+
 ### Pinning devices to a map
 
 A device is pinned to at most one map (`device.pinned_map_id`). `GET /api/devices?map_id=` lists the devices pinned to that map.
